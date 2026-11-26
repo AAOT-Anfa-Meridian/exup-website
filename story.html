@@ -1508,6 +1508,14 @@ html[lang=fr] .demo .demo-title{font-size:clamp(40px,5.1vw,90px)}
   .pb-letter{order:2}
   .pb-letter{height:auto;width:min(72vw,320px);margin-bottom:40px}
 }
+
+/* hero: second CTA — book a call */
+.hero2 .xp-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.hero2 .h2-cal{background:var(--terra);color:#fff;border-color:var(--terra);box-shadow:0 22px 50px -18px rgba(200,90,60,.7)}
+.hero2 .h2-cal:hover{background:#d8673f;border-color:var(--champ);transform:translateY(-2px) scale(1.02)}
+.h2-cal-ic{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55)}
+.h2-cal-ic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:620px){.hero2 .xp-wrap{flex-direction:column;align-items:center;gap:12px}.h2-cal-ic{width:46px;height:46px}.h2-cal-ic svg{width:20px;height:20px}.hero2 .xp-wrap{width:100%}.hero2 .xp-btn{width:100%;max-width:330px;justify-content:flex-start;white-space:normal;text-align:left;font-size:10.5px;letter-spacing:.12em;line-height:1.35}}
 </style>
 </head>
 <body class="subpage" data-page="story">
@@ -1898,7 +1906,7 @@ const FR = {
   "f.terms":"Conditions d’utilisation",
   "f.cook":"Politique de cookies",
   "f.trustc":"Centre de confiance",
-  "pl.snd":"Son","pl.cap":"Une lettre, réinventée.","nl.faq":"FAQ",
+  "pl.snd":"Son","pl.cap":"Une lettre, réinventée.","h2.cal":"Cliquez ici pour réserver un appel","nl.faq":"FAQ",
   "nl.contact":"Contact"
 };
 const nodes=[...document.querySelectorAll('[data-i18n]')];
