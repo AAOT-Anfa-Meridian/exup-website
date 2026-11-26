@@ -31,7 +31,7 @@ Text that changes with the EN / FR toggle has a `data-i18n` key. Its French vers
 ## Settings
 
 - Calendly: `CALENDLY_URL` in `src/index.src.html`
-- Demo videos per language: `assets/video/yanis-{en,fr,es,ar,zh,ja}.mp4` (540×960). When you replace them, bump `?v=2` in `src/index.src.html` so browsers drop the cached copies.
+- Demo videos per language: `assets/video/yanis-{en,fr,es,ar,zh,ja}.mp4` (540×960). When you replace them, bump `?v=3` in `src/index.src.html` so browsers drop the cached copies.
 
 - "Your network is gold" section: background loop `assets/video/plane-bg.mp4` (desktop, 16:9) and `plane-bg-m.mp4` (mobile, 9:16), and the full letter film `plane-film.mp4` with sound.
 

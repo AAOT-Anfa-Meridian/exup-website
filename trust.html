@@ -1982,7 +1982,7 @@ if(phone){
     T.push(setTimeout(()=>typ.classList.add('show'),3400));
     T.push(setTimeout(()=>{typ.classList.remove('show');rep.classList.add('show');ping(ch,NAMES[ch],tx.rep(m.name.split(' ')[0]),2800)},5600));
   }
-  function setLangVid(l,withSound){lang=l;pv.src='assets/video/yanis-'+l+'.mp4?v=2';show(cur);if(withSound){pv.muted=false;snd2.setAttribute('aria-pressed','true')}pv.play().catch(()=>{});lopts.forEach(o=>o.classList.toggle('on',o.dataset.l===l));const lc=$('langCode');if(lc)lc.textContent=l.toUpperCase()}
+  function setLangVid(l,withSound){lang=l;pv.src='assets/video/yanis-'+l+'.mp4?v=3';show(cur);if(withSound){pv.muted=false;snd2.setAttribute('aria-pressed','true')}pv.play().catch(()=>{});lopts.forEach(o=>o.classList.toggle('on',o.dataset.l===l));const lc=$('langCode');if(lc)lc.textContent=l.toUpperCase()}
   pv.addEventListener('ended',()=>{if(auto){const k=Object.keys(CH);cur=k[(k.indexOf(cur)+1)%k.length];setLangVid(LANGS[(LANGS.indexOf(lang)+1)%LANGS.length],false)}else{pv.currentTime=0;pv.play().catch(()=>{})}});
   lopts.forEach(o=>o.addEventListener('click',()=>{auto=false;setLangVid(o.dataset.l,true)}));
   const lb2=$('langBtn'),lp=$('langPop');
