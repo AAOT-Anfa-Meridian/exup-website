@@ -30,9 +30,8 @@
   <div class="pb-stage" id="pbStage">
     <div class="pb-glass" aria-hidden="true"><i class="pb-glint"></i><i class="pb-caustic"></i></div>
     <div class="car-wrap">
-    <div class="car-stage" id="carStage" aria-hidden="true">
-      <img src="assets/bg/car.jpg" alt="">
-      <i class="lamp tail t1"></i><i class="lamp tail t2"></i>
+    <div class="car-stage plane-stage" id="carStage" aria-hidden="true">
+      <video class="plane-bg" id="planeBg" muted loop playsinline preload="metadata" poster="assets/video/plane-bg.jpg" data-src="assets/video/plane-bg.mp4" data-src-m="assets/video/plane-bg-m.mp4" data-poster-m="assets/video/plane-bg-m.jpg"></video>
     </div>
     </div>
     <div class="pb-heads">
@@ -42,6 +41,11 @@
     <div class="pb-out" aria-hidden="true"></div>
     <div class="pb-video">
 {{TV}}
+      <figure class="pb-letter" id="pbLetter">
+        <video id="letterVid" muted loop playsinline preload="metadata" poster="assets/video/plane-film.jpg" src="assets/video/plane-film.mp4"></video>
+        <button class="pl-sound" id="letterSnd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i><i></i></span><b data-i18n="pl.snd">Sound</b></button>
+        <figcaption data-i18n="pl.cap">A letter, reinvented.</figcaption>
+      </figure>
     </div>
   </div>
 </section>
