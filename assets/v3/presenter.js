@@ -15,7 +15,8 @@ const root = document.getElementById('pres');
 
 const N = 7;
 const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
-let CE = .62;                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
+let CE = .62;
+const DIVE_AT = 1.6;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
 const COPY = {
   en: [
     ['Monaco, 19:42', 'Yanis has a meeting.'],
@@ -161,7 +162,6 @@ async function boot() {
   if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
-  if (hasDive) vcfg.layers = [...vcfg.layers.slice(1), vcfg.layers[0]];
   const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
   const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.25 : 1.75 });
 
@@ -360,6 +360,7 @@ async function boot() {
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
+      if (vDive && p >= 5) jobs.push(seekTex(vDive, p > 5 ? vDive.duration - .05 : Math.min(vDive.duration - .05, Math.max(0, t - DIVE_AT)), tDive));
       if (vCrane && p > 0 && p < 1) jobs.push(seekTex(vCrane, Math.min(vCrane.duration - .05, p * SEG[0]), tCrane));
       if (vt != null) jobs.push(seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY));
       return Promise.all(jobs); },
@@ -395,7 +396,12 @@ async function boot() {
       if (P < .5 && target === 0) { if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else if (!vArr.paused) vArr.pause();
       if (P === 0 && tIn === 0 && arrEnded) { arrEnded = false; vArr.currentTime = 0; }
       if (vCrane) { if (k === 0 && P > 0 && target > 0) { if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
-      if (vDive) { if (P === 5 && rest) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); } else { if (!vDive.paused) vDive.pause(); if (P < 5) vDive.currentTime = 0; } }
+      if (vDive) {
+        if (P === 5 && rest && tIn >= DIVE_AT) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
+        else if (P > 5) { if (!vDive.paused) vDive.pause(); if (!vDive.ended && vDive.currentTime < vDive.duration - .1) vDive.currentTime = vDive.duration - .05; }
+        else { if (!vDive.paused) vDive.pause(); if (vDive.currentTime > 0) vDive.currentTime = 0; }
+      }
+      if (P > 5.4 && vY.paused) vY.play().catch(() => {});
       const yOn = P > 3.6 && P < 4.4;
       if (yOn) { if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; } if (vY.paused && !vY.ended) vY.play().catch(() => {}); }
       else { if (!vY.paused && P < 4.9) vY.pause(); if (yStarted && P >= 4.4) { vY.currentTime = 0; } yStarted = false; if (!vY.muted) { vY.muted = true; soundBtn.classList.remove('on'); soundBtn.setAttribute('aria-pressed', 'false'); } }
@@ -477,26 +483,34 @@ async function boot() {
     soundBtn.style.opacity = at4 ? lin(tIn, .8, 1.4) : 0;
     soundBtn.style.pointerEvents = at4 ? 'auto' : 'none';
 
-    /* ---- 06: porthole → pool → the phone on the float plays Yanis's video ---- */
-    const base = hasDive ? 0 : 1;                       // vortex time at which the pool is entered
-    const diveOn = !!vDive && P >= 4.6 && P <= 5 && !(P === 5 && rest && vDive.ended);
-    if (P < 5) { vT = 0; vStart = base; }
-    else if (P === 5 && rest) {
-      if (vDive) vT = vDive.ended ? .3 * ease(lin(tIn - vDive.duration, 0, 1.8)) : 0;
-      else vT = tIn < 3.2 ? holdMap(Math.min(1, tIn / 3.2)) : 1 + .3 * ease(lin(tIn, 3.2, 5));
-      vStart = vT;
-    } else if (P > 5) vT = mix(vStart, base + .999, ease(lin(u, 0, .8)));
-    vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
-    const vxOn = P > 4.2 && !(diveOn && P === 5);
-    vxc.style.opacity = vxOn ? (P < 5 ? (vDive ? 0 : ease(lin(s4, .3, .8))) : 1) : 0;
-    vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
-    if (vDive && P > 4.2 && P <= 5 && !(P === 5 && rest && vDive.ended)) {   // dive plate: first frame = porthole, last = pool
-      plateU.tA.value = tDive; plateU.uReady.value = vDive.readyState >= 2 ? 1 : 0; plateU.tP.value = tPoster;
-      plateU.uA.value = P < 5 ? ease(lin(s4, .3, .8)) : 1; plateU.uZ.value = 1; plateU.uFlash.value = 0;
-      plateU.uC.value.set(VL[PORT].px, VL[PORT].py); plate.visible = true;
-    }
-    // the phone screen on the float (pool layer portal): Yanis's message plays in it, then we enter it
-    {
+    /* ---- 06: porthole → pool → the phone ---- */
+    if (vDive) {
+      // the camera pushes into the porthole glass, then the pool plate (David on the float) plays down to his phone
+      vT = P < 5 ? 0 : (P === 5 && rest ? .62 * ease(lin(tIn, 0, DIVE_AT + .3)) : .62);
+      vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
+      const dA = P < 5 ? 0 : (P === 5 && rest ? lin(tIn, DIVE_AT, DIVE_AT + .45) : 1);
+      const vxOn = P > 4.2 && dA < 1;
+      vxc.style.opacity = vxOn ? (P < 5 ? ease(lin(s4, .3, .8)) : 1) : 0;
+      vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
+      if (dA > 0) {
+        // 06 → 07: zoom into the phone screen of the plate's last frame (screen centre at 964,269 of 1280×720)
+        const e = ease(lin(s5, 0, .7)), Zp = 2.35, Zc = Math.exp(Math.log(Zp) * e), iw = (1 - 1 / Zc) / (1 - 1 / Zp);
+        plateU.tA.value = tDive; plateU.tP.value = tDive; plateU.uReady.value = vDive.readyState >= 2 ? 1 : 0;
+        plateU.uZ.value = Zc; plateU.uC.value.set((964 / 1280 - .5) * 1.7778 * iw, (.5 - 269 / 720) * iw);
+        plateU.uA.value = dA; plateU.uFlash.value = 0; plate.visible = true;
+      }
+      phoneU.uA.value = 0;
+      if (vxOn) vx.render(now);
+    } else {
+      // fallback without the plate: porthole → pool (vortex), the phone on the float plays Yanis, we enter its screen
+      const base = 1;
+      if (P < 5) { vT = 0; vStart = base; }
+      else if (P === 5 && rest) { vT = tIn < 3.2 ? holdMap(Math.min(1, tIn / 3.2)) : 1 + .3 * ease(lin(tIn, 3.2, 5)); vStart = vT; }
+      else if (P > 5) vT = mix(vStart, base + .999, ease(lin(u, 0, .8)));
+      vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
+      const vxOn = P > 4.2;
+      vxc.style.opacity = vxOn ? (P < 5 ? ease(lin(s4, .3, .8)) : 1) : 0;
+      vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
       const inPool = vT >= base - .001 && P >= 5;
       if (inPool) {
         const tt = Math.min(vT, base + .999), S = vortexZoom(VL, tt, scrA).S, L = VL[POOL], f = tt - base;
@@ -506,15 +520,13 @@ async function boot() {
         phoneU.uRot.value = th * (1 - e2); phoneU.uRad.value = (L.round || .18) * L.pr * S * H * (1 - e2);
         phoneU.uVS.value = .9; phoneU.uVidA.value = 1; phoneU.uTime.value = time;
         phoneU.uA.value = lin(vT, base, base + .12) * (1 - lin(s5, .6, .85));
+        if (!shot && P <= 6 && vY.paused && !(P > 3.6 && P < 4.4)) vY.play().catch(() => {});
       } else phoneU.uA.value = 0;
-      if (P > 5) {                                       // inside the screen: Yanis framed full screen behind the sheet
-        cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uRot.value = 0;
-        cardU.uA.value = lin(s5, .55, .8); cardU.uVidA.value = 1;
-      }
-      if (!shot) {
-        const pOn = inPool && P <= 6;
-        if (pOn) { if (vY.paused && !vY.ended && !(P > 3.6 && P < 4.4)) vY.play().catch(() => {}); }
-      }
+      if (vxOn) vx.render(now);
+    }
+    if (P > 5) {                                         // inside the screen: Yanis framed full screen behind the sheet
+      cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uRot.value = 0;
+      cardU.uA.value = lin(s5, .55, .8); cardU.uVidA.value = 1;
     }
     /* ---- 07: into the phone: the booking sheet ---- */
     sheetEl.style.opacity = lin(s5, .55, 1);
@@ -522,7 +534,6 @@ async function boot() {
     sheetEl.style.setProperty('--sy', `${mix(48, 0, ease(lin(s5, .5, 1)))}px`);
 
     /* ---- draw ---- */
-    if (vxOn) vx.render(now);
     renderer.setClearColor(NIGHT, (worldOn || P < 1) ? 1 : 0); renderer.clear();
     if (worldOn) renderer.render(world, cam);
     renderer.render(over, ocam);
