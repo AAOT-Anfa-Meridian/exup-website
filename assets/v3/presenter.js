@@ -14,7 +14,8 @@ import { createVortex, vortexZoom } from './vortex.js';
 const root = document.getElementById('pres');
 
 const N = 7;
-const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];          // seconds for transition k → k+1
+const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
+let CE = .62;                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
 const COPY = {
   en: [
     ['Monaco, 19:42', 'Yanis has a meeting.'],
@@ -157,6 +158,7 @@ async function boot() {
   const [hasCrane, hasDive] = await Promise.all([exists(A + 'crane.mp4'), exists(A + 'dive.mp4')]);
   const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
   const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
+  if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
   if (hasDive) vcfg.layers = [...vcfg.layers.slice(1), vcfg.layers[0]];
@@ -357,11 +359,14 @@ async function boot() {
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   if (shot) window.__pres = {
-    set(p, t = 0, vt) { P = p; tIn = t; return vt == null ? Promise.resolve() : seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY); },
+    set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
+      if (vCrane && p > 0 && p < 1) jobs.push(seekTex(vCrane, Math.min(vCrane.duration - .05, p * SEG[0]), tCrane));
+      if (vt != null) jobs.push(seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY));
+      return Promise.all(jobs); },
     arr(t) { arrShot = t >= 0; P = 0; tIn = 0; return t < 0 ? Promise.resolve() : seekTex(vArr, t, tArr); },
     age(ms) { lineAgeShot = ms; },
-    ready: () => vArr.readyState >= 2 && vY.readyState >= 2,
-    dbg: () => ({ P, vT, hTop, scrA, hasCrane, hasDive })
+    ready: () => vArr.readyState >= 2 && vY.readyState >= 2 && (!vCrane || vCrane.readyState >= 2), seg0: () => SEG[0],
+    dbg: () => ({ P, vT, hasCrane, hasDive, CE, crane: vCrane && [vCrane.currentTime, vCrane.readyState, vCrane.duration, vCrane.seekable.length, vArr.seekable.length, vCrane.buffered.length && vCrane.buffered.end(0)], plate: plateU.tA.value === tCrane, ready: plateU.uReady.value })
   };
 
   soundBtn.addEventListener('click', () => {
@@ -377,8 +382,8 @@ async function boot() {
       if (P < target) { const k = Math.floor(P + 1e-6); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * (1 + (target - P - 1) * 1.5)); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + (P - target - 1))); }
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt; else if (P !== prevP) tIn = 0;
-      setLine(target, now);
-    } else setLine(Math.min(N - 1, Math.ceil(P - 1e-6)), now);
+      setLine(target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
+    } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
     const k = Math.min(5, Math.floor(P)), u = P - k, rest = Math.abs(P - Math.round(P)) < 1e-6;
@@ -398,7 +403,6 @@ async function boot() {
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
     /* ---- 01 → 02: film → overhead miniature (crane plate or fallback) → pull back to the desk ---- */
-    const CE = .62;                                   // share of the transition used by the climb
     const Zb = Math.max(1 / BOARD.h, scrA / BOARD.w), Zd = Math.max(1, scrA / IA);
     let Z = Zb, C = BOARD.c.clone(), topA = 1, topZ = 1, topC = VC.clone(), pullA = 0, pullFlash = 0;
     let plateA = 0, plateFlash = 0, plateZ = 1, plateTex = tArr, plateReady = (!shot || arrShot) && vArr.readyState >= 2;
