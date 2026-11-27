@@ -19,6 +19,10 @@ let CE = .62;                                          // share of transition 01
 let LE = .3;                                           // share of transition 02→03 before the envelopes take over
 let DIVE_AT = 3.2;                                     // s into beat 06 when the pool plate takes over from the porthole
 const DESC_AT = .35;                                   // s into beat 06 when the drone descent plate starts
+// beat 05 opening: the wax seal becomes Yanis's eye (seal.mp4), the camera pulls out of the pupil onto Yanis (pupil.mp4)
+const SEAL_IN = .6, SEAL_OUT = 4.0, PUP_IN = .45, PUP_OUT = 4.3;   // trims (s): static heads / settled tails cut
+const EYE_SW = SEAL_OUT - SEAL_IN, EYE_T = EYE_SW + PUP_OUT - PUP_IN;  // s into beat 05: seal → pupil switch, hand-over to Yanis
+const SEAL_D = .52, SEAL_Y = -.012;                   // seal diameter and vertical centre in the plate's first frame (× frame height)
 const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
   en: [
     ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
@@ -185,7 +189,11 @@ async function boot() {
   // which generated plates are shipped: declared on the section (no network probe), otherwise probed
   const declared = root.dataset.plates != null ? root.dataset.plates.split(',').map(x => x.trim()) : null;
   const has = async n => declared ? declared.includes(n) : exists(A + n + '.mp4');
-  const [hasCrane, hasDive, hasLap, hasDesc] = await Promise.all([has('crane'), has('dive'), has('laptop'), has('descent')]);
+  const [hasCrane, hasDive, hasLap, hasDesc, hasSeal, hasPup] = await Promise.all([has('crane'), has('dive'), has('laptop'), has('descent'), has('seal'), has('pupil')]);
+  const hasEye = hasSeal && hasPup;
+  const vSeal = hasEye ? mkVid(A + 'seal.mp4', false) : null, tSeal = vSeal ? new THREE.VideoTexture(vSeal) : null;
+  const vPup = hasEye ? mkVid(A + 'pupil.mp4', false) : null, tPup = vPup ? new THREE.VideoTexture(vPup) : null;
+  if (vSeal) { vSeal.addEventListener('loadedmetadata', () => { try { vSeal.currentTime = SEAL_IN; } catch (e) {} }); vPup.addEventListener('loadedmetadata', () => { try { vPup.currentTime = PUP_IN; } catch (e) {} }); }
   const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
   const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
   // drone descent plate: first frame = the porthole (hublot.jpg), last frame = the pool plate's first frame
@@ -308,7 +316,12 @@ async function boot() {
       base = mix(base, mix(base * .66, foil * (1. + sheen), k), max(edge, border * .85));
       float sr = .085, sd2 = length((uv - vec2(.5, .42)) * vec2(ta, 1.)) - sr;
       float seal = smoothstep(.006, 0., sd2) * step(.45, imp) * k;
-      base = mix(base, vec3(.60,.15,.11) * (.8 + .4 * smoothstep(sr, 0., length((uv - vec2(.48, .45)) * vec2(ta, 1.)))), seal);
+      vec2 sq = (uv - vec2(.5, .42)) * vec2(ta, 1.) / sr; float sr2 = length(sq);
+      vec3 wax = vec3(.52,.06,.06) * (.75 + .45 * smoothstep(1., 0., length(sq - vec2(-.15, .2))));              // glossy crimson wax
+      wax *= 1. - .35 * smoothstep(.06, 0., abs(sr2 - .78)) - .25 * smoothstep(.55, .0, sr2) * .6;                  // pressed ring, darker centre
+      wax += vec3(1., .75, .6) * pow(max(0., 1. - length(sq - vec2(.32, .38)) * 2.6), 3.) * .55;                   // specular
+      wax *= .8 + .2 * smoothstep(1., .85, sr2);
+      base = mix(base, wax, seal);
       return base * (.84 + .2 * uv.y) * vec3(1.04, .99, .92);
     }`;
   // long soft shadows of the floating envelopes (low sun on the left)
@@ -352,11 +365,11 @@ async function boot() {
   }));
   tiles.frustumCulled = false; world.add(tiles);
 
-  const heroU = { uMorph: { value: 0 }, uAsp: { value: TW / TH }, uTime: { value: 0 }, uSize: { value: 0 } };
+  const heroU = { uMorph: { value: 0 }, uAsp: { value: TW / TH }, uTime: { value: 0 }, uSize: { value: 0 }, uDark: { value: 0 } };
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: heroU,
     vertexShader: 'varying vec2 vUv; varying float vDist; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vDist = -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform float uMorph, uAsp, uTime, uSize; varying vec2 vUv; varying float vDist; ${CARD} ${ENVELOPE}
+    fragmentShader: `uniform float uMorph, uAsp, uTime, uSize, uDark; varying vec2 vUv; varying float vDist; ${CARD} ${ENVELOPE}
       void main(){
         vec2 q = (vUv - .5) * vec2(uAsp, 1.);
         float rad = mix(.06, 0., smoothstep(.0, .6, uMorph)); vec2 h = vec2(uAsp, 1.) * .5 - rad;
@@ -364,6 +377,7 @@ async function boot() {
         float al; vec3 env = envelope(vUv, uAsp, uSize, .4, 1., uTime, .3, al);
         vec3 c = mix(env, cardBg(vUv, uAsp, uTime), smoothstep(.1, .8, uMorph));
         c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9 * (1. - uMorph));
+        c *= mix(1., .72, uDark) * vec3(1., mix(1., .9, uDark), mix(1., .78, uDark));   // grade toward the seal plate (deeper, warmer)
         gl_FragColor = vec4(c, 1.);
       }`
   }));
@@ -432,6 +446,10 @@ async function boot() {
   card.renderOrder = order; card.frustumCulled = false; over.add(card);
   return cardU; };
   const cardU = makeCard(3), phoneU = makeCard(4);
+  // the seal / eye plates sit above the card: tP = seal clip, tA = pupil clip, uReady = crossfade between them
+  const eyeU = { tA: { value: tPup || tPoster }, tP: { value: tSeal || tPoster }, uReady: { value: 0 }, uRes: { value: buf }, uZ: { value: 1 }, uC: { value: new THREE.Vector2() }, uA: { value: 0 }, uFlash: { value: 0 } };
+  const eyePlate = new THREE.Mesh(quad, plate.material.clone()); eyePlate.material.uniforms = eyeU;
+  eyePlate.renderOrder = 6; eyePlate.frustumCulled = false; eyePlate.visible = false; over.add(eyePlate);
 
   /* ---------- cinema finish: bloom on the highlights, chromatic edge, vignette, film grain ---------- */
   const POST = !params.has('nopost');
@@ -499,7 +517,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0;
+  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
@@ -507,7 +525,7 @@ async function boot() {
   const POSE_B = { pos: new THREE.Vector3(0, 2.4, 5.2), tgt: new THREE.Vector3(0, .75, -6) };
   const POSE_C = { pos: new THREE.Vector3(.1, 1.0, 3.0), tgt: new THREE.Vector3(.2, 2.3, -4.4) };
   const holdMap = x => { const i = Math.floor(x), f = x - i, g = clamp((f - .25) / .75); return i + sm(g); };
-  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), sA = new THREE.Vector3(), mHero = new THREE.Matrix4();
+  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), sA = new THREE.Vector3(), mHero = new THREE.Matrix4();
   const V0 = new THREE.Vector2(0, 0), VC = new THREE.Vector2(.5, .5);
   function heroPose(bend, sz) {
     const x = cellX(HI), z = cellZ(HJ), s = -z - Z0, Re = mix(600, RB, bend);
@@ -518,24 +536,27 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
       if (vDive && p >= 5) jobs.push(seekTex(vDive, p > 5 ? vDive.duration - .05 : Math.min(vDive.duration - .05, Math.max(0, t - DIVE_AT)), tDive));
       if (vCrane && p > 0 && p < 1) jobs.push(seekTex(vCrane, Math.min(vCrane.duration - .05, p * SEG[0]), tCrane));
       if (vLap && p > 1 && p < 2) jobs.push(seekTex(vLap, Math.min(vLap.duration - .05, (p - 1) * SEG[1]), tLap));
+      if (vSeal && p > 3.5 && p <= 4) { const tt = p === 4 ? t : 0;
+        jobs.push(seekTex(vSeal, Math.min(SEAL_OUT, SEAL_IN + tt), tSeal), seekTex(vPup, Math.min(PUP_OUT, PUP_IN + Math.max(0, tt - EYE_SW)), tPup)); }
       if (vt != null) jobs.push(seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY));
       return Promise.all(jobs); },
     arr(t) { arrShot = t >= 0; P = 0; tIn = 0; return t < 0 ? Promise.resolve() : seekTex(vArr, t, tArr); },
     age(ms) { lineAgeShot = ms; },
-    ready: () => vArr.readyState >= 2 && vY.readyState >= 2 && (!vCrane || vCrane.readyState >= 2) && (!vLap || vLap.readyState >= 2), seg0: () => SEG[0],
+    ready: () => vArr.readyState >= 2 && vY.readyState >= 2 && (!vSeal || (vSeal.readyState >= 2 && vPup.readyState >= 2)) && (!vCrane || vCrane.readyState >= 2) && (!vLap || vLap.readyState >= 2), seg0: () => SEG[0],
     dbg: () => ({ P, vT, hasCrane, hasDive, CE, crane: vCrane && [vCrane.currentTime, vCrane.readyState, vCrane.duration, vCrane.seekable.length, vArr.seekable.length, vCrane.buffered.length && vCrane.buffered.end(0)], plate: plateU.tA.value === tCrane, ready: plateU.uReady.value })
   };
 
   // replay: back to the first beat instantly, every plate rewound, the film restarts
   stage.querySelector('.pr-replay').addEventListener('click', () => {
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
+    if (vSeal) { vSeal.pause(); vPup.pause(); try { vSeal.currentTime = SEAL_IN; vPup.currentTime = PUP_IN; } catch (e) {} eyePh = 0; eyeMix = 0; }
     arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1;
     if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
   });
@@ -583,10 +604,22 @@ async function boot() {
         }
         else { if (!vDive.paused) vDive.pause(); vDive.playbackRate = 1; if (vDive.currentTime > 0) vDive.currentTime = 0; }
       }
+      if (vSeal) {
+        if (P === 4 && rest) {
+          if (eyePh === 0) { eyePh = 1; vSeal.play().catch(() => {}); }
+          if (eyePh === 1 && (vSeal.currentTime >= SEAL_OUT - .15 || vSeal.ended)) { eyePh = 2; vPup.play().catch(() => {}); }
+          if (eyePh >= 2 && !vSeal.paused && vSeal.currentTime >= SEAL_OUT) vSeal.pause();
+          if (eyePh === 2 && (vPup.currentTime >= PUP_OUT || vPup.ended)) { eyePh = 3; eyeDoneT = now; vPup.pause(); }
+        } else if (P < 3.5 || P > 4.6) {
+          if (eyePh) { eyePh = 0; eyeMix = 0; }
+          for (const [v, t0] of [[vSeal, SEAL_IN], [vPup, PUP_IN]]) { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - t0) > .05 && !v.seeking) v.currentTime = t0; }
+        } else if (P > 4) { if (!vSeal.paused) vSeal.pause(); if (!vPup.paused) vPup.pause(); }
+        eyeMix += ((eyePh >= 2 ? 1 : 0) - eyeMix) * Math.min(1, dt / .3 * 2.2);
+      }
       if (P > 5.4 && vY.paused) vY.play().catch(() => {});
-      const yOn = P > 3.6 && P < 4.4;
-      if (yOn) { if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; } if (vY.paused && !vY.ended) vY.play().catch(() => {}); }
-      else { if (!vY.paused && P < 4.9) vY.pause(); if (yStarted && P >= 4.4) { vY.currentTime = 0; } yStarted = false; if (!vY.muted) { vY.muted = true; soundBtn.classList.remove('on'); soundBtn.setAttribute('aria-pressed', 'false'); } }
+      const yOn = P > 3.6 && P < 4.4 && (!vSeal || eyePh === 3);
+      if (yOn) { if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; hit(.12); } if (vY.paused && !vY.ended) vY.play().catch(() => {}); }
+      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.4) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; if (!vY.muted) { vY.muted = true; soundBtn.classList.remove('on'); soundBtn.setAttribute('aria-pressed', 'false'); } }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
@@ -647,14 +680,21 @@ async function boot() {
       const g = heroPose(eb, tileU.uSize.value);
       const e = Math.min(1, 1.9 * lin(s1, R0, R1)); const a = sm(lin(e, .05, .23));
       const sc = mix(1, 2.92, tileU.uSize.value) * a;
-      const f = ease(lin(s3, 0, 1));
+      const f = ease(lin(s3, 0, hasEye ? .62 : 1));
       qA.setFromRotationMatrix(g.rot); qB.copy(cam.quaternion);
       const d = 1, Hs = 2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), Ws = Hs * scrA;
       vB.set(0, 0, -d).applyQuaternion(cam.quaternion).add(cam.position);
       vA.copy(g.pos).lerp(vB, f); qA.slerp(qB, f);
       const w = Math.exp(mix(Math.log(Math.max(1e-4, TW * sc)), Math.log(Ws), f)), hh = Math.exp(mix(Math.log(Math.max(1e-4, TH * sc)), Math.log(Hs), f));
-      sA.set(w, hh, 1); mHero.compose(vA, qA, sA); hero.matrix.copy(mHero); hero.matrixWorldNeedsUpdate = true;
-      heroU.uAsp.value = w / hh; heroU.uMorph.value = lin(s3, .1, .85);
+      let zw = w, zh = hh;
+      if (hasEye && s3 > .5) {
+        // past full screen: push into the wax seal (uv .5,.42, Ø .17 card heights) until it matches the seal plate's first frame
+        const zc = Math.max(1, scrA / 1.7778), Zs = SEAL_D * zc / .17, k = easeS(lin(s3, .5, .96)), z = Math.exp(Math.log(Zs) * k);
+        const cy = .08 * hh * z + mix(-.08 * hh, SEAL_Y * zc * Hs, (z - 1) / (Zs - 1));
+        zw = w * z; zh = hh * z; vA.addScaledVector(vC.set(0, 1, 0).applyQuaternion(cam.quaternion), cy);
+      }
+      sA.set(zw, zh, 1); mHero.compose(vA, qA, sA); hero.matrix.copy(mHero); hero.matrixWorldNeedsUpdate = true;
+      heroU.uAsp.value = w / hh; heroU.uMorph.value = hasEye ? 0 : lin(s3, .1, .85); heroU.uDark.value = hasEye ? easeS(lin(s3, .55, .95)) : 0;
       hero.visible = a > .001;
     }
     const worldOn = P >= 1 && P < 3.985 && s1 > (vLap ? LE + .04 : .3);
@@ -667,14 +707,26 @@ async function boot() {
       cardU.uRect.value.set(mix(0, W / 2 - rr, e), mix(0, H / 2 - rr, e), mix(W, 2 * rr, e), mix(H, 2 * rr, e));
       cardU.uRad.value = mix(0, rr, e); cardU.uVS.value = mix(.86, 1.05, e);
       cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, .62, .9) : 0;
-      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 ? 1 : 0) : 1 - lin(s4, .35, .7));
+      const eyeGo = !vSeal || (shot ? tIn > EYE_SW : eyePh >= 2);
+      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 && eyeGo ? 1 : 0) : 1 - lin(s4, .35, .7));
       cardVid += (vTarget - cardVid) * (shot ? 1 : Math.min(1, dt * 3.2)); cardU.uVidA.value = cardVid;
       cardU.uTime.value = time;
+      if (vSeal) {
+        // 04 → 05: the seal plate takes over from the 3D seal; 05: seal → eye → out of the pupil onto Yanis, then the live card
+        let a = 0, m = 0;
+        if (P > 3 && P < 4) a = lin(s3, .9, .975);
+        else if (P === 4 && rest) {
+          if (shot) { m = lin(tIn, EYE_SW - .15, EYE_SW + .15); a = 1 - lin(tIn, EYE_T, EYE_T + .4); }
+          else { m = eyeMix; a = eyePh === 3 ? 1 - lin((now - eyeDoneT) / 1000, 0, .45) : 1; }
+        } else if (P > 4 && P < 4.4) { a = (shot || eyePh < 3 ? 1 : 1 - lin((now - eyeDoneT) / 1000, 0, .45)) * (1 - lin(s4, 0, .22)); m = shot ? 1 : eyeMix; }
+        const zc = Math.max(1, scrA / 1.7778);
+        eyeU.uReady.value = m; eyeU.uA.value = a; eyeU.uZ.value = 1; eyeU.uC.value.set(0, 0); eyePlate.visible = a > .001;
+      }
     }
-    const at4 = P === 4 && rest;
-    mailEl.style.opacity = at4 ? lin(tIn, .8, 1.4) : (P > 4 && P < 4.3 ? 1 - lin(s4, 0, .2) : 0);
-    soundBtn.style.opacity = at4 ? lin(tIn, .8, 1.4) : 0;
-    soundBtn.style.pointerEvents = at4 ? 'auto' : 'none';
+    const at4 = P === 4 && rest, t4 = !vSeal ? tIn : shot ? tIn - EYE_T : eyePh === 3 ? (now - eyeDoneT) / 1000 : -1;
+    mailEl.style.opacity = at4 ? lin(t4, .8, 1.4) : (P > 4 && P < 4.3 ? 1 - lin(s4, 0, .2) : 0);
+    soundBtn.style.opacity = at4 ? lin(t4, .8, 1.4) : 0;
+    soundBtn.style.pointerEvents = at4 && t4 > .8 ? 'auto' : 'none';
 
     /* ---- 06: porthole → pool → the phone ---- */
     if (vDive) {
@@ -740,7 +792,7 @@ async function boot() {
         if (cross(CE - .03)) hit(.22);                                       // crane lands on the miniature
         if (vLap && cross(1.0008)) hit(.4);                                  // desk → the lid lifts
         if (vLap && cross(1 + LE + .075)) hit(.55);                          // into the screen → the envelopes
-        if (cross(3.975)) hit(.32);                                          // the card reaches the lens
+        if (cross(hasEye ? 3.94 : 3.975)) hit(hasEye ? .26 : .32);           // the card reaches the lens / the seal plate takes over
         if (cross(4.68)) hit(.28);                                           // the card locks into the porthole
         if (cross(5.6)) hit(.7);                                             // the phone screen → Yanis
         if (cross(5.0008) && vDive && !shot && !vDive.ended && vDive.currentTime < vDive.duration - .3) hit(.6);   // pool plate cut short
