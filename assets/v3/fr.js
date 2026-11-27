@@ -10,6 +10,7 @@ window.EXUP_FR = {
 "ps.cta": "Réserver mon appel de 15 min",
 "ps.sound": "Activer le son",
 "ps.book": "Réserver un appel",
+"ps.replay": "Revoir",
 "ps.skip": "Passer l'intro",
 "ps.sent": "Vous a envoyé une vidéo · 0:30",
 "ps.now": "maintenant",

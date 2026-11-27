@@ -522,6 +522,14 @@ async function boot() {
     dbg: () => ({ P, vT, hasCrane, hasDive, CE, crane: vCrane && [vCrane.currentTime, vCrane.readyState, vCrane.duration, vCrane.seekable.length, vArr.seekable.length, vCrane.buffered.length && vCrane.buffered.end(0)], plate: plateU.tA.value === tCrane, ready: plateU.uReady.value })
   };
 
+  // replay: back to the first beat instantly, every plate rewound, the film restarts
+  stage.querySelector('.pr-replay').addEventListener('click', () => {
+    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); try { v.currentTime = 0; } catch (e) {} }
+    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1;
+    if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Home' && (STEP || inView())) stage.querySelector('.pr-replay').click(); });
+
   soundBtn.addEventListener('click', () => {
     vY.muted = !vY.muted; soundBtn.classList.toggle('on', !vY.muted);
     soundBtn.setAttribute('aria-pressed', String(!vY.muted));
