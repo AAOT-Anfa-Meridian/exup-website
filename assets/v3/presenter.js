@@ -1,8 +1,12 @@
 /* EXUP · Presenter — "He was never here" in 7 beats.
-   One scroll notch = one beat. Each beat types its line top-left, then a 2–5 s transformation plays on its own.
-   One continuous world: tarmac film → overhead miniature → 10,000 grey emails → calendar warp →
-   one card for Michael → six Yanis, six languages → porthole infinite zoom → through the pupil →
-   the tarmac was a miniature on his desk → boarding pass → Calendly.
+   01 film: Yanis leaves the GT for the jet
+   02 the camera climbs to the miniature, pulls back: it sits on his desk — "He was never here."
+   03 back into the board: 10,000 grey emails rise from the tarmac
+   04 the field curls into a wall, every email sized and coloured by who it is for
+   05 one card flies to camera: Yanis speaks to Michael
+   06 the card becomes the jet porthole → down into the pool → the phone on the float
+   07 into the phone screen: the booking sheet (Calendly)
+   Transition plates crane.mp4 / dive.mp4 are used when present, otherwise image-based fallbacks run.
    Original code (three.js MIT). Generated plates: HeyGen (owned by EXUP), see ASSETS.md. */
 import * as THREE from 'three';
 import { createVortex, vortexZoom } from './vortex.js';
@@ -10,13 +14,28 @@ import { createVortex, vortexZoom } from './vortex.js';
 const root = document.getElementById('pres');
 
 const N = 7;
-const SEG = [4.4, 4.4, 2.8, 2.6, 5.4, 2.8];           // seconds for transition k → k+1
-const LINES = {
-  en: ['Every cold email looks the same.', '10,000 messages. Same size. Same silence.', 'Now size each one by who it’s for.',
-    'One voice. Every language.', 'Delivered where they read.', 'He was never here.', 'Your turn.'],
-  fr: ['Tous les cold emails se ressemblent.', '10 000 messages. Même taille. Même silence.', 'Maintenant, taillez chacun pour qui le lit.',
-    'Une voix. Toutes les langues.', 'Livré là où ils lisent.', 'Il n’était pas là.', 'À vous.']
+const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];          // seconds for transition k → k+1
+const COPY = {
+  en: [
+    ['Monaco, 19:42', 'Yanis has a meeting.'],
+    ['He was never here.', 'Every frame you just watched was generated. Even him.'],
+    ['Every cold email looks the same.', '10,000 messages. Same size. Same silence.'],
+    ['Now size each one by who it’s for.', 'One prospect. One message. One reason to answer.'],
+    ['Made for one person.', 'Michael gets Yanis. By name, in his language.'],
+    ['Delivered where they read.', 'Inbox, WhatsApp, LinkedIn. Straight to the screen in their hand.'],
+    ['Your turn.', '15 minutes with Yanis. The real one.']
+  ],
+  fr: [
+    ['Monaco, 19 h 42', 'Yanis a un rendez-vous.'],
+    ['Il n’était pas là.', 'Chaque image que vous venez de voir a été générée. Lui aussi.'],
+    ['Tous les cold emails se ressemblent.', '10 000 messages. Même taille. Même silence.'],
+    ['Maintenant, taillez chacun pour qui le lit.', 'Un prospect. Un message. Une raison de répondre.'],
+    ['Fait pour une seule personne.', 'Michael reçoit Yanis. À son nom, dans sa langue.'],
+    ['Livré là où ils lisent.', 'Email, WhatsApp, LinkedIn. Directement sur l’écran qu’ils tiennent.'],
+    ['À vous.', '15 minutes avec Yanis. Le vrai.']
+  ]
 };
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lin = (x, a, b) => clamp((x - a) / (b - a));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -52,21 +71,25 @@ vec4 keyed(sampler2D tv, vec2 vuv){
   return vec4(v, a);
 }`;
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2., 0., 1.); }';
-const RECT_VS = `uniform vec4 uRect; uniform vec2 uCss; varying vec2 vUv;
-  void main(){ vUv = uv; vec2 px = uRect.xy + uv * uRect.zw; gl_Position = vec4(px / uCss * 2. - 1., 0., 1.); }`;
+const RECT_VS = `uniform vec4 uRect; uniform vec2 uCss; uniform float uRot; varying vec2 vUv;
+  void main(){ vUv = uv; float c = cos(uRot), s = sin(uRot);
+    vec2 px = uRect.xy + uRect.zw * .5 + mat2(c, s, -s, c) * ((uv - .5) * uRect.zw);
+    gl_Position = vec4(px / uCss * 2. - 1., 0., 1.); }`;
+
+async function exists(url) { try { const r = await fetch(url, { method: 'HEAD' }); return r.ok; } catch (e) { return false; } }
 
 async function boot() {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = root.querySelector('.stage');
   const cv = stage.querySelector('canvas.gl'), vxc = stage.querySelector('canvas.vx');
-  const lineEl = stage.querySelector('.pr-line'), countEl = stage.querySelector('.pr-count b');
-  const mailEl = stage.querySelector('.pr-mail'), passEl = stage.querySelector('.pr-pass'), hintEl = stage.querySelector('.pr-hint');
-  const langEls = [...stage.querySelectorAll('.pr-langs li')];
+  const lineEl = stage.querySelector('.pr-line'), subEl = stage.querySelector('.pr-sub'), countEl = stage.querySelector('.pr-count b');
+  const mailEl = stage.querySelector('.pr-mail'), sheetEl = stage.querySelector('.pr-sheet'), hintEl = stage.querySelector('.pr-hint');
+  const soundBtn = stage.querySelector('.pr-sound');
   const ticks = [...stage.querySelectorAll('.pr-ticks i')];
   const params = new URLSearchParams(location.search);
   const shot = params.has('shot');
 
-  /* ---------- navigation (also used by reduced-motion) ---------- */
+  /* ---------- navigation ---------- */
   let target = 0, shown = -1;
   const inView = () => { const r = root.getBoundingClientRect(); return r.top <= 2 && r.bottom >= innerHeight - 2; };
   const beatTop = k => root.offsetTop + k * (root.offsetHeight - innerHeight) / (N - 1);
@@ -81,21 +104,39 @@ async function boot() {
   stage.querySelector('.pr-next').addEventListener('click', () => go(target + 1));
   stage.querySelector('.pr-prev').addEventListener('click', () => go(target - 1));
   ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
-  function setLine(k) {
-    if (k === shown) return; shown = k;
-    const txt = LINES[lang()][k];
-    lineEl.setAttribute('aria-label', txt);
-    let n = 0;
-    lineEl.innerHTML = txt.split(' ').map(w => `<span class="w">${[...w].map(ch => `<span style="--i:${n++}">${ch}</span>`).join('')}</span>`).join(' ');
+
+  /* ---------- headline: decode (tech) + italic line (luxe) ---------- */
+  let lineT0 = 0, lineChars = [], lineDone = true;
+  function buildLine(k) {
+    const [h, s] = COPY[lang()][k];
+    lineEl.setAttribute('aria-label', h);
+    lineEl.innerHTML = h.split(' ').map(w => `<span class="w">${[...w].map(ch => `<span class="c" data-c="${ch}">${ch}</span>`).join('')}</span>`).join(' ');
+    lineChars = [...lineEl.querySelectorAll('.c')];
+    subEl.textContent = s;
+    for (const el of [lineEl, subEl]) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     countEl.textContent = String(k + 1).padStart(2, '0');
     ticks.forEach((t, i) => t.classList.toggle('on', i === k));
     root.dataset.beat = k;
   }
-  document.addEventListener('exup:lang', () => { const k = shown; shown = -1; setLine(k); });
-  setLine(0);
+  function renderLine(age) {             // age in ms since the line changed
+    let done = true;
+    lineChars.forEach((el, i) => {
+      const start = i * 16, settle = 240 + i * 30;
+      if (age < start) { el.style.opacity = 0; done = false; return; }
+      el.style.opacity = 1;
+      const ch = el.dataset.c;
+      if (age >= settle || /[\s.,’'—:]/.test(ch)) { if (el.textContent !== ch) el.textContent = ch; el.classList.remove('g'); if (age < settle) done = false; return; }
+      done = false;
+      el.textContent = GLYPHS[(Math.floor(age / 45) * 7 + i * 13) % GLYPHS.length]; el.classList.add('g');
+    });
+    return done;
+  }
+  function setLine(k, now) { if (k === shown) return; shown = k; buildLine(k); lineT0 = now; lineDone = false; }
+  document.addEventListener('exup:lang', () => { const k = shown; shown = -1; setLine(k, performance.now()); });
+  setLine(0, performance.now());
   if (RM) {
-    root.classList.add('no-gl');
-    addEventListener('scroll', () => setLine(target), { passive: true });
+    root.classList.add('no-gl'); renderLine(1e6);
+    addEventListener('scroll', () => { setLine(target, 0); renderLine(1e6); }, { passive: true });
     return;
   }
 
@@ -112,11 +153,18 @@ async function boot() {
   const vArr = mkVid(A + (mobile ? 'arrival-m.mp4' : 'arrival.mp4'), false);
   const vY = mkVid(A + 'yanis-gs.mp4', true);
   const tArr = new THREE.VideoTexture(vArr), tY = new THREE.VideoTexture(vY);
+  // optional generated transition plates (first frame / last frame matched)
+  const [hasCrane, hasDive] = await Promise.all([exists(A + 'crane.mp4'), exists(A + 'dive.mp4')]);
+  const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
+  const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
+  // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
+  if (hasDive) vcfg.layers = [...vcfg.layers.slice(1), vcfg.layers[0]];
+  const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
   const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.25 : 1.75 });
-  const VL = vcfg.layers;
 
   const NIGHT = new THREE.Color(0x0A1730);
+  const NIGHT_GL = `vec3(${NIGHT.r.toFixed(4)},${NIGHT.g.toFixed(4)},${NIGHT.b.toFixed(4)})`;
   const css = { w: 1, h: 1 };
   const buf = new THREE.Vector2();
 
@@ -124,13 +172,12 @@ async function boot() {
   const world = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
   const GW = 16, GH = 16 * 1088 / 1920;
-  const groundU = { tTop: { value: tTop }, uFade: { value: 0 }, uFlash: { value: 0 } };
+  const groundU = { tTop: { value: tTop }, uFade: { value: 0 } };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: groundU,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tTop; uniform float uFade, uFlash; varying vec2 vUv;
-      void main(){ vec3 c = texture2D(tTop, vUv).rgb; c = mix(c, vec3(${NIGHT.r.toFixed(4)},${NIGHT.g.toFixed(4)},${NIGHT.b.toFixed(4)}), uFade);
-        c = mix(c, vec3(1.,.95,.86), uFlash); gl_FragColor = vec4(c, 1.); }`
+    fragmentShader: `uniform sampler2D tTop; uniform float uFade; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tTop, vUv).rgb; gl_FragColor = vec4(mix(c, ${NIGHT_GL}, uFade), 1.); }`
   }));
   world.add(ground);
 
@@ -149,9 +196,7 @@ async function boot() {
   tg.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
   tg.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1));
   const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 } };
-  const NIGHT_GL = `vec3(${NIGHT.r.toFixed(4)},${NIGHT.g.toFixed(4)},${NIGHT.b.toFixed(4)})`;
   const BEND_GLSL = `
-    // flat field that curls up into a wall ahead (the "calendar warp")
     void bendAt(float x, float z, float bend, out vec3 base, out vec3 F, out vec3 Nn){
       float s = -z - ${Z0.toFixed(2)}; float Re = mix(600., ${RB.toFixed(2)}, bend);
       float ang = s > 0. ? clamp(s / Re, 0., 1.5707963) : 0.;
@@ -197,7 +242,6 @@ async function boot() {
   }));
   tiles.frustumCulled = false; world.add(tiles);
 
-  // the one card for Michael: flies off the wall to the camera, becomes the card
   const heroU = { uMorph: { value: 0 }, uAsp: { value: TW / TH }, uTime: { value: 0 }, uSize: { value: 0 } };
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: heroU,
@@ -217,7 +261,7 @@ async function boot() {
   }));
   hero.matrixAutoUpdate = false; hero.frustumCulled = false; world.add(hero);
 
-  /* ---------- 2D overlay: film plate, cards, desk ---------- */
+  /* ---------- 2D overlay: film/clip plate, desk, card ---------- */
   const over = new THREE.Scene(); const ocam = new THREE.OrthographicCamera(-.5, .5, .5, -.5, 0, 1);
   const quad = new THREE.PlaneGeometry(1, 1);
   const plateU = { tA: { value: tArr }, tP: { value: tPoster }, uReady: { value: 0 }, uRes: { value: buf }, uZ: { value: 1 }, uC: { value: new THREE.Vector2() }, uA: { value: 1 }, uFlash: { value: 0 } };
@@ -231,58 +275,55 @@ async function boot() {
   }));
   plate.renderOrder = 1; plate.frustumCulled = false; over.add(plate);
 
-  const cards = [];
-  for (let i = 0; i < 6; i++) {
-    const U = { uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: 1 },
-      uVidA: { value: 0 }, uA: { value: 0 }, uRad: { value: 0 }, uTime: { value: 0 }, uHue: { value: i } };
-    const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-      uniforms: U, transparent: true, depthTest: false, vertexShader: RECT_VS,
-      fragmentShader: `uniform vec4 uRect; uniform sampler2D tV; uniform float uVS, uVidA, uA, uRad, uTime, uHue; varying vec2 vUv; ${CARD} ${KEY}
-        void main(){
-          float ca = uRect.z / uRect.w;
-          vec3 c = cardBg(vUv, ca, uTime + uHue * 1.7);
-          vec2 vuv = vec2(.5 + (vUv.x - .5) * ca / (uVS * 1.7778), vUv.y / uVS);
-          float inside = step(0., vuv.x) * step(vuv.x, 1.) * step(vuv.y, 1.);
-          vec4 v = keyed(tV, clamp(vuv, 0., 1.));
-          c = mix(c, v.rgb, v.a * inside * uVidA);
-          vec2 px = (vUv - .5) * uRect.zw; vec2 hh = uRect.zw * .5 - uRad;
-          float sd = length(max(abs(px) - hh, 0.)) - uRad;
-          c = mix(c, vec3(.89,.78,.58), smoothstep(1.5, 0., abs(sd + 6.)) * step(1., uRad) * .8);
-          gl_FragColor = vec4(c, clamp(.5 - sd, 0., 1.) * uA);
-        }`
-    }));
-    m.renderOrder = 2 + i; m.frustumCulled = false; over.add(m); cards.push(U);
-  }
-
-  // desk: board in desk.jpg (px of the 1920×1088 frame), the overhead tarmac is mapped into it
+  // desk.jpg board (px of the 1920×1088 frame); the overhead tarmac is mapped into it
   const IA = 1920 / 1088, BX0 = 655, BX1 = 1232, BY0 = 342, BY1 = 685;
   const BOARD = { c: new THREE.Vector2(((BX0 + BX1) / 2 / 1920 - .5) * IA, .5 - (BY0 + BY1) / 2 / 1088), w: (BX1 - BX0) / 1088, h: (BY1 - BY0) / 1088 };
-  const PASS = { c: new THREE.Vector2((1420 / 1920 - .5) * IA, .5 - 742 / 1088), w: 0.255, h: 0.17 };
-  const pullU = { tDesk: { value: tDesk }, tTop: { value: tTop }, uRes: { value: buf }, uZ: { value: 1 }, uC: { value: new THREE.Vector2() }, uRot: { value: 0 },
-    uTopA: { value: 1 }, uTopZ: { value: 1 }, uMask: { value: 0 }, uDark: { value: 0 }, uA: { value: 0 } };
+  const FIGUV = new THREE.Vector2(675 / 1920, 1 - 700 / 1088);
+  const pullU = { tDesk: { value: tDesk }, tTop: { value: tTop }, uRes: { value: buf }, uZ: { value: 1 }, uC: { value: new THREE.Vector2() },
+    uTopA: { value: 1 }, uTopZ: { value: 1 }, uTopC: { value: new THREE.Vector2(.5, .5) }, uA: { value: 0 }, uFlash: { value: 0 } };
   const pull = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     uniforms: pullU, transparent: true, depthTest: false, vertexShader: QUAD_VS,
-    fragmentShader: `uniform sampler2D tDesk, tTop; uniform vec2 uRes, uC; uniform float uZ, uRot, uTopA, uTopZ, uMask, uDark, uA; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDesk, tTop; uniform vec2 uRes, uC, uTopC; uniform float uZ, uTopA, uTopZ, uA, uFlash; varying vec2 vUv;
       const float IA = ${IA.toFixed(5)};
       const vec4 BR = vec4(${(BX0 / 1920).toFixed(5)}, ${(1 - BY1 / 1088).toFixed(5)}, ${(BX1 / 1920).toFixed(5)}, ${(1 - BY0 / 1088).toFixed(5)});
       void main(){
         float scrA = uRes.x / uRes.y; vec2 p = (vUv - .5) * vec2(scrA, 1.);
-        float c = cos(uRot), s = sin(uRot); vec2 pr = mat2(c, -s, s, c) * p;
-        vec2 q = uC + pr / uZ; vec2 uv = vec2(q.x / IA + .5, q.y + .5);
+        vec2 q = uC + p / uZ; vec2 uv = vec2(q.x / IA + .5, q.y + .5);
         vec3 col = texture2D(tDesk, uv).rgb;
         vec2 b = (uv - BR.xy) / (BR.zw - BR.xy);
         float ba = (BR.z - BR.x) * IA / (BR.w - BR.y);
         vec2 tuv = vec2(.5 + (b.x - .5) * ba / IA, b.y);
-        tuv = .5 + (tuv - .5) / uTopZ;
+        tuv = uTopC + (tuv - .5) / uTopZ;
         float inB = step(0., b.x) * step(b.x, 1.) * step(0., b.y) * step(b.y, 1.);
         col = mix(col, texture2D(tTop, tuv).rgb, uTopA * inB);
-        col *= 1. - uDark * (.55 + .45 * smoothstep(.1, .9, length(p)));
-        float a = uA;
-        if (uMask > 0.) a *= smoothstep(uMask + 1.5, uMask - 1.5, length(p) * uRes.y);
-        gl_FragColor = vec4(col, a);
+        col = mix(col, vec3(1.,.95,.86), uFlash);
+        gl_FragColor = vec4(col, uA);
       }`
   }));
-  pull.renderOrder = 10; pull.frustumCulled = false; over.add(pull);
+  pull.renderOrder = 2; pull.frustumCulled = false; over.add(pull);
+
+  const makeCard = order => {
+  const cardU = { uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: .86 },
+    uVidA: { value: 0 }, uA: { value: 0 }, uRad: { value: 0 }, uTime: { value: 0 }, uRot: { value: 0 } };
+  const card = new THREE.Mesh(quad, new THREE.ShaderMaterial({
+    uniforms: cardU, transparent: true, depthTest: false, vertexShader: RECT_VS,
+    fragmentShader: `uniform vec4 uRect; uniform sampler2D tV; uniform float uVS, uVidA, uA, uRad, uTime; varying vec2 vUv; ${CARD} ${KEY}
+      void main(){
+        float ca = uRect.z / uRect.w;
+        vec3 c = cardBg(vUv, ca, uTime);
+        vec2 vuv = vec2(.5 + (vUv.x - .5) * ca / (uVS * 1.7778), vUv.y / uVS);
+        float inside = step(0., vuv.x) * step(vuv.x, 1.) * step(vuv.y, 1.);
+        vec4 v = keyed(tV, clamp(vuv, 0., 1.));
+        c = mix(c, v.rgb, v.a * inside * uVidA);
+        vec2 px = (vUv - .5) * uRect.zw; vec2 qd = abs(px) - (uRect.zw * .5 - uRad);
+        float sd = length(max(qd, 0.)) + min(max(qd.x, qd.y), 0.) - uRad;
+        c = mix(c, vec3(.89,.78,.58), smoothstep(1.6, 0., abs(sd + 2.)) * step(1., uRad));
+        gl_FragColor = vec4(c, clamp(.5 - sd, 0., 1.) * uA);
+      }`
+  }));
+  card.renderOrder = order; card.frustumCulled = false; over.add(card);
+  return cardU; };
+  const cardU = makeCard(3), phoneU = makeCard(4);
 
   /* ---------- layout ---------- */
   let scrA = 16 / 9, hTop = 10;
@@ -292,43 +333,42 @@ async function boot() {
     cam.aspect = scrA; cam.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     hTop = Math.min(GH / (2 * t), GW / (2 * t * scrA));
-    for (const U of cards) U.uCss.value.set(css.w, css.h);
+    cardU.uCss.value.set(css.w, css.h); phoneU.uCss.value.set(css.w, css.h);
     vx.size();
   }
   addEventListener('resize', size); size();
-  function slot(i) {        // lineup rects (css px, origin bottom-left)
-    const W = css.w, H = css.h, port = W < H;
-    const cols = port ? 3 : 6, rows = port ? 2 : 1, gap = W * (port ? .03 : .014);
-    const sw = (W * (port ? .9 : .9) - gap * (cols - 1)) / cols;
-    const ch = Math.min(H * (port ? .3 : .6), sw / .56), cw = ch * .56;
-    const tw = cols * cw + (cols - 1) * gap, x0 = (W - tw) / 2;
-    const c = i % cols, r = Math.floor(i / cols);
-    const th = rows * ch + (rows - 1) * gap * 3.2;
-    const y0 = (H - th) / 2 - H * .02;
-    return [x0 + c * (cw + gap), y0 + (rows - 1 - r) * (ch + gap * 3.2), cw, ch];
-  }
 
   /* ---------- state ---------- */
-  let P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false;
+  let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
   const camTmp = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), up: new THREE.Vector3() };
   const POSE_B = { pos: new THREE.Vector3(0, 2.4, 5.2), tgt: new THREE.Vector3(0, .2, -6) };
   const POSE_C = { pos: new THREE.Vector3(.1, 1.0, 3.0), tgt: new THREE.Vector3(.2, 2.3, -4.4) };
-  const FIG = new THREE.Vector3((675 / 1920 - .5) * GW, 0, (700 / 1088 - .5) * GH);   // the figurine on the airstair
   const holdMap = x => { const i = Math.floor(x), f = x - i, g = clamp((f - .25) / .75); return i + sm(g); };
-  const mHero = new THREE.Matrix4(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), sA = new THREE.Vector3();
-
-  function heroPose(bend, size) {             // same maths as bendAt()
+  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), sA = new THREE.Vector3(), mHero = new THREE.Matrix4();
+  const V0 = new THREE.Vector2(0, 0), VC = new THREE.Vector2(.5, .5);
+  function heroPose(bend, sz) {
     const x = cellX(HI), z = cellZ(HJ), s = -z - Z0, Re = mix(600, RB, bend);
     const ang = s > 0 ? clamp(s / Re, 0, Math.PI / 2) : 0, rest = s > 0 ? Math.max(0, s - Re * Math.PI / 2) : 0;
     const base = s > 0 ? new THREE.Vector3(x, Re * (1 - Math.cos(ang)) + rest, -Z0 - Re * Math.sin(ang)) : new THREE.Vector3(x, 0, z);
     const F = new THREE.Vector3(0, Math.sin(ang), -Math.cos(ang)), Nn = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang));
-    base.addScaledVector(Nn, .012 + size * .15 + .02);
+    base.addScaledVector(Nn, .012 + sz * .15 + .02);
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
+  const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
+  if (shot) window.__pres = {
+    set(p, t = 0, vt) { P = p; tIn = t; return vt == null ? Promise.resolve() : seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY); },
+    arr(t) { arrShot = t >= 0; P = 0; tIn = 0; return t < 0 ? Promise.resolve() : seekTex(vArr, t, tArr); },
+    age(ms) { lineAgeShot = ms; },
+    ready: () => vArr.readyState >= 2 && vY.readyState >= 2,
+    dbg: () => ({ P, vT, hTop, scrA, hasCrane, hasDive })
+  };
 
-  if (shot) window.__pres = { dbg: () => ({ P, vT, mask: pullU.uMask.value, hTop, scrA, cam: cam.position.toArray(), css }), set(p, t = 0, vt) { P = p; tIn = t; if (vt == null) return Promise.resolve(); return new Promise(r => { const done = () => { vY.removeEventListener('seeked', done); r(); }; vY.addEventListener('seeked', done); vY.currentTime = vt; setTimeout(r, 1500); }); }, ready: () => vArr.readyState >= 2 && vY.readyState >= 2 };
-  if (shot && params.has('p')) P = +params.get('p');
+  soundBtn.addEventListener('click', () => {
+    vY.muted = !vY.muted; soundBtn.classList.toggle('on', !vY.muted);
+    soundBtn.setAttribute('aria-pressed', String(!vY.muted));
+    if (vY.paused) vY.play().catch(() => {});
+  });
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -337,142 +377,150 @@ async function boot() {
       if (P < target) { const k = Math.floor(P + 1e-6); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * (1 + (target - P - 1) * 1.5)); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + (P - target - 1))); }
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt; else if (P !== prevP) tIn = 0;
-      setLine(target);
-    } else setLine(Math.min(N - 1, Math.ceil(P - 1e-6)));
+      setLine(target, now);
+    } else setLine(Math.min(N - 1, Math.ceil(P - 1e-6)), now);
+    if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
     const k = Math.min(5, Math.floor(P)), u = P - k, rest = Math.abs(P - Math.round(P)) < 1e-6;
+    const seg = i => P >= i + 1 ? 1 : (k === i ? u : 0);
+    const s0 = seg(0), s1 = seg(1), s2 = seg(2), s3 = seg(3), s4 = seg(4), s5 = seg(5);
 
-    /* videos */
+    /* ---- videos ---- */
     if (!shot) {
-      if (P < .5 && target === 0) { if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); }
-      else if (!vArr.paused) vArr.pause();
-      if (P > .9 && arrEnded && target > 0) { /* keep last frame */ }
+      if (P < .5 && target === 0) { if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else if (!vArr.paused) vArr.pause();
       if (P === 0 && tIn === 0 && arrEnded) { arrEnded = false; vArr.currentTime = 0; }
-      if (P > 1.8 && P < 4.2) { if (vY.paused) vY.play().catch(() => {}); } else if (!vY.paused) vY.pause();
+      if (vCrane) { if (k === 0 && P > 0 && target > 0) { if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
+      if (vDive) { if (P === 5 && rest) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); } else { if (!vDive.paused) vDive.pause(); if (P < 5) vDive.currentTime = 0; } }
+      const yOn = P > 3.6 && P < 4.4;
+      if (yOn) { if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; } if (vY.paused && !vY.ended) vY.play().catch(() => {}); }
+      else { if (!vY.paused && P < 4.9) vY.pause(); if (yStarted && P >= 4.4) { vY.currentTime = 0; } yStarted = false; if (!vY.muted) { vY.muted = true; soundBtn.classList.remove('on'); soundBtn.setAttribute('aria-pressed', 'false'); } }
     }
-    plateU.uReady.value = !shot && vArr.readyState >= 2 ? 1 : 0;
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
-    /* ---- beat 0 → 1: film → overhead miniature → envelopes rise → camera tilts ---- */
-    const s01 = P >= 1 ? 1 : (k === 0 ? u : 0);
-    plateU.uZ.value = 1 + .35 * ease(lin(s01, 0, .26));
-    plateU.uC.value.set(.12 * ease(lin(s01, 0, .26)), -.05 * ease(lin(s01, 0, .26)));
-    plateU.uFlash.value = lin(s01, .08, .24);
-    plateU.uA.value = P < 1 ? 1 - lin(s01, .24, .3) : 0;
-    groundU.uFlash.value = 1 - lin(s01, .24, .42);
-    groundU.uFade.value = lin(s01, .55, .85);
-    tileU.uRise.value = 1.9 * lin(s01, .42, .9);
-    const eTop = ease(lin(s01, .24, .62)), eTilt = ease(lin(s01, .6, 1));
-    const sway = .04 * Math.sin(time * .3);
-    {
-      const h = hTop * Math.pow(1 / .2, eTop - 1) ;          // climbs from 20% height over the figurine
-      const topPos = new THREE.Vector3(mix(FIG.x, 0, eTop), h, mix(FIG.z, 0, eTop));
-      const topTgt = new THREE.Vector3(topPos.x, 0, topPos.z);
-      camTmp.pos.copy(topPos).lerp(POSE_B.pos, eTilt);
-      camTmp.tgt.copy(topTgt).lerp(POSE_B.tgt, eTilt);
-      camTmp.up.set(0, 0, -1).lerp(new THREE.Vector3(0, 1, 0), eTilt).normalize();
+    /* ---- 01 → 02: film → overhead miniature (crane plate or fallback) → pull back to the desk ---- */
+    const CE = .62;                                   // share of the transition used by the climb
+    const Zb = Math.max(1 / BOARD.h, scrA / BOARD.w), Zd = Math.max(1, scrA / IA);
+    let Z = Zb, C = BOARD.c.clone(), topA = 1, topZ = 1, topC = VC.clone(), pullA = 0, pullFlash = 0;
+    let plateA = 0, plateFlash = 0, plateZ = 1, plateTex = tArr, plateReady = (!shot || arrShot) && vArr.readyState >= 2;
+    const pc = new THREE.Vector2();
+    const pullBack = w => { Z = Math.exp(mix(Math.log(Zb), Math.log(Zd), w)); const iw = (1 / Z - 1 / Zb) / (1 / Zd - 1 / Zb); C.lerpVectors(BOARD.c, V0, iw); topA = 1 - sm(lin(w, .35, .75)); };
+    if (P < 1) {
+      plateA = 1;
+      if (vCrane) {                                    // generated crane: first frame = film's last frame, last frame = the miniature
+        if (s0 > 0) { plateTex = tCrane; plateReady = vCrane.readyState >= 2; }
+        plateA = 1 - lin(s0, CE - .04, CE); pullA = lin(s0, CE - .04, CE);
+      } else {                                         // fallback: push-in, sun flash, overhead miniature climbing back
+        plateZ = 1 + .35 * ease(lin(s0, 0, .24)); pc.set(.12 * ease(lin(s0, 0, .24)), -.05 * ease(lin(s0, 0, .24)));
+        plateFlash = lin(s0, .08, .22); plateA = 1 - lin(s0, .22, .28);
+        pullA = lin(s0, .2, .22); pullFlash = 1 - lin(s0, .22, .4);
+        const e = ease(lin(s0, .22, CE)); topZ = Math.pow(4.2, 1 - e); topC.lerpVectors(FIGUV, VC, e);
+      }
+      pullBack(ease(lin(s0, CE + .02, 1)));
+    } else if (P < 2) {
+      pullBack(P === 1 ? 1 : 1 - ease(lin(s1, 0, .3)));  /* 02 → 03: back into the board */
+      if (P === 1 && rest) Z *= 1 + .01 * Math.sin(tIn * .5);
+      pullA = 1 - lin(s1, .3, .36);
     }
-    /* ---- beat 1 → 2: calendar warp, sizes by who it's for, one card flies to camera ---- */
-    const s12 = P >= 2 ? 1 : (k === 1 ? u : 0);
-    const eb = ease(lin(s12, 0, .5));
-    tileU.uBend.value = eb; tileU.uSize.value = ease(lin(s12, .18, .55)); heroU.uSize.value = tileU.uSize.value;
-    if (P >= 1) { camTmp.pos.copy(POSE_B.pos).lerp(POSE_C.pos, eb); camTmp.tgt.copy(POSE_B.tgt).lerp(POSE_C.tgt, eb); camTmp.up.set(0, 1, 0); }
-    camTmp.pos.x += sway; cam.position.copy(camTmp.pos); cam.up.copy(camTmp.up); cam.lookAt(camTmp.tgt); cam.updateMatrixWorld();
+    plateU.tA.value = plateTex; plateU.uReady.value = plateReady ? 1 : 0;
+    plateU.uZ.value = plateZ; plateU.uC.value.copy(pc); plateU.uFlash.value = plateFlash; plateU.uA.value = plateA; plate.visible = plateA > 0;
+    pullU.uZ.value = Z; pullU.uC.value.copy(C); pullU.uTopA.value = topA; pullU.uTopZ.value = topZ; pullU.uTopC.value.copy(topC);
+    pullU.uA.value = pullA; pullU.uFlash.value = pullFlash; pull.visible = pullA > 0;
+
+    /* ---- 03: 10,000 grey emails rise from the tarmac ---- */
+    groundU.uFade.value = lin(s1, .5, .8);
+    tileU.uRise.value = 1.9 * lin(s1, .36, .86);
+    const eTilt = ease(lin(s1, .58, 1));
+    camTmp.pos.set(0, hTop, 0).lerp(POSE_B.pos, eTilt);
+    camTmp.tgt.set(0, 0, 0).lerp(POSE_B.tgt, eTilt);
+    camTmp.up.set(0, 0, -1).lerp(new THREE.Vector3(0, 1, 0), eTilt).normalize();
+    /* ---- 03 → 04: the calendar warp, sized and coloured by who it's for ---- */
+    const eb = ease(lin(s2, 0, .62));
+    tileU.uBend.value = eb; tileU.uSize.value = ease(lin(s2, .2, .8)); heroU.uSize.value = tileU.uSize.value;
+    if (P >= 2) { camTmp.pos.copy(POSE_B.pos).lerp(POSE_C.pos, eb); camTmp.tgt.copy(POSE_B.tgt).lerp(POSE_C.tgt, eb); camTmp.up.set(0, 1, 0); }
+    camTmp.pos.x += .04 * Math.sin(time * .3);
+    cam.position.copy(camTmp.pos); cam.up.copy(camTmp.up); cam.lookAt(camTmp.tgt); cam.updateMatrixWorld();
     tileU.uTime.value = time; heroU.uTime.value = time;
+    /* ---- 04 → 05: one card flies to camera ---- */
     {
       const g = heroPose(eb, tileU.uSize.value);
-      const e = Math.min(1, 1.9 * lin(s01, .42, .9)); const a = sm(lin(e, .05, .23));   // emergence like the tiles
+      const e = Math.min(1, 1.9 * lin(s1, .36, .86)); const a = sm(lin(e, .05, .23));
       const sc = mix(1, 2.92, tileU.uSize.value) * a;
-      const f = ease(lin(s12, .55, 1));
+      const f = ease(lin(s3, 0, 1));
       qA.setFromRotationMatrix(g.rot); qB.copy(cam.quaternion);
       const d = 1, Hs = 2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), Ws = Hs * scrA;
       vB.set(0, 0, -d).applyQuaternion(cam.quaternion).add(cam.position);
       vA.copy(g.pos).lerp(vB, f); qA.slerp(qB, f);
       const w = Math.exp(mix(Math.log(Math.max(1e-4, TW * sc)), Math.log(Ws), f)), hh = Math.exp(mix(Math.log(Math.max(1e-4, TH * sc)), Math.log(Hs), f));
       sA.set(w, hh, 1); mHero.compose(vA, qA, sA); hero.matrix.copy(mHero); hero.matrixWorldNeedsUpdate = true;
-      heroU.uAsp.value = w / hh; heroU.uMorph.value = lin(s12, .6, .95);
+      heroU.uAsp.value = w / hh; heroU.uMorph.value = lin(s3, .1, .85);
       hero.visible = a > .001;
     }
-    const worldOn = P > .2 * 1 && P < 1.985 && !(k === 0 && u < .24);
+    const worldOn = P >= 1 && P < 3.985 && s1 > .3;
 
-    /* ---- beat 2 → 3 → 4: the card, six languages, doors open onto the porthole ---- */
-    const s23 = P >= 3 ? 1 : (k === 2 ? u : 0), s34 = P >= 4 ? 1 : (k === 3 ? u : 0);
-    const cardsOn = P >= 1.985 && P < 4;
+    /* ---- 05: Yanis speaks · 05 → 06: the card closes into the porthole ---- */
     const W = css.w, H = css.h;
-    for (let i = 0; i < 6; i++) {
-      const U = cards[i]; U.uTime.value = time;
-      const [sx, sy, sw, sh] = slot(i);
-      let x, y, w, h, vs = 1, rad = 14, a = 1;
-      if (i === 0) {
-        const e = ease(lin(s23, 0, .65));
-        x = mix(0, sx, e); y = mix(0, sy, e); w = mix(W, sw, e); h = mix(H, sh, e); vs = mix(.86, 1, e); rad = mix(0, 14, e);
-      } else {
-        const e = ease(lin(s23, .12 + .07 * i, .55 + .07 * i));
-        x = sx + (1 - e) * W * 1.1; y = sy; w = sw; h = sh; a = e > 0 ? 1 : 0;
-      }
-      if (s34 > 0) {
-        const side = i % (W < H ? 3 : 6) < (W < H ? 1.5 : 3) ? -1 : 1, order = W < H ? 0 : (side < 0 ? 2 - i : i - 3);
-        const e = ease(lin(s34, .04 * order, .7 + .04 * order));
-        x += side * e * W * .9; const g = 1 + .12 * e; x -= (g - 1) * w / 2; y -= (g - 1) * h / 2; w *= g; h *= g;
-        a *= 1 - lin(s34, .55, .85);
-      }
-      U.uRect.value.set(x, y, w, h); U.uVS.value = vs; U.uRad.value = rad;
-      U.uA.value = cardsOn ? a : 0;
-      U.uVidA.value = P < 2 ? 0 : (P === 2 && rest ? lin(tIn, .1, .9) : 1);
-      if (i > 0 && langEls[i]) { /* labels below */ }
-      const L = langEls[i];
-      if (L) { L.style.transform = `translate(${x + w / 2}px, ${H - y + 10}px) translateX(-50%)`; L.style.opacity = cardsOn && P >= 2.6 ? (lin(s23, .7, 1) * (1 - lin(s34, 0, .3))) : 0; }
+    const rP = VL[PORT].pr * Math.max(1, scrA / (16 / 9)) * H;   // porthole glass radius on screen at T = 0
+    {
+      const e = ease(lin(s4, 0, .7));
+      cardU.uRect.value.set(mix(0, W / 2 - rP, e), mix(0, H / 2 - rP, e), mix(W, 2 * rP, e), mix(H, 2 * rP, e));
+      cardU.uRad.value = mix(0, rP, e); cardU.uVS.value = mix(.86, 1.05, e);
+      cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, .62, .9) : 0;
+      cardU.uVidA.value = P < 4 ? 0 : (P === 4 && rest ? lin(tIn, .1, .9) : 1 - lin(s4, .35, .7));
+      cardU.uTime.value = time;
     }
-    mailEl.style.opacity = P >= 1.985 && P <= 2.2 ? (P === 2 && rest ? lin(tIn, .6, 1.2) : 1 - lin(s23, 0, .15)) * (P >= 2 ? 1 : 0) : 0;
+    const at4 = P === 4 && rest;
+    mailEl.style.opacity = at4 ? lin(tIn, .8, 1.4) : (P > 4 && P < 4.3 ? 1 - lin(s4, 0, .2) : 0);
+    soundBtn.style.opacity = at4 ? lin(tIn, .8, 1.4) : 0;
+    soundBtn.style.pointerEvents = at4 ? 'auto' : 'none';
 
-    /* ---- beat 4: porthole → pool → phone → eye (vortex) ---- */
-    if (P < 4) { vT = 0; vStart = 0; }
-    else if (P === 4 && rest) { vT = holdMap(Math.min(3, tIn * .44)); vStart = vT; }
-    else if (P > 4 && P < 5) vT = mix(vStart, 4, ease(lin(u, 0, .42)));
-    else vT = 4;
+    /* ---- 06: porthole → pool → the phone on the float plays Yanis's video ---- */
+    const base = hasDive ? 0 : 1;                       // vortex time at which the pool is entered
+    const diveOn = !!vDive && P >= 4.6 && P <= 5 && !(P === 5 && rest && vDive.ended);
+    if (P < 5) { vT = 0; vStart = base; }
+    else if (P === 5 && rest) {
+      if (vDive) vT = vDive.ended ? .3 * ease(lin(tIn - vDive.duration, 0, 1.8)) : 0;
+      else vT = tIn < 3.2 ? holdMap(Math.min(1, tIn / 3.2)) : 1 + .3 * ease(lin(tIn, 3.2, 5));
+      vStart = vT;
+    } else if (P > 5) vT = mix(vStart, base + .999, ease(lin(u, 0, .8)));
     vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
-    const vxOn = P > 3 && P < 4.45;
-    const vxA = P < 4 ? ease(lin(s34, .15, .7)) : 1;
-    vxc.style.opacity = vxOn ? vxA : 0;
-    vxc.style.transform = `scale(${P < 4 ? mix(1.22, 1, ease(lin(s34, .1, 1))) : 1})`;
-
-    /* ---- beat 4 → 5: through the pupil onto the tarmac, pull back: it was a miniature on his desk ---- */
-    const s45 = P >= 5 ? 1 : (k === 4 ? u : 0), s56 = P >= 6 ? 1 : (k === 5 ? u : 0);
-    const Zb = Math.max(1 / BOARD.h, scrA / BOARD.w), Zd = Math.max(1, scrA / IA);
-    const Zp = Math.min(.5 * scrA / PASS.w, .62 / PASS.h);
-    let Z = Zb, C = BOARD.c.clone(), rot = 0, dark = 0, topA = 1, topZ = 1, mask = 0, pa = 0;
-    if (P > 4) {
-      if (vT >= 3) {
-        const S = vortexZoom(VL, vT, scrA).S;
-        mask = s45 < .43 ? VL[VL.length - 1].pr * S * buf.y : 0;
-        pa = s45 < .43 ? lin(s45, 0, .1) : 1;
+    const vxOn = P > 4.2 && !(diveOn && P === 5);
+    vxc.style.opacity = vxOn ? (P < 5 ? (vDive ? 0 : ease(lin(s4, .3, .8))) : 1) : 0;
+    vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
+    if (vDive && P > 4.2 && P <= 5 && !(P === 5 && rest && vDive.ended)) {   // dive plate: first frame = porthole, last = pool
+      plateU.tA.value = tDive; plateU.uReady.value = vDive.readyState >= 2 ? 1 : 0; plateU.tP.value = tPoster;
+      plateU.uA.value = P < 5 ? ease(lin(s4, .3, .8)) : 1; plateU.uZ.value = 1; plateU.uFlash.value = 0;
+      plateU.uC.value.set(VL[PORT].px, VL[PORT].py); plate.visible = true;
+    }
+    // the phone screen on the float (pool layer portal): Yanis's message plays in it, then we enter it
+    {
+      const inPool = vT >= base - .001 && P >= 5;
+      if (inPool) {
+        const tt = Math.min(vT, base + .999), S = vortexZoom(VL, tt, scrA).S, L = VL[POOL], f = tt - base;
+        const hh = L.pr * S * H, hw = hh * (L.pa || 1), th = (vcfg.twist ?? .28) * f * 1.2 + .04 * Math.sin(time * .3);
+        const e2 = ease(lin(s5, .5, .85)), grow = 1 + .4 * e2;
+        phoneU.uRect.value.set(W / 2 - hw * grow, H / 2 - hh * grow, 2 * hw * grow, 2 * hh * grow);
+        phoneU.uRot.value = th * (1 - e2); phoneU.uRad.value = (L.round || .18) * L.pr * S * H * (1 - e2);
+        phoneU.uVS.value = .9; phoneU.uVidA.value = 1; phoneU.uTime.value = time;
+        phoneU.uA.value = lin(vT, base, base + .12) * (1 - lin(s5, .6, .85));
+      } else phoneU.uA.value = 0;
+      if (P > 5) {                                       // inside the screen: Yanis framed full screen behind the sheet
+        cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uRot.value = 0;
+        cardU.uA.value = lin(s5, .55, .8); cardU.uVidA.value = 1;
       }
-      topZ = mix(1.35, 1, ease(lin(s45, 0, .45)));
-      const w = ease(lin(s45, .47, 1));
-      Z = Math.exp(mix(Math.log(Zb), Math.log(Zd), w));
-      const iw = (1 / Z - 1 / Zb) / (1 / Zd - 1 / Zb);
-      C.lerpVectors(BOARD.c, new THREE.Vector2(0, 0), iw);
-      topA = 1 - sm(lin(w, .35, .75));
-      if (P >= 5) {
-        const e = ease(s56);
-        const Z2 = Math.exp(mix(Math.log(Zd), Math.log(Zp), e));
-        const iw2 = (1 / Z2 - 1 / Zd) / (1 / Zp - 1 / Zd);
-        Z = Z2 * (P === 5 && rest ? 1 + .012 * Math.sin(tIn * .6) : 1);
-        C.lerpVectors(new THREE.Vector2(0, 0), PASS.c, iw2);
-        rot = .1 * e; dark = .62 * lin(s56, .2, 1);
+      if (!shot) {
+        const pOn = inPool && P <= 6;
+        if (pOn) { if (vY.paused && !vY.ended && !(P > 3.6 && P < 4.4)) vY.play().catch(() => {}); }
       }
     }
-    pullU.uZ.value = Z; pullU.uC.value.copy(C); pullU.uRot.value = rot; pullU.uDark.value = dark;
-    pullU.uTopA.value = topA; pullU.uTopZ.value = topZ; pullU.uMask.value = mask; pullU.uA.value = P > 4 ? pa : 0;
-    passEl.style.opacity = lin(s56, .55, 1);
-    passEl.style.pointerEvents = s56 > .9 ? 'auto' : 'none';
-    passEl.style.transform = `translate(-50%,-50%) rotate(${mix(-6, 0, ease(lin(s56, .5, 1)))}deg) scale(${mix(.92, 1, ease(lin(s56, .5, 1)))})`;
+    /* ---- 07: into the phone: the booking sheet ---- */
+    sheetEl.style.opacity = lin(s5, .55, 1);
+    sheetEl.style.pointerEvents = s5 > .9 ? 'auto' : 'none';
+    sheetEl.style.setProperty('--sy', `${mix(48, 0, ease(lin(s5, .5, 1)))}px`);
 
     /* ---- draw ---- */
     if (vxOn) vx.render(now);
     renderer.setClearColor(NIGHT, (worldOn || P < 1) ? 1 : 0); renderer.clear();
     if (worldOn) renderer.render(world, cam);
-    plate.visible = P < 1 && plateU.uA.value > 0;
     renderer.render(over, ocam);
   }
   requestAnimationFrame(frame);

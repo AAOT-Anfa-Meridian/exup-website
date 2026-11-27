@@ -8,6 +8,12 @@ window.EXUP_FR = {
 "ps.pax": "Passager",
 "ps.dur": "Embarquement",
 "ps.cta": "Réserver mon appel de 15 min",
+"ps.sound": "Activer le son",
+"ps.sent": "Vous a envoyé une vidéo · 0:30",
+"ps.now": "maintenant",
+"ps.k": "Répondez en un geste",
+"ps.h": "15 minutes avec Yanis.",
+
 "ps.free": "Gratuit · sans engagement",
 "ch.t": "Un seul vous.<br>Tous les canaux.<br><span class=\"hl\">Toutes les langues.</span>",
 "ch.k": "Démo — Un seul vous, tous les canaux",
