@@ -16,6 +16,7 @@ const root = document.getElementById('pres');
 const N = 7;
 const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
 let CE = .62;
+let LE = .3;                                           // share of transition 02→03 before the envelopes take over
 const DIVE_AT = 1.6;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
 const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
   en: [
@@ -158,9 +159,13 @@ async function boot() {
   const vY = mkVid(A + 'yanis-gs.mp4', true);
   const tArr = new THREE.VideoTexture(vArr), tY = new THREE.VideoTexture(vY);
   // optional generated transition plates (first frame / last frame matched)
-  const [hasCrane, hasDive] = await Promise.all([exists(A + 'crane.mp4'), exists(A + 'dive.mp4')]);
+  const [hasCrane, hasDive, hasLap] = await Promise.all([exists(A + 'crane.mp4'), exists(A + 'dive.mp4'), exists(A + 'laptop.mp4')]);
   const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
   const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
+  // laptop plate: the miniature is the lid of a laptop that opens onto an inbox; the envelopes rise out of that inbox
+  const vLap = hasLap ? mkVid(A + 'laptop.mp4', false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
+  const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
+  if (vLap) { LE = .58; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
   if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
@@ -475,11 +480,12 @@ async function boot() {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDive && p >= 5) jobs.push(seekTex(vDive, p > 5 ? vDive.duration - .05 : Math.min(vDive.duration - .05, Math.max(0, t - DIVE_AT)), tDive));
       if (vCrane && p > 0 && p < 1) jobs.push(seekTex(vCrane, Math.min(vCrane.duration - .05, p * SEG[0]), tCrane));
+      if (vLap && p > 1 && p < 2) jobs.push(seekTex(vLap, Math.min(vLap.duration - .05, (p - 1) * SEG[1]), tLap));
       if (vt != null) jobs.push(seekTex(vY, vt % Math.max(1, (vY.duration || 10) - .2), tY));
       return Promise.all(jobs); },
     arr(t) { arrShot = t >= 0; P = 0; tIn = 0; return t < 0 ? Promise.resolve() : seekTex(vArr, t, tArr); },
     age(ms) { lineAgeShot = ms; },
-    ready: () => vArr.readyState >= 2 && vY.readyState >= 2 && (!vCrane || vCrane.readyState >= 2), seg0: () => SEG[0],
+    ready: () => vArr.readyState >= 2 && vY.readyState >= 2 && (!vCrane || vCrane.readyState >= 2) && (!vLap || vLap.readyState >= 2), seg0: () => SEG[0],
     dbg: () => ({ P, vT, hasCrane, hasDive, CE, crane: vCrane && [vCrane.currentTime, vCrane.readyState, vCrane.duration, vCrane.seekable.length, vArr.seekable.length, vCrane.buffered.length && vCrane.buffered.end(0)], plate: plateU.tA.value === tCrane, ready: plateU.uReady.value })
   };
 
@@ -508,6 +514,7 @@ async function boot() {
     if (!shot) {
       if (P < .5 && target === 0) { if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else if (!vArr.paused) vArr.pause();
       if (P === 0 && tIn === 0 && arrEnded) { arrEnded = false; vArr.currentTime = 0; }
+      if (vLap) { if (k === 1 && P > 1 && target > 1) { if (vLap.paused && !vLap.ended) vLap.play().catch(() => {}); } else { if (!vLap.paused) vLap.pause(); if (P <= 1) vLap.currentTime = 0; } }
       if (vCrane) { if (k === 0 && P > 0 && target > 0) { if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
       if (vDive) {
         if (P === 5 && rest && tIn >= DIVE_AT) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
@@ -540,19 +547,26 @@ async function boot() {
       }
       pullBack(ease(lin(s0, CE + .02, 1)));
     } else if (P < 2) {
-      pullBack(P === 1 ? 1 : 1 - ease(lin(s1, 0, .3)));  /* 02 → 03: back into the board */
+      if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
+        pullBack(1); pullA = s1 > 0 ? 0 : 1;
+        if (s1 > 0) { plateTex = tLap; plateReady = vLap.readyState >= 2; plateA = 1 - lin(s1, LE - .04, LE); }
+      } else {
+        pullBack(P === 1 ? 1 : 1 - ease(lin(s1, 0, .3)));  /* 02 → 03: back into the board */
+        pullA = 1 - lin(s1, .3, .36);
+      }
       if (P === 1 && rest) Z *= 1 + .01 * Math.sin(tIn * .5);
-      pullA = 1 - lin(s1, .3, .36);
     }
     plateU.tA.value = plateTex; plateU.uReady.value = plateReady ? 1 : 0;
     plateU.uZ.value = plateZ; plateU.uC.value.copy(pc); plateU.uFlash.value = plateFlash; plateU.uA.value = plateA; plate.visible = plateA > 0;
+    if (tInbox) groundU.tTop.value = tInbox;
     pullU.uZ.value = Z; pullU.uC.value.copy(C); pullU.uTopA.value = topA; pullU.uTopZ.value = topZ; pullU.uTopC.value.copy(topC);
     pullU.uA.value = pullA; pullU.uFlash.value = pullFlash; pull.visible = pullA > 0;
 
     /* ---- 03: 10,000 grey emails rise from the tarmac ---- */
-    groundU.uDim.value = lin(s1, .5, .8);
-    tileU.uRise.value = 1.9 * lin(s1, .36, .86);
-    const eTilt = ease(lin(s1, .58, 1));
+    const R0 = vLap ? LE : .36, R1 = vLap ? .93 : .86;    // envelopes rise
+    groundU.uDim.value = lin(s1, vLap ? LE + .08 : .5, vLap ? .88 : .8);
+    tileU.uRise.value = 1.9 * lin(s1, R0, R1);
+    const eTilt = ease(lin(s1, vLap ? .74 : .58, 1));
     camTmp.pos.set(0, hTop, 0).lerp(POSE_B.pos, eTilt);
     camTmp.tgt.set(0, 0, 0).lerp(POSE_B.tgt, eTilt);
     camTmp.up.set(0, 0, -1).lerp(new THREE.Vector3(0, 1, 0), eTilt).normalize();
@@ -566,7 +580,7 @@ async function boot() {
     /* ---- 04 → 05: one card flies to camera ---- */
     {
       const g = heroPose(eb, tileU.uSize.value);
-      const e = Math.min(1, 1.9 * lin(s1, .36, .86)); const a = sm(lin(e, .05, .23));
+      const e = Math.min(1, 1.9 * lin(s1, R0, R1)); const a = sm(lin(e, .05, .23));
       const sc = mix(1, 2.92, tileU.uSize.value) * a;
       const f = ease(lin(s3, 0, 1));
       qA.setFromRotationMatrix(g.rot); qB.copy(cam.quaternion);
@@ -578,7 +592,7 @@ async function boot() {
       heroU.uAsp.value = w / hh; heroU.uMorph.value = lin(s3, .1, .85);
       hero.visible = a > .001;
     }
-    const worldOn = P >= 1 && P < 3.985 && s1 > .3;
+    const worldOn = P >= 1 && P < 3.985 && s1 > (vLap ? LE - .04 : .3);
 
     /* ---- 05: Yanis speaks · 05 → 06: the card closes into the porthole ---- */
     const W = css.w, H = css.h;
