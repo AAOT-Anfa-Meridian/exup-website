@@ -17,7 +17,7 @@ const N = 7;
 const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
 let CE = .62;
 let LE = .3;                                           // share of transition 02→03 before the envelopes take over
-const DIVE_AT = 1.6;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
+const DIVE_AT = 3.2;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
 const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
   en: [
     ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
@@ -159,7 +159,10 @@ async function boot() {
   const vY = mkVid(A + 'yanis-gs.mp4', true);
   const tArr = new THREE.VideoTexture(vArr), tY = new THREE.VideoTexture(vY);
   // optional generated transition plates (first frame / last frame matched)
-  const [hasCrane, hasDive, hasLap] = await Promise.all([exists(A + 'crane.mp4'), exists(A + 'dive.mp4'), exists(A + 'laptop.mp4')]);
+  // which generated plates are shipped: declared on the section (no network probe), otherwise probed
+  const declared = root.dataset.plates != null ? root.dataset.plates.split(',').map(x => x.trim()) : null;
+  const has = async n => declared ? declared.includes(n) : exists(A + n + '.mp4');
+  const [hasCrane, hasDive, hasLap] = await Promise.all([has('crane'), has('dive'), has('laptop')]);
   const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
   const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
   // laptop plate: the miniature is the lid of a laptop that opens onto an inbox; the envelopes rise out of that inbox
@@ -168,6 +171,10 @@ async function boot() {
   if (vLap) { LE = .55; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
   if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
+  // with the pool plate: the porthole opens straight onto the plate's first frame (David on the float, from above),
+  // so the push through the glass lands exactly where the plate starts
+  if (hasDive) vcfg.layers = [{ ...vcfg.layers[0], k: .19 },
+    { name: 'dpool', src: A + 'dive-start.jpg', px: 0, py: 0, pr: .001, shape: 'circle', k: .25 }];
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
   const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
   const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.25 : 1.75 });
@@ -616,9 +623,11 @@ async function boot() {
     /* ---- 06: porthole → pool → the phone ---- */
     if (vDive) {
       // the camera pushes into the porthole glass, then the pool plate (David on the float) plays down to his phone
-      vT = P < 5 ? 0 : (P === 5 && rest ? .62 * ease(lin(tIn, 0, DIVE_AT + .3)) : .62);
+      // through the porthole glass, over the villa, down onto the pool and its float (vortex 0 → 1.15)
+      vT = P < 5 ? 0 : (P === 5 && rest ? ease(lin(tIn, .15, DIVE_AT)) : 1);
       vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
-      const dA = P < 5 ? 0 : (P === 5 && rest ? lin(tIn, DIVE_AT, DIVE_AT + .45) : 1);
+      const dA = P < 5 ? 0 : (P === 5 && rest ? lin(tIn, DIVE_AT, DIVE_AT + .3) : 1);
+      const land = 1;
       const vxOn = P > 4.2 && dA < 1;
       vxc.style.opacity = vxOn ? (P < 5 ? ease(lin(s4, .3, .8)) : 1) : 0;
       vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
@@ -626,7 +635,7 @@ async function boot() {
         // 06 → 07: zoom into the phone screen of the plate's last frame (screen centre at 964,269 of 1280×720)
         const e = ease(lin(s5, 0, .7)), Zp = 2.35, Zc = Math.exp(Math.log(Zp) * e), iw = (1 - 1 / Zc) / (1 - 1 / Zp);
         plateU.tA.value = tDive; plateU.tP.value = tDive; plateU.uReady.value = vDive.readyState >= 2 ? 1 : 0;
-        plateU.uZ.value = Zc; plateU.uC.value.set((964 / 1280 - .5) * 1.7778 * iw, (.5 - 269 / 720) * iw);
+        plateU.uZ.value = Zc * land; plateU.uC.value.set((964 / 1280 - .5) * 1.7778 * iw, (.5 - 269 / 720) * iw);
         plateU.uA.value = dA; plateU.uFlash.value = 0; plate.visible = true;
       }
       phoneU.uA.value = 0;
