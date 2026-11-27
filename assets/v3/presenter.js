@@ -43,6 +43,7 @@ const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lin = (x, a, b) => clamp((x - a) / (b - a));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeS = t => .5 - .5 * Math.cos(Math.PI * t);                     // gentle sine in-out for long camera moves
 const sm = t => t * t * (3 - 2 * t);
 const mix = (a, b, t) => a + (b - a) * t;
 const lang = () => document.documentElement.lang === 'fr' ? 'fr' : 'en';
@@ -194,7 +195,7 @@ async function boot() {
   const vLap = hasLap ? mkVid(A + 'laptop.mp4', false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
   const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
   if (vLap) { LE = .55; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
-  if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
+  if (vCrane) { CE = .6; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the pool plate: the porthole opens straight onto the plate's first frame (David on the float, from above),
   // so the push through the glass lands exactly where the plate starts
@@ -447,16 +448,23 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 1.385).rgb + texture2D(tS, vUv - uDir * 1.385).rgb) * .316;
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
-  const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 } };
+  const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes; uniform float uTime, uBloom, uCA, uKick; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        vec2 d = vUv - .5; float r2 = dot(d, d);
-        float ca = (uCA + uKick * .0045) * r2 * 4.;
-        vec4 s = texture2D(tS, vUv);
-        vec3 c = vec3(texture2D(tS, vUv - d * ca).r, s.g, texture2D(tS, vUv + d * ca).b);
-        c += texture2D(tB, vUv).rgb * uBloom * s.a;
+        vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
+        vec2 d = uv - .5; float r2 = dot(d, d);
+        float ca = (uCA + uKick * .0045 + uRBlur * .02) * r2 * 4.;
+        vec4 s = texture2D(tS, uv);
+        vec3 c = vec3(texture2D(tS, uv - d * ca).r, s.g, texture2D(tS, uv + d * ca).b);
+        if (uRBlur > .001) {                                               // radial motion blur toward the centre
+          vec3 acc = c; float wsum = 1.;
+          for (int i = 1; i < 10; i++) { float f = float(i) / 9.; vec2 q = uv - d * uRBlur * f; acc += texture2D(tS, q).rgb * (1. - f * .5); wsum += 1. - f * .5; }
+          c = acc / wsum;
+        }
+        c += texture2D(tB, uv).rgb * uBloom * s.a;
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
         c += g * .045 * s.a;
@@ -491,6 +499,8 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
+  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0;
+  const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
   const camTmp = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), up: new THREE.Vector3() };
@@ -508,7 +518,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -525,7 +535,7 @@ async function boot() {
 
   // replay: back to the first beat instantly, every plate rewound, the film restarts
   stage.querySelector('.pr-replay').addEventListener('click', () => {
-    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); try { v.currentTime = 0; } catch (e) {} }
+    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
     arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1;
     if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
   });
@@ -565,8 +575,13 @@ async function boot() {
       }
       if (vDive) {
         if (P === 5 && rest && (tIn >= DIVE_AT || (vDesc && vDesc.ended))) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
-        else if (P > 5) { if (!vDive.paused) vDive.pause(); if (!vDive.ended && vDive.currentTime < vDive.duration - .1) vDive.currentTime = vDive.duration - .05; }
-        else { if (!vDive.paused) vDive.pause(); if (vDive.currentTime > 0) vDive.currentTime = 0; }
+        else if (P > 5) {
+          // leaving beat 06 early: never jump to the last frame — fast-forward the plate so it lands on the phone as the zoom starts
+          const rem = vDive.duration - vDive.currentTime;
+          if (P >= 5.9 || rem < .08) { if (!vDive.paused) vDive.pause(); vDive.playbackRate = 1; if (rem > .1 && P >= 5.9) vDive.currentTime = vDive.duration - .05; }
+          else if (target > P) { vDive.playbackRate = Math.min(8, Math.max(1, rem / Math.max(.25, SEG[5] * (.38 - (P - 5))))); if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
+        }
+        else { if (!vDive.paused) vDive.pause(); vDive.playbackRate = 1; if (vDive.currentTime > 0) vDive.currentTime = 0; }
       }
       if (P > 5.4 && vY.paused) vY.play().catch(() => {});
       const yOn = P > 3.6 && P < 4.4;
@@ -580,7 +595,7 @@ async function boot() {
     let Z = Zb, C = BOARD.c.clone(), topA = 1, topZ = 1, topC = VC.clone(), pullA = 0, pullFlash = 0;
     let plateA = 0, plateFlash = 0, plateZ = 1, plateTex = tArr, plateReady = (!shot || arrShot) && vArr.readyState >= 2;
     const pc = new THREE.Vector2();
-    const pullBack = w => { Z = Math.exp(mix(Math.log(Zb), Math.log(Zd), w)); const iw = (1 / Z - 1 / Zb) / (1 / Zd - 1 / Zb); C.lerpVectors(BOARD.c, V0, iw); topA = 1 - sm(lin(w, .35, .75)); };
+    const pullBack = w => { Z = Math.exp(mix(Math.log(Zb), Math.log(Zd), w)); topZ = vCrane ? 1 / (Zb * BOARD.h) : topZ; const iw = (1 / Z - 1 / Zb) / (1 / Zd - 1 / Zb); C.lerpVectors(BOARD.c, V0, iw); topA = 1 - sm(lin(w, .35, .75)); };
     if (P < 1) {
       plateA = 1;
       if (vCrane) {                                    // generated crane: first frame = film's last frame, last frame = the miniature
@@ -592,13 +607,13 @@ async function boot() {
         pullA = lin(s0, .2, .22); pullFlash = 1 - lin(s0, .22, .4);
         const e = ease(lin(s0, .22, CE)); topZ = Math.pow(4.2, 1 - e); topC.lerpVectors(FIGUV, VC, e);
       }
-      pullBack(ease(lin(s0, CE + .02, 1)));
+      pullBack(easeS(lin(s0, CE + .02, 1)));
     } else if (P < 2) {
       if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
         pullBack(1); pullA = s1 > 0 ? 0 : 1;
         if (s1 > 0) {                                  // the plate ends on the open laptop; finish the push until the inbox fills the frame
           plateTex = tLap; plateReady = vLap.readyState >= 2; plateA = 1 - lin(s1, LE + .05, LE + .11);
-          const e = ease(lin(s1, LE - .07, LE + .07)); plateZ = mix(1, 1.31, e); pc.set(.003 * e, .0176 * e);
+          const e = ease(lin(s1, LE - .07, LE + .07)); plateZ = mix(1, 1890 / 1484, e); pc.set((948 / 1890 - .5) * 1.7778 * e, (.5 - 521 / 1080) * e);
         }
       } else {
         pullBack(P === 1 ? 1 : 1 - ease(lin(s1, 0, .3)));  /* 02 → 03: back into the board */
@@ -648,11 +663,12 @@ async function boot() {
     const W = css.w, H = css.h;
     const rP = VL[PORT].pr * Math.max(1, scrA / (16 / 9)) * H;   // porthole glass radius on screen at T = 0
     {
-      const e = ease(lin(s4, 0, .7));
-      cardU.uRect.value.set(mix(0, W / 2 - rP, e), mix(0, H / 2 - rP, e), mix(W, 2 * rP, e), mix(H, 2 * rP, e));
-      cardU.uRad.value = mix(0, rP, e); cardU.uVS.value = mix(.86, 1.05, e);
+      const e = ease(lin(s4, 0, .7)), vsc = P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1, rr = rP * vsc;
+      cardU.uRect.value.set(mix(0, W / 2 - rr, e), mix(0, H / 2 - rr, e), mix(W, 2 * rr, e), mix(H, 2 * rr, e));
+      cardU.uRad.value = mix(0, rr, e); cardU.uVS.value = mix(.86, 1.05, e);
       cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, .62, .9) : 0;
-      cardU.uVidA.value = P < 4 ? 0 : (P === 4 && rest ? lin(tIn, .1, .9) : 1 - lin(s4, .35, .7));
+      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 ? 1 : 0) : 1 - lin(s4, .35, .7));
+      cardVid += (vTarget - cardVid) * (shot ? 1 : Math.min(1, dt * 3.2)); cardU.uVidA.value = cardVid;
       cardU.uTime.value = time;
     }
     const at4 = P === 4 && rest;
@@ -674,7 +690,8 @@ async function boot() {
       vxc.style.transform = `scale(${P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1})`;
       if (dA > 0) {
         // 06 → 07: zoom into the phone screen of the plate's last frame (screen centre at 964,269 of 1280×720)
-        const e = ease(lin(s5, 0, .7)), Zp = 2.35, Zc = Math.exp(Math.log(Zp) * e), iw = (1 - 1 / Zc) / (1 - 1 / Zp);
+        const landed = shot || !vDive.duration ? 1 : lin(vDive.currentTime, vDive.duration - .6, vDive.duration - .05);
+        const e = ease(lin(s5, 0, .7)) * mix(.25, 1, landed), Zp = 2.35, Zc = Math.exp(Math.log(Zp) * e), iw = (1 - 1 / Zc) / (1 - 1 / Zp);
         const pv = onDesc ? vDesc : vDive, pt = onDesc ? tDesc : tDive;
         plateU.tA.value = pt; plateU.tP.value = pt; plateU.uReady.value = pv.readyState >= 2 ? 1 : 0;
         plateU.uZ.value = Zc * land; plateU.uC.value.set((964 / 1280 - .5) * 1.7778 * iw, (.5 - 269 / 720) * iw);
@@ -714,6 +731,34 @@ async function boot() {
     sheetEl.style.opacity = lin(s5, .55, 1);
     sheetEl.style.pointerEvents = s5 > .9 ? 'auto' : 'none';
     sheetEl.style.setProperty('--sy', `${mix(48, 0, ease(lin(s5, .5, 1)))}px`);
+
+    /* ---- impacts: a hit of camera shake, punch-in and motion blur wherever two shots meet ---- */
+    {
+      const cross = (x, sNow = P, sPrev = lastP) => sPrev < x && sNow >= x;
+      if (lastP >= 0) {
+        if (cross(.0008) && (shot || !arrEnded)) hit(.85);                    // film cut short → crane
+        if (cross(CE - .03)) hit(.22);                                       // crane lands on the miniature
+        if (vLap && cross(1.0008)) hit(.4);                                  // desk → the lid lifts
+        if (vLap && cross(1 + LE + .075)) hit(.55);                          // into the screen → the envelopes
+        if (cross(3.975)) hit(.32);                                          // the card reaches the lens
+        if (cross(4.68)) hit(.28);                                           // the card locks into the porthole
+        if (cross(5.6)) hit(.7);                                             // the phone screen → Yanis
+        if (cross(5.0008) && vDive && !shot && !vDive.ended && vDive.currentTime < vDive.duration - .3) hit(.6);   // pool plate cut short
+        if (P === 5 && rest && lastTIn < DESC_AT && tIn >= DESC_AT) hit(.22); // the drone takes off
+      }
+      const age = (now - hitT) / 1000, A = hitA * Math.exp(-age * 6.5);
+      const n1 = Math.sin(now * .093) * Math.cos(now * .041), n2 = Math.sin(now * .071 + 1.3) * Math.cos(now * .057);
+      compU.uShake.value.set(n1 * .011 * A, n2 * .011 * A);
+      compU.uPunch.value = .045 * A * Math.exp(-age * 2);
+      // continuous motion blur on the fast push-ins
+      const rb = (vLap && k === 1 ? Math.sin(Math.PI * lin(s1, LE - .1, LE + .1)) * .05 : 0)
+        + (k === 3 ? Math.sin(Math.PI * lin(s3, .2, .95)) * .05 : 0)
+        + (k === 5 ? Math.sin(Math.PI * lin(s5, .2, .75)) * .06 : 0)
+        + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0);
+      compU.uRBlur.value = Math.min(.12, rb + A * .07);
+      vxc.style.translate = A > .01 ? `${(n1 * .011 * A * css.w).toFixed(1)}px ${(-n2 * .011 * A * css.h).toFixed(1)}px` : '';
+      lastP = P; lastTIn = tIn;
+    }
 
     /* ---- draw ---- */
     if (POST) renderer.setRenderTarget(rtMain);
