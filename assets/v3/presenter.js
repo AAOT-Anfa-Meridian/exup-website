@@ -17,24 +17,24 @@ const N = 7;
 const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
 let CE = .62;
 const DIVE_AT = 1.6;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
-const COPY = {
+const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
   en: [
-    ['Monaco, 19:42', 'Yanis has a meeting.'],
-    ['He was never here.', 'Every frame you just watched was generated. Even him.'],
-    ['Every cold email looks the same.', '10,000 messages. Same size. Same silence.'],
-    ['Now size each one by who it’s for.', 'One prospect. One message. One reason to answer.'],
-    ['Made for one person.', 'Michael gets Yanis. By name, in his language.'],
-    ['Delivered where they read.', 'Inbox, WhatsApp, LinkedIn. Straight to the screen in their hand.'],
-    ['Your turn.', '15 minutes with Yanis. The real one.']
+    ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
+    ['He was\nnever here.', 'Every frame you just watched was generated. Even him.', 'The reveal'],
+    ['Every cold email\nlooks the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
+    ['Now size each one\nby who it’s for.', 'One prospect. One message. One reason to answer.', 'The signal'],
+    ['Made for\none person.', 'David gets Yanis. By name, in his language.', 'The message'],
+    ['Delivered where\nthey read.', 'Inbox, WhatsApp, LinkedIn. Straight to the screen in their hand.', 'The delivery'],
+    ['Your turn.', '15 minutes with Yanis. The real one.', 'The invitation']
   ],
   fr: [
-    ['Monaco, 19 h 42', 'Yanis a un rendez-vous.'],
-    ['Il n’était pas là.', 'Chaque image que vous venez de voir a été générée. Lui aussi.'],
-    ['Tous les cold emails se ressemblent.', '10 000 messages. Même taille. Même silence.'],
-    ['Maintenant, taillez chacun pour qui le lit.', 'Un prospect. Un message. Une raison de répondre.'],
-    ['Fait pour une seule personne.', 'Michael reçoit Yanis. À son nom, dans sa langue.'],
-    ['Livré là où ils lisent.', 'Email, WhatsApp, LinkedIn. Directement sur l’écran qu’ils tiennent.'],
-    ['À vous.', '15 minutes avec Yanis. Le vrai.']
+    ['Monaco,\n19 h 42', 'Yanis a un rendez-vous.', 'L’arrivée'],
+    ['Il n’était\npas là.', 'Chaque image que vous venez de voir a été générée. Lui aussi.', 'La révélation'],
+    ['Tous les cold emails\nse ressemblent.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
+    ['Taillez chacun\npour qui le lit.', 'Un prospect. Un message. Une raison de répondre.', 'Le signal'],
+    ['Fait pour\nune seule personne.', 'David reçoit Yanis. À son nom, dans sa langue.', 'Le message'],
+    ['Livré là\noù ils lisent.', 'Email, WhatsApp, LinkedIn. Directement sur l’écran qu’ils tiennent.', 'La livraison'],
+    ['À vous.', '15 minutes avec Yanis. Le vrai.', 'L’invitation']
   ]
 };
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
@@ -84,7 +84,7 @@ async function boot() {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = root.querySelector('.stage');
   const cv = stage.querySelector('canvas.gl'), vxc = stage.querySelector('canvas.vx');
-  const lineEl = stage.querySelector('.pr-line'), subEl = stage.querySelector('.pr-sub'), countEl = stage.querySelector('.pr-count b');
+  const subEl = stage.querySelector('.pr-sub'), countEl = stage.querySelector('.pr-count b');
   const mailEl = stage.querySelector('.pr-mail'), sheetEl = stage.querySelector('.pr-sheet'), hintEl = stage.querySelector('.pr-hint');
   const soundBtn = stage.querySelector('.pr-sound');
   const ticks = [...stage.querySelectorAll('.pr-ticks i')];
@@ -107,30 +107,32 @@ async function boot() {
   stage.querySelector('.pr-prev').addEventListener('click', () => go(target - 1));
   ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
 
-  /* ---------- headline: decode (tech) + italic line (luxe) ---------- */
-  let lineT0 = 0, lineChars = [], lineDone = true;
+  /* ---------- headline: lines rise from a mask out of blur while the tracking closes (luxe);
+     the chapter label decodes (tech) ---------- */
+  const linesEl = stage.querySelector('.pr-lines'), kickEl = stage.querySelector('.pr-kick');
+  let lineT0 = 0, lineDone = true, kickTxt = '', kick = 0;
   function buildLine(k) {
-    const [h, s] = COPY[lang()][k];
-    lineEl.setAttribute('aria-label', h);
-    lineEl.innerHTML = h.split(' ').map(w => `<span class="w">${[...w].map(ch => `<span class="c" data-c="${ch}">${ch}</span>`).join('')}</span>`).join(' ');
-    lineChars = [...lineEl.querySelectorAll('.c')];
-    subEl.textContent = s;
-    for (const el of [lineEl, subEl]) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+    const [h, sub, label] = COPY[lang()][k];
+    const old = linesEl.querySelector('.pr-line:not(.out)');
+    if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 900); }
+    const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
+    el.innerHTML = h.split('\n').map((t, i) => `<span class="ln" aria-hidden="true"><span class="li" style="--l:${i}">${t}</span></span>`).join('');
+    linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
+    subEl.textContent = sub; subEl.classList.remove('in'); void subEl.offsetWidth; subEl.classList.add('in');
+    kickTxt = label.toUpperCase();
     countEl.textContent = String(k + 1).padStart(2, '0');
     ticks.forEach((t, i) => t.classList.toggle('on', i === k));
-    root.dataset.beat = k;
+    root.dataset.beat = k; kick = 1;
   }
-  function renderLine(age) {             // age in ms since the line changed
-    let done = true;
-    lineChars.forEach((el, i) => {
-      const start = i * 16, settle = 240 + i * 30;
-      if (age < start) { el.style.opacity = 0; done = false; return; }
-      el.style.opacity = 1;
-      const ch = el.dataset.c;
-      if (age >= settle || /[\s.,’'—:]/.test(ch)) { if (el.textContent !== ch) el.textContent = ch; el.classList.remove('g'); if (age < settle) done = false; return; }
-      done = false;
-      el.textContent = GLYPHS[(Math.floor(age / 45) * 7 + i * 13) % GLYPHS.length]; el.classList.add('g');
-    });
+  function renderLine(age) {             // decodes the chapter label; age in ms since the line changed
+    let out = '', done = true;
+    for (let i = 0; i < kickTxt.length; i++) {
+      const ch = kickTxt[i], settle = 420 + i * 38;
+      if (age < 200 + i * 20) { out += '\u2007'; done = false; }
+      else if (age >= settle || ch === ' ') out += ch;
+      else { out += GLYPHS[(Math.floor(age / 50) * 7 + i * 13) % GLYPHS.length]; done = false; }
+    }
+    kickEl.textContent = out;
     return done;
   }
   function setLine(k, now) { if (k === shown) return; shown = k; buildLine(k); lineT0 = now; lineDone = false; }
@@ -170,33 +172,67 @@ async function boot() {
   const css = { w: 1, h: 1 };
   const buf = new THREE.Vector2();
 
-  /* ---------- 3D world: overhead tarmac → field of envelopes → calendar warp ---------- */
+  /* ---------- 3D world: the miniature tarmac at golden hour → 10,000 paper envelopes → calendar warp ---------- */
   const world = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 300);
   const GW = 16, GH = 16 * 1088 / 1920;
-  const groundU = { tTop: { value: tTop }, uFade: { value: 0 } };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: groundU,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tTop; uniform float uFade; varying vec2 vUv;
-      void main(){ vec3 c = texture2D(tTop, vUv).rgb; gl_FragColor = vec4(mix(c, ${NIGHT_GL}, uFade), 1.); }`
+  const HAZE = 'vec3(.93,.70,.50)';                       // golden-hour haze: fog and horizon
+  const SUN = new THREE.Vector3(-1, .16, -.55).normalize();
+  // sky dome: haze at the horizon, dusk above, the low sun on the left
+  const skyU = { uSun: { value: SUN } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({
+    uniforms: skyU, side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform vec3 uSun; varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); float y = d.y;
+        vec3 c = mix(${HAZE}, vec3(.86,.50,.38), smoothstep(.0, .16, y));
+        c = mix(c, vec3(.13,.18,.33), smoothstep(.14, .62, y));
+        float sg = max(dot(d, uSun), 0.); c += vec3(1.,.78,.52) * (pow(sg, 40.) * .9 + pow(sg, 6.) * .18);
+        gl_FragColor = vec4(c, 1.); }`
   }));
-  world.add(ground);
+  sky.renderOrder = -10; world.add(sky);
+  // infinite tarmac around the miniature (procedural, fades into the haze)
+  const NOISE = `float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }`;
+  const groundU = { tTop: { value: tTop }, uDim: { value: 0 } };
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: groundU,
+    vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uDim; varying vec3 vW; varying float vD; ${NOISE}
+      void main(){ float n = vnoise(vW.xz * 3.) * .5 + vnoise(vW.xz * 11.) * .3 + vnoise(vW.xz * .4) * .2;
+        vec3 c = vec3(.50,.34,.25) * (.82 + .3 * n);
+        float dash = step(.5, fract(vW.x * .35)) * smoothstep(.05, .0, abs(fract(vW.z * .09) - .5) - .012);
+        c = mix(c, vec3(.92,.86,.76), dash * .55);
+        c = mix(c, vec3(dot(c, vec3(.33))), uDim * .45) * mix(1., .62, uDim);
+        c = mix(c, ${HAZE}, smoothstep(6., 46., vD));
+        gl_FragColor = vec4(c, 1.); }`
+  }));
+  far.position.y = -.004; world.add(far);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: groundU, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform sampler2D tTop; uniform float uDim; varying vec2 vUv; varying float vD;
+      void main(){ vec3 c = texture2D(tTop, vUv).rgb;
+        c = mix(c, vec3(dot(c, vec3(.33))), uDim * .45) * mix(1., .62, uDim);
+        c = mix(c, ${HAZE}, smoothstep(6., 46., vD));
+        float e = smoothstep(0., .07, vUv.x) * smoothstep(1., .93, vUv.x) * smoothstep(0., .1, vUv.y) * smoothstep(1., .9, vUv.y);
+        gl_FragColor = vec4(c, mix(1., e, uDim)); }`
+  }));
+  ground.renderOrder = -5; world.add(ground);
 
   const COLS = 100, ROWS = 100, SP = 0.42, TW = 0.34, TH = 0.22, Z0 = 1.5, RB = 3.0;
   const cellX = i => (i - (COLS - 1) / 2) * SP, cellZ = j => 4.6 - j * SP;
   const HI = 50, HJ = 24, HERO = HJ * COLS + HI;
-  const tg = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(TW, TH));
-  tg.instanceCount = COLS * ROWS;
   const aCell = new Float32Array(COLS * ROWS * 2), aRnd = new Float32Array(COLS * ROWS * 3), aHero = new Float32Array(COLS * ROWS);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let j = 0, n = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++, n++) {
     aCell[n * 2] = cellX(i); aCell[n * 2 + 1] = cellZ(j);
     aRnd[n * 3] = rnd(); aRnd[n * 3 + 1] = rnd(); aRnd[n * 3 + 2] = rnd(); aHero[n] = n === HERO ? 1 : 0;
   }
-  tg.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 2));
-  tg.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
-  tg.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1));
+  const instGeo = (w, h) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h)); g.instanceCount = COLS * ROWS;
+    g.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 2)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
+    g.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1)); return g; };
   const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 } };
   const BEND_GLSL = `
     void bendAt(float x, float z, float bend, out vec3 base, out vec3 F, out vec3 Nn){
@@ -205,40 +241,72 @@ async function boot() {
       float rest = s > 0. ? max(0., s - Re * 1.5707963) : 0.;
       base = s > 0. ? vec3(x, Re * (1. - cos(ang)) + rest, -${Z0.toFixed(2)} - Re * sin(ang)) : vec3(x, 0., z);
       F = vec3(0., sin(ang), -cos(ang)); Nn = vec3(0., cos(ang), sin(ang));
+    }
+    // emergence, scale and hover shared by envelopes and their shadows
+    void tileState(vec2 cell, vec3 rnd, float hero, float rise, float size, float bend, float t, out float a, out float imp, out float sc, out float hov){
+      float e = abs(cell.y) * .05 + abs(cell.x) * .022 + rnd.x * .22;
+      a = smoothstep(e, e + .18, rise);
+      imp = pow(rnd.y, 2.6);
+      sc = a * mix(1., .32 + 2.6 * imp, size) * (1. - hero);
+      hov = .012 + a * .07 * (1. - bend) + size * imp * .15 + .02 * sin(cell.x * .7 + cell.y * .5 + t * 1.1) * a;
     }`;
-  const tiles = new THREE.Mesh(tg, new THREE.ShaderMaterial({
+  const ENVELOPE = `
+    // paper envelope: dull warm-grey paper when dead, colour + gold foil + wax seal when it matters
+    vec3 envelope(vec2 uv, float ta, float k, float pal, float imp, float t, float sd_seed, out float alpha){
+      vec2 q = (uv - .5) * vec2(ta, 1.);
+      vec2 h = vec2(ta, 1.) * .5 - .06; float sd = length(max(abs(q) - h, 0.)) - .06;
+      alpha = smoothstep(.015, 0., sd);
+      vec3 paper = vec3(.76,.72,.66);
+      vec3 col = pal < .3 ? vec3(.97,.93,.84) : pal < .55 ? vec3(.86,.72,.48) : pal < .8 ? vec3(.80,.33,.22) : vec3(.22,.35,.58);
+      vec3 base = mix(paper, col, k);
+      float fy = .42 + .58 * abs(uv.x - .5) * 2.;
+      base *= mix(1., .9, step(fy, uv.y));
+      float edge = smoothstep(.028, 0., abs(uv.y - fy)) * step(.40, uv.y);
+      float border = smoothstep(-.045, -.008, sd);
+      vec3 foil = vec3(.94,.80,.52);
+      float sheen = pow(.5 + .5 * sin((uv.x * 1.4 + uv.y) * 4. - t * 1.7 + sd_seed * 6.28), 12.);
+      base = mix(base, mix(base * .66, foil * (1. + sheen), k), max(edge, border * .85));
+      float sr = .085, sd2 = length((uv - vec2(.5, .42)) * vec2(ta, 1.)) - sr;
+      float seal = smoothstep(.006, 0., sd2) * step(.45, imp) * k;
+      base = mix(base, vec3(.60,.15,.11) * (.8 + .4 * smoothstep(sr, 0., length((uv - vec2(.48, .45)) * vec2(ta, 1.)))), seal);
+      return base * (.84 + .2 * uv.y) * vec3(1.04, .99, .92);
+    }`;
+  // long soft shadows of the floating envelopes (low sun on the left)
+  const shadowU = tileU;
+  const shadows = new THREE.Mesh(instGeo(TW * 1.25, TH * 1.4), new THREE.ShaderMaterial({
+    uniforms: shadowU, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec2 aCell; attribute vec3 aRnd; attribute float aHero;
+      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vA;
+      ${BEND_GLSL}
+      void main(){ vUv = uv; float a, imp, sc, hov; tileState(aCell, aRnd, aHero, uRise, uSize, uBend, uTime, a, imp, sc, hov);
+        vec3 wp = vec3(aCell.x + position.x * sc * (1. + hov * 4.) + hov * 2.4, .003, aCell.y - position.y * sc + hov * .6);
+        vA = a * (1. - uBend) * .34 * smoothstep(.0, .05, hov);
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.); }`,
+    fragmentShader: `varying vec2 vUv; varying float vA;
+      void main(){ vec2 q = abs(vUv - .5) * 2.; float m = (1. - smoothstep(.45, 1., max(q.x, q.y * .9))); gl_FragColor = vec4(vec3(.12,.06,.03) * m * vA, m * vA); }`
+  }));
+  shadows.material.blending = THREE.CustomBlending; shadows.material.blendSrc = THREE.OneFactor; shadows.material.blendDst = THREE.OneMinusSrcAlphaFactor;
+  shadows.frustumCulled = false; shadows.renderOrder = -2; world.add(shadows);
+  const tiles = new THREE.Mesh(instGeo(TW, TH), new THREE.ShaderMaterial({
     uniforms: tileU,
     vertexShader: `attribute vec2 aCell; attribute vec3 aRnd; attribute float aHero;
-      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal;
+      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed;
       ${BEND_GLSL}
       void main(){
-        vUv = uv;
-        float e = abs(aCell.y) * .05 + abs(aCell.x) * .022 + aRnd.x * .22;
-        float a = smoothstep(e, e + .18, uRise);
-        float imp = pow(aRnd.y, 2.6);
-        float sc = a * mix(1., .32 + 2.6 * imp, uSize) * (1. - aHero);
+        vUv = uv; float a, imp, sc, hov; tileState(aCell, aRnd, aHero, uRise, uSize, uBend, uTime, a, imp, sc, hov);
         vec3 base, F, Nn; bendAt(aCell.x, aCell.y, uBend, base, F, Nn);
-        vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * (.012 + uSize * imp * .15
-                  + .05 * uSize * sin(aCell.x * .6 + aCell.y * .4 + uTime * 1.2));
-        vImp = imp; vPal = aRnd.z;
+        vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * hov;
+        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x;
         vec4 mv = modelViewMatrix * vec4(wp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform float uSize; varying vec2 vUv; varying float vImp, vDist, vPal;
+    fragmentShader: `uniform float uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed; ${ENVELOPE}
       void main(){
-        vec2 q = (vUv - .5) * vec2(${(TW / TH).toFixed(4)}, 1.);
-        vec2 h = vec2(${(TW / TH).toFixed(4)}, 1.) * .5 - .07; float sd = length(max(abs(q) - h, 0.)) - .07;
-        if (sd > 0.) discard;
-        vec3 grey = vec3(.50,.53,.58);
-        vec3 pal = vPal < .3 ? vec3(.98,.95,.88) : vPal < .55 ? vec3(.80,.66,.45) : vPal < .8 ? vec3(.84,.36,.25) : vec3(.45,.60,.82);
-        float k = smoothstep(.12, .55, vImp) * uSize;
-        vec3 base = mix(grey, pal, k) * mix(1., .34 + .66 * smoothstep(0., .25, vImp), uSize);
-        float fy = .40 + .60 * abs(vUv.x - .5) * 2.;
-        float line = smoothstep(.04, 0., abs(vUv.y - fy)) * step(.38, vUv.y);
-        float border = smoothstep(-.035, 0., sd);
-        vec3 c = base * (.86 + .18 * vUv.y);
-        c = mix(c, base * .6, max(line, border * .75));
-        c = mix(c, ${NIGHT_GL}, smoothstep(7., 34., vDist));
+        float al; float k = smoothstep(.12, .55, vImp) * uSize;
+        vec3 c = envelope(vUv, ${(TW / TH).toFixed(4)}, k, vPal, vImp, uTime, vSeed, al);
+        if (al < .5) discard;
+        c *= mix(1., .45 + .55 * smoothstep(0., .25, vImp), uSize);
+        c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9);
         gl_FragColor = vec4(c, 1.);
       }`
   }));
@@ -248,16 +316,14 @@ async function boot() {
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: heroU,
     vertexShader: 'varying vec2 vUv; varying float vDist; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vDist = -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform float uMorph, uAsp, uTime, uSize; varying vec2 vUv; varying float vDist; ${CARD}
+    fragmentShader: `uniform float uMorph, uAsp, uTime, uSize; varying vec2 vUv; varying float vDist; ${CARD} ${ENVELOPE}
       void main(){
         vec2 q = (vUv - .5) * vec2(uAsp, 1.);
-        float rad = mix(.07, 0., smoothstep(.0, .6, uMorph)); vec2 h = vec2(uAsp, 1.) * .5 - rad;
+        float rad = mix(.06, 0., smoothstep(.0, .6, uMorph)); vec2 h = vec2(uAsp, 1.) * .5 - rad;
         if (length(max(abs(q) - h, 0.)) - rad > 0.) discard;
-        vec3 env = mix(vec3(.50,.53,.58), vec3(.86,.70,.46), uSize) * (.86 + .18 * vUv.y);
-        float fy = .40 + .60 * abs(vUv.x - .5) * 2.;
-        env = mix(env, env * .6, smoothstep(.04, 0., abs(vUv.y - fy)) * step(.38, vUv.y));
+        float al; vec3 env = envelope(vUv, uAsp, uSize, .4, 1., uTime, .3, al);
         vec3 c = mix(env, cardBg(vUv, uAsp, uTime), smoothstep(.1, .8, uMorph));
-        c = mix(c, ${NIGHT_GL}, smoothstep(7., 34., vDist) * (1. - uMorph));
+        c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9 * (1. - uMorph));
         gl_FragColor = vec4(c, 1.);
       }`
   }));
@@ -327,11 +393,56 @@ async function boot() {
   return cardU; };
   const cardU = makeCard(3), phoneU = makeCard(4);
 
+  /* ---------- cinema finish: bloom on the highlights, chromatic edge, vignette, film grain ---------- */
+  const POST = !params.has('nopost');
+  const BLOOM = POST && !mobile;
+  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+  const rtB1 = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB2 = rtB1.clone();
+  const postScene = new THREE.Scene(), postQuad = new THREE.Mesh(quad, null); postQuad.frustumCulled = false; postScene.add(postQuad);
+  const brightM = new THREE.ShaderMaterial({ uniforms: { tS: { value: null } }, vertexShader: QUAD_VS, depthTest: false,
+    fragmentShader: `uniform sampler2D tS; varying vec2 vUv; void main(){ vec4 c = texture2D(tS, vUv); float l = dot(c.rgb, vec3(.299,.587,.114));
+      gl_FragColor = vec4(c.rgb * smoothstep(.78, 1.05, l) * c.a, 1.); }` });
+  const blurM = new THREE.ShaderMaterial({ uniforms: { tS: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: QUAD_VS, depthTest: false,
+    fragmentShader: `uniform sampler2D tS; uniform vec2 uDir; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tS, vUv).rgb * .227;
+        c += (texture2D(tS, vUv + uDir * 1.385).rgb + texture2D(tS, vUv - uDir * 1.385).rgb) * .316;
+        c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
+        gl_FragColor = vec4(c, 1.); }` });
+  const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 } };
+  const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes; uniform float uTime, uBloom, uCA, uKick; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec2 d = vUv - .5; float r2 = dot(d, d);
+        float ca = (uCA + uKick * .0045) * r2 * 4.;
+        vec4 s = texture2D(tS, vUv);
+        vec3 c = vec3(texture2D(tS, vUv - d * ca).r, s.g, texture2D(tS, vUv + d * ca).b);
+        c += texture2D(tB, vUv).rgb * uBloom * s.a;
+        c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
+        float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
+        c += g * .045 * s.a;
+        gl_FragColor = vec4(c, s.a);
+      }` });
+  function post(now) {
+    renderer.setRenderTarget(null);
+    if (BLOOM) {
+      postQuad.material = brightM; brightM.uniforms.tS.value = rtMain.texture; renderer.setRenderTarget(rtB2); renderer.render(postScene, ocam);
+      postQuad.material = blurM; blurM.uniforms.tS.value = rtB2.texture; blurM.uniforms.uDir.value.set(1.6 / rtB1.width, 0); renderer.setRenderTarget(rtB1); renderer.render(postScene, ocam);
+      blurM.uniforms.tS.value = rtB1.texture; blurM.uniforms.uDir.value.set(0, 1.6 / rtB1.height); renderer.setRenderTarget(rtB2); renderer.render(postScene, ocam);
+      blurM.uniforms.tS.value = rtB2.texture; blurM.uniforms.uDir.value.set(3.2 / rtB1.width, 0); renderer.setRenderTarget(rtB1); renderer.render(postScene, ocam);
+      blurM.uniforms.tS.value = rtB1.texture; blurM.uniforms.uDir.value.set(0, 3.2 / rtB1.height); renderer.setRenderTarget(rtB2); renderer.render(postScene, ocam);
+      compU.tB.value = rtB2.texture;
+    }
+    renderer.setRenderTarget(null); renderer.setClearColor(0, 0); renderer.clear();
+    compU.uTime.value = now / 1000; postQuad.material = compM; renderer.render(postScene, ocam);
+  }
+
   /* ---------- layout ---------- */
   let scrA = 16 / 9, hTop = 10;
   function size() {
     css.w = stage.clientWidth; css.h = stage.clientHeight; scrA = css.w / css.h;
     renderer.setSize(css.w, css.h, false); renderer.getDrawingBufferSize(buf);
+    rtMain.setSize(buf.x, buf.y); rtB1.setSize(Math.max(1, buf.x >> 2), Math.max(1, buf.y >> 2)); rtB2.setSize(Math.max(1, buf.x >> 2), Math.max(1, buf.y >> 2));
     cam.aspect = scrA; cam.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     hTop = Math.min(GH / (2 * t), GW / (2 * t * scrA));
@@ -344,7 +455,7 @@ async function boot() {
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
   const camTmp = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), up: new THREE.Vector3() };
-  const POSE_B = { pos: new THREE.Vector3(0, 2.4, 5.2), tgt: new THREE.Vector3(0, .2, -6) };
+  const POSE_B = { pos: new THREE.Vector3(0, 2.4, 5.2), tgt: new THREE.Vector3(0, .75, -6) };
   const POSE_C = { pos: new THREE.Vector3(.1, 1.0, 3.0), tgt: new THREE.Vector3(.2, 2.3, -4.4) };
   const holdMap = x => { const i = Math.floor(x), f = x - i, g = clamp((f - .25) / .75); return i + sm(g); };
   const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), sA = new THREE.Vector3(), mHero = new THREE.Matrix4();
@@ -354,7 +465,7 @@ async function boot() {
     const ang = s > 0 ? clamp(s / Re, 0, Math.PI / 2) : 0, rest = s > 0 ? Math.max(0, s - Re * Math.PI / 2) : 0;
     const base = s > 0 ? new THREE.Vector3(x, Re * (1 - Math.cos(ang)) + rest, -Z0 - Re * Math.sin(ang)) : new THREE.Vector3(x, 0, z);
     const F = new THREE.Vector3(0, Math.sin(ang), -Math.cos(ang)), Nn = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang));
-    base.addScaledVector(Nn, .012 + sz * .15 + .02);
+    base.addScaledVector(Nn, .012 + sz * .15 + .02 + .07 * (1 - bend));
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
@@ -437,7 +548,7 @@ async function boot() {
     pullU.uA.value = pullA; pullU.uFlash.value = pullFlash; pull.visible = pullA > 0;
 
     /* ---- 03: 10,000 grey emails rise from the tarmac ---- */
-    groundU.uFade.value = lin(s1, .5, .8);
+    groundU.uDim.value = lin(s1, .5, .8);
     tileU.uRise.value = 1.9 * lin(s1, .36, .86);
     const eTilt = ease(lin(s1, .58, 1));
     camTmp.pos.set(0, hTop, 0).lerp(POSE_B.pos, eTilt);
@@ -534,9 +645,12 @@ async function boot() {
     sheetEl.style.setProperty('--sy', `${mix(48, 0, ease(lin(s5, .5, 1)))}px`);
 
     /* ---- draw ---- */
+    if (POST) renderer.setRenderTarget(rtMain);
     renderer.setClearColor(NIGHT, (worldOn || P < 1) ? 1 : 0); renderer.clear();
     if (worldOn) renderer.render(world, cam);
     renderer.render(over, ocam);
+    kick = Math.max(0, kick - dt * 1.6); compU.uKick.value = kick * kick;
+    if (POST) post(now);
   }
   requestAnimationFrame(frame);
 }
