@@ -1,5 +1,14 @@
 /* EXUP v3 — French copy (keys = data-i18n). */
 window.EXUP_FR = {
+"ps.subj": "Objet",
+"ps.from": "De",
+"ps.from2": "Boîte ignorée",
+"ps.to": "Vers",
+"ps.to2": "Un appel avec vous",
+"ps.pax": "Passager",
+"ps.dur": "Embarquement",
+"ps.cta": "Réserver mon appel de 15 min",
+"ps.free": "Gratuit · sans engagement",
 "ch.t": "Un seul vous.<br>Tous les canaux.<br><span class=\"hl\">Toutes les langues.</span>",
 "ch.k": "Démo — Un seul vous, tous les canaux",
 "ch.stat": "Plus de réponses<br>qu’un cold email",

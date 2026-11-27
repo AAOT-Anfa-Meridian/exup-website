@@ -7,17 +7,24 @@ import * as THREE from 'three';
 const root = document.getElementById('vortex');
 if (root) init().catch(e => { console.error('[vortex]', e); root.classList.add('no-gl'); });
 
-async function init() {
-  const canvas = root.querySelector('canvas');
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cfg = JSON.parse(root.querySelector('script[type="application/json"]').textContent);
+/* Zoom (image-height units per screen height) at time T, same maths as the shader.
+   The current layer's portal is always at screen centre, radius = layer.pr * vortexZoom(...). */
+export function vortexZoom(L, T, scrA) {
+  const N = L.length, D = Math.hypot(scrA * .5, .5) * 1.02, cover = Math.max(1, scrA / (16 / 9));
+  const S1 = i => L[i].shape !== 'rect' ? D / L[i].pr : 1.02 * Math.max(scrA * .5 / (L[i].pr * (L[i].pa || 1)), .5 / L[i].pr);
+  const fb = Math.floor(T), f = T - fb, b = ((fb % N) + N) % N, pb = (((fb - 1) % N) + N) % N;
+  const s1 = S1(b), s0 = fb < .5 ? cover : Math.max(cover, S1(pb) * (L[pb].k || L[pb].pr));
+  return { S: s0 * Math.pow(s1 / s0, f), layer: b };
+}
+
+/* Build a vortex on a canvas; returns a handle driven from outside (presenter) or by scroll (lab). */
+export async function createVortex(canvas, cfg) {
   const L = cfg.layers; const N = L.length;
-  if (RM) { root.classList.add('no-gl'); return; }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.dpr || 1.75));
   const loader = new THREE.TextureLoader();
   const texs = await Promise.all(L.map(l => loader.loadAsync(l.src)));
-  texs.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; });
+  texs.forEach(t => { t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; });
   const MAXL = 6;
   const U = {
     tL: { value: Array.from({ length: MAXL }, (_, i) => texs[i % N]) },
@@ -97,6 +104,16 @@ async function init() {
   const scene = new THREE.Scene(); scene.add(mesh); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); U.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); };
   addEventListener('resize', size); size();
+  return { U, size, render(now) { U.uTime.value = now / 1000; renderer.render(scene, cam); }, renderer };
+}
+
+async function init() {
+  const canvas = root.querySelector('canvas');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cfg = JSON.parse(root.querySelector('script[type="application/json"]').textContent);
+  const N = cfg.layers.length;
+  if (RM) { root.classList.add('no-gl'); return; }
+  const vx = await createVortex(canvas, cfg); const U = vx.U;
   let P = 0, Ps = 0, last = performance.now(), vel = 0;
   const read = () => { const r = root.getBoundingClientRect(); P = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
   addEventListener('scroll', read, { passive: true }); read(); Ps = P;
@@ -107,9 +124,9 @@ async function init() {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const prev = Ps; Ps += (P - Ps) * (1 - Math.exp(-dt * 6)); if (shot) Ps = P;
     vel += ((Ps - prev) / Math.max(dt, 1e-3) * 4 - vel) * 0.1;
-    { const raw = Ps * N * (cfg.loops || 1), i = Math.floor(raw), fr = raw - i, h = cfg.hold ?? 0.3; const g = Math.min(1, Math.max(0, (fr - h) / (1 - h))); U.uT.value = i + g * g * (3 - 2 * g); } U.uTime.value = now / 1000; U.uVel.value = Math.min(2, Math.abs(vel));
+    { const raw = Ps * N * (cfg.loops || 1), i = Math.floor(raw), fr = raw - i, h = cfg.hold ?? 0.3; const g = Math.min(1, Math.max(0, (fr - h) / (1 - h))); U.uT.value = i + g * g * (3 - 2 * g); } U.uVel.value = Math.min(2, Math.abs(vel));
     for (const b of beats) { const k = Math.min(1, Math.max(0, (Ps - b.a) / 0.03)) * Math.min(1, Math.max(0, (b.b - Ps) / 0.03)); b.el.style.opacity = k; }
-    renderer.render(scene, cam);
+    vx.render(now);
   }
   requestAnimationFrame(frame);
 }
