@@ -97,11 +97,32 @@ async function boot() {
   let target = 0, shown = -1;
   const inView = () => { const r = root.getBoundingClientRect(); return r.top <= 2 && r.bottom >= innerHeight - 2; };
   const beatTop = k => root.offsetTop + k * (root.offsetHeight - innerHeight) / (N - 1);
-  const go = k => { k = clamp(k, 0, N - 1); scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
-  const readScroll = () => { if (shot) return; const r = root.getBoundingClientRect(); target = Math.round(clamp(-r.top / (r.height - innerHeight)) * (N - 1)); };
+  // step mode: inside a frame (artifact preview, embeds) or with ?step, beats advance by wheel notch / swipe / key, not by page scroll
+  let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+  const STEP = !shot && (embedded || params.has('step'));
+  if (STEP) root.classList.add('step');
+  const go = k => { k = clamp(k, 0, N - 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
+  const readScroll = () => {
+    if (shot || STEP) return;
+    const r = root.getBoundingClientRect(), room = r.height - innerHeight;
+    if (!(room > 1)) return;
+    target = Math.round(clamp(-r.top / room) * (N - 1));
+  };
   addEventListener('scroll', readScroll, { passive: true }); readScroll();
+  if (STEP) {
+    let acc = 0, lock = 0;
+    const step = d => { const now = performance.now(); if (now < lock) return; lock = now + 750; go(target + d); };
+    stage.addEventListener('wheel', e => {
+      e.preventDefault(); acc += e.deltaY;
+      if (Math.abs(acc) > 30) { step(Math.sign(acc)); acc = 0; }
+    }, { passive: false });
+    let ty = null;
+    stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (Math.abs(dy) > 36) step(Math.sign(dy)); ty = null; }, { passive: true });
+  }
   addEventListener('keydown', e => {
-    if (!inView() || e.target.closest('input,textarea,select')) return;
+    if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(target + 1); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(target - 1); }
   });
