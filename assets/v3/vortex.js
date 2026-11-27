@@ -22,7 +22,7 @@ async function init() {
   const U = {
     tL: { value: Array.from({ length: MAXL }, (_, i) => texs[i % N]) },
     uPC: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector4(L[i % N].px, L[i % N].py, L[i % N].pr, L[i % N].shape === 'rect' ? 1 : 0)) },
-    uPR: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector2(L[i % N].pa || 1, L[i % N].round || 0.2)) },
+    uPR: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector3(L[i % N].pa || 1, L[i % N].round || 0.2, L[i % N].k || L[i % N].pr)) },
     uN: { value: N }, uT: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uAsp: { value: 16 / 9 },
     uTwist: { value: cfg.twist ?? 0.35 }, uMouse: { value: new THREE.Vector2() }, uVel: { value: 0 }
   };
@@ -30,14 +30,14 @@ async function init() {
     uniforms: U,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }',
     fragmentShader: `
-      uniform sampler2D tL[${MAXL}]; uniform vec4 uPC[${MAXL}]; uniform vec2 uPR[${MAXL}];
+      uniform sampler2D tL[${MAXL}]; uniform vec4 uPC[${MAXL}]; uniform vec3 uPR[${MAXL}];
       uniform float uN, uT, uTime, uAsp, uTwist, uVel; uniform vec2 uRes, uMouse; varying vec2 vUv;
       vec4 sampleL(int i, vec2 q){ vec2 uv = vec2(q.x / uAsp + .5, q.y + .5);
         ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return texture2D(tL[${i}], uv);`).join(' ')} return vec4(0.); }
       vec4 pc(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPC[${i}];`).join(' ')} return vec4(0.); }
-      vec2 pr(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPR[${i}];`).join(' ')} return vec2(1.); }
+      vec3 pr(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPR[${i}];`).join(' ')} return vec3(1.); }
       // signed distance to the portal (negative inside), in image-height units
-      float portalD(int i, vec2 q){ vec4 P = pc(i); vec2 R = pr(i); vec2 d = q - P.xy;
+      float portalD(int i, vec2 q){ vec4 P = pc(i); vec3 R = pr(i); vec2 d = q - P.xy;
         if (P.w < .5) return length(d) - P.z;
         vec2 h = vec2(P.z * R.x, P.z); float r = R.y * P.z; vec2 a = abs(d) - h + r; return length(max(a, 0.)) + min(max(a.x, a.y), 0.) - r; }
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
@@ -46,15 +46,18 @@ async function init() {
         vec2 p = (vUv - .5) * vec2(scrA, 1.);
         float cover = max(1., scrA / uAsp);
         float t = uT; float fb = floor(t); float f = t - fb; int b = int(mod(fb, uN));
-        vec4 P = pc(b); float k = P.z * 2.;               // next image height inside this portal
-        float S = cover * pow(1. / k, f);                 // current zoom of the base layer
-        float w = 1. - smoothstep(0., 1., f);
-        vec2 c = P.xy * (1. - w);                          // drift from image centre to portal centre
-        // Droste twist: the deeper, the more the world turns
-        vec2 pt = rot(uTwist * f * 1.2 + .04 * sin(uTime * .3)) * p;
-        // lens breathing with scroll speed
+        float D = length(vec2(scrA * .5, .5)) * 1.02;
+        // zoom at which a layer's portal fully covers the screen
+        #define S1(i) (pc(i).w < .5 ? D / pc(i).z : 1.02 * max(scrA * .5 / (pc(i).z * pr(i).x), .5 / pc(i).z))
+        int pb = int(mod(fb - 1. + uN * 8., uN));
+        float s1 = S1(b);
+        float s0 = fb < .5 ? cover : max(cover, S1(pb) * pr(pb).z);
+        float S = s0 * pow(s1 / s0, f);
+        vec4 P = pc(b);
+        float th = uTwist * f * 1.2;
+        vec2 pt = rot(th + .04 * sin(uTime * .3)) * p;
         pt *= 1. + uVel * .06 * dot(p, p);
-        vec2 q = c + pt / S;
+        vec2 q = P.xy + pt / S;
         vec3 col = vec3(0.); float acc = 1.;
         int li = b;
         for (int d = 0; d < 4; d++) {
@@ -69,11 +72,10 @@ async function init() {
             col = cc; break;
           }
           // step into the portal: next image space
-          vec4 PP = pc(li); float kk = PP.z * 2.;
+          vec4 PP = pc(li); float kk = pr(li).z;
           float soft = smoothstep(-.012, 0., sd);          // blend band hides any seam
-          vec2 qn = (q - PP.xy) / kk;
-          qn = rot(-uTwist * .15) * qn;
           int nx = int(mod(float(li + 1), uN));
+          vec2 qn = pc(nx).xy + rot(-uTwist * 1.2) * ((q - PP.xy) / kk);
           vec4 inner = sampleL(nx, qn);
           if (soft > 0. ) { col = mix(inner.rgb, s.rgb, soft); if (portalD(nx, qn) > 0.) break; }
           q = qn; li = nx;

@@ -179,4 +179,5 @@ main{overflow-x:clip}
 .vortex .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .vortex canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vortex .vx-beat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0}
-.vortex .vx-beat h1{font-size:clamp(48px,9vw,170px);color:var(--cream);mix-blend-mode:difference;text-align:center;line-height:.9}
+.vortex .vx-beat h1{font-size:clamp(48px,9vw,170px);color:var(--cream);text-align:center;line-height:.9;text-shadow:0 0 60px rgba(0,0,0,.65),0 4px 24px rgba(0,0,0,.55)}
+body.lab .bar,body.lab .rail{display:none}
