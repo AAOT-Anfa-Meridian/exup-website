@@ -1,0 +1,45 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 5626 2580"><path d="{{LOGO_D}}"/></symbol>
+  <symbol id="plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 14.5l2 2 4-4"/></g></symbol>
+  <symbol id="i-gm" viewBox="0 0 48 48"><path fill="#4285F4" d="M7 38h6V22L4 15v20a3 3 0 0 0 3 3z"/><path fill="#34A853" d="M35 38h6a3 3 0 0 0 3-3V15l-9 7z"/><path fill="#FBBC04" d="M35 12v10l9-7v-3c0-3.7-4.2-5.8-7.2-3.6z"/><path fill="#EA4335" d="M13 22V12l11 8.25L35 12v10L24 30.25z"/><path fill="#C5221F" d="M4 12v3l9 7V12l-1.8-1.35C8.2 8.4 4 10.3 4 12z"/></symbol>
+  <symbol id="i-li" viewBox="0 0 48 48"><path fill="#fff" d="M14.5 19.5h-5v17h5zm-2.5-8.2a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8zM38.5 26.6c0-4.6-1-8.1-6.3-8.1-2.6 0-4.3 1.4-5 2.7h-.1v-2.3h-4.8v17h5V28c0-2.2.4-4.4 3.2-4.4 2.7 0 2.8 2.6 2.8 4.5v8.4h5z"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 48 48"><path fill="#fff" d="M24 8a16 16 0 0 0-13.7 24.2L8 40l8-2.1A16 16 0 1 0 24 8zm0 29.2a13.2 13.2 0 0 1-6.7-1.8l-.5-.3-4.7 1.2 1.3-4.6-.3-.5A13.2 13.2 0 1 1 24 37.2zm7.3-9.9c-.4-.2-2.4-1.2-2.7-1.3-.4-.1-.6-.2-.9.2l-1.2 1.5c-.2.3-.4.3-.8.1a10.8 10.8 0 0 1-5.4-4.7c-.4-.7.4-.6 1.2-2.1.1-.3.1-.5 0-.7l-1.2-2.9c-.3-.8-.6-.6-.9-.7h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.2 6.6 5.9 2.5 1 3.4 1.1 4.6.9.7-.1 2.4-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.1-.3-.2-.7-.4z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 48 48"><rect x="10" y="10" width="28" height="28" rx="8.5" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="24" cy="24" r="6.6" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="32.2" cy="15.8" r="2.1" fill="#fff"/></symbol>
+</svg>
+<div class="grain" aria-hidden="true"></div>
+<div class="cur" aria-hidden="true"></div><div class="cur-ring" aria-hidden="true"><span></span></div>
+<div class="intro" aria-hidden="true"><i class="lb t"></i><i class="lb b"></i><i class="hz"></i>
+  <div class="route caps"><span>{{FROM}}</span><svg><use href="#plane"/></svg><span data-i18n="in.to">Everywhere</span></div></div>
+
+<header class="bar" id="bar">
+  <a href="index.html" class="logo" aria-label="EXUP home"><svg><use href="#logo"/></svg></a>
+  <div class="flight caps"><b>EX 001</b><span data-i18n="bar.route">Monaco → Everywhere</span></div>
+  <div class="sp"></div>
+  <button class="snd-toggle" type="button" aria-pressed="false" aria-label="Sound"><span class="bars"><i></i><i></i><i></i><i></i></span></button>
+  <div class="lang" role="group" aria-label="Language"><button data-lang="en" class="on">EN</button><button data-lang="fr">FR</button></div>
+  <a href="#" class="pill cal" data-magnetic><span data-i18n="nav.cta">Book a call</span><span class="arr">→</span></a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i></button>
+</header>
+
+<div class="menu" id="menu" aria-hidden="true">
+  <div class="menu-l">
+    <nav>
+      <a href="index.html" data-page="home"><small>EX 001</small><span data-i18n="m.home">Speak to anyone</span></a>
+      <a href="story.html" data-page="story"><small>EX 002</small><span data-i18n="m.story">Our story</span></a>
+      <a href="problem.html" data-page="problem"><small>EX 003</small><span data-i18n="m.problem">The problem</span></a>
+      <a href="trust.html" data-page="trust"><small>EX 004</small><span data-i18n="m.trust">Trust</span></a>
+      <a href="index.html#faq"><small>EX 005</small><span>FAQ</span></a>
+      <a href="index.html#contact"><small>EX 006</small><span data-i18n="m.contact">Contact</span></a>
+    </nav>
+    <div class="menu-meta caps"><a href="mailto:benchekroun@anfameridian.com">benchekroun@anfameridian.com</a><a href="tel:+13108067650">+1 310 806 7650</a><a href="https://www.instagram.com/exup.world/" target="_blank" rel="noopener">Instagram</a></div>
+  </div>
+  <div class="menu-r">
+    <video muted loop playsinline preload="none" data-src="assets/video/teaser-bg.mp4"></video>
+    <p class="q" data-i18n="m.q">“In cold email, I was indistinguishable. With a personal video, I finally stood out.”</p>
+    <p class="who caps">Stéphane Ohayon</p>
+  </div>
+</div>
+
+<nav class="rail" id="rail" aria-label="Chapters"><i class="plane"><svg><use href="#plane"/></svg></i></nav>
