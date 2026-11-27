@@ -4,13 +4,29 @@
 import * as THREE from 'three';
 import { buildJet, buildCar, buildPalm, canvasTex, sstep, lerp } from './models.js';
 import { loadGT } from './gt.js';
-import { RGBELoader } from '../vendor/jsm/loaders/RGBELoader.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/jsm/utils/SkeletonUtils.js';
 
 const root = document.getElementById('arrival');
 if (root) start().catch(e => { console.error('[arrival]', e); fallback(); });
+
+// Radiance HDR stored as RGBE inside a PNG (mantissas in RGB, exponent in A) → half-float equirect texture
+async function loadRGBEPng(url) {
+  const img = new Image(); img.src = url; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height).data, n = c.width * c.height;
+  const out = new Uint16Array(n * 4), H = THREE.DataUtils.toHalfFloat;
+  for (let i = 0; i < n; i++) {
+    const e = px[i * 4 + 3]; const f = e ? Math.pow(2, e - 128) / 255 : 0;
+    out[i * 4] = H(px[i * 4] * f); out[i * 4 + 1] = H(px[i * 4 + 1] * f); out[i * 4 + 2] = H(px[i * 4 + 2] * f); out[i * 4 + 3] = H(1);
+  }
+  const t = new THREE.DataTexture(out, c.width, c.height, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.colorSpace = THREE.LinearSRGBColorSpace; t.flipY = true; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
+  return t;
+}
 
 function fallback() {
   root.classList.add('no-gl');
@@ -110,8 +126,7 @@ async function start() {
   // Poly Haven "Venice Sunset" (CC0): a real Mediterranean seafront at sunset, for reflections and light
   const ENV_ROT = new THREE.Euler(0, Math.atan2(SUN.z, SUN.x) - (0.5996 - 0.5) * Math.PI * 2, 0);
   try {
-    const hdr = await new RGBELoader().loadAsync('assets/v3/env/venice_sunset_1k.hdr');
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    const hdr = await loadRGBEPng('assets/v3/env/venice_sunset_1k.rgbe.png');
     env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
   } catch (e) { console.warn('[arrival] HDRI failed, procedural env kept', e); }
   scene.environment = env; scene.environmentRotation = ENV_ROT;
@@ -258,7 +273,7 @@ async function start() {
   /* ------------------------------------------------------------ jet, GT, palms, red carpet, paparazzi */
   const jet = buildJet(env, LOGO_D); jet.position.set(0, 0, 0); scene.add(jet);
   let car;
-  try { car = await loadGT('assets/v3/models/gt.glb', env); }
+  try { car = await loadGT('assets/v3/models/gt.gltf.json', env); }
   catch (e) { console.warn('[arrival] GT model failed, using procedural car', e); car = buildCar(env); }
   car.rotation.y = Math.PI; scene.add(car);
   const CAR_Z = 8.4, CAR_X_END = 7.4;
@@ -290,7 +305,7 @@ async function start() {
   const strobeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), fog: false });
   try {
     const fl = new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
-    const fig = await fl.loadAsync('assets/v3/models/figure.glb');
+    const fig = await fl.loadAsync('assets/v3/models/figure.gltf.json');
     const bb = new THREE.Box3().setFromObject(fig.scene); const fh = bb.max.y - bb.min.y;
     const clips = fig.animations;
     const idle = clips.find(c => c.name === 'idle') || clips[0];
