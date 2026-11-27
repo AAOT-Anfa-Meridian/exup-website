@@ -141,7 +141,7 @@ async function start() {
   sunL.shadow.bias = -0.00025; sunL.shadow.normalBias = 0.03; sunL.shadow.radius = 4;
   const hemi = new THREE.HemisphereLight(new THREE.Color(0.55, 0.5, 0.62), new THREE.Color(0.22, 0.15, 0.1), 0.5); scene.add(hemi);
   const fill = new THREE.PointLight(0xfff1e0, 30, 0, 2); scene.add(fill);           // on-camera flash (Tony Kelly)
-  const papLight = new THREE.PointLight(0xe8f0ff, 0, 0, 2); papLight.position.set(4.6, 2.2, 6); scene.add(papLight);
+  const papLight = new THREE.PointLight(0xf2f5ff, 0, 0, 2); papLight.position.set(4.6, 2.2, 6); scene.add(papLight);
   scene.fog = new THREE.Fog(new THREE.Color(0.62, 0.33, 0.2), 160, 2400);
 
   /* ------------------------------------------------------------ tarmac */
@@ -256,20 +256,6 @@ async function start() {
   const town2 = ridge(1300, 0.9, 1.7, 140, 7, [0.07, 0.065, 0.06], 0.00075, true);
   ridge(5200, -1.4, 1.5, 900, 13, [0.22, 0.18, 0.22], 0.00021, false);
 
-  /* ------------------------------------------------------------ terminal + tower */
-  const termTex = canvasTex(1024, 256, (g, W, H) => {
-    g.fillStyle = '#1b1f26'; g.fillRect(0, 0, W, H);
-    for (let x = 0; x < W; x += 22) for (let y = 40; y < H - 20; y += 46) { const on = Math.random() < 0.35; g.fillStyle = on ? `rgba(255,${150 + Math.random() * 40 | 0},${80 + Math.random() * 40 | 0},.75)` : 'rgba(30,38,46,.95)'; g.fillRect(x + 1, y, 20, 38); }
-    g.fillStyle = '#d8d2c4'; g.fillRect(0, 0, W, 24); g.fillRect(0, H - 14, W, 14);
-  });
-  const term = new THREE.Mesh(new THREE.BoxGeometry(110, 12, 22), [concrete, concrete, concrete, concrete, new THREE.MeshStandardMaterial({ map: termTex, emissiveMap: termTex, emissive: new THREE.Color(0.55, 0.42, 0.3), roughness: 0.12, metalness: 0.5 }), concrete]);
-  term.position.set(-135, 6, -22); term.rotation.y = 0.5; term.castShadow = term.receiveShadow = true; scene.add(term);
-  const tower = new THREE.Group();
-  const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3, 34, 24), concrete); tw.position.y = 17; tower.add(tw);
-  const cab = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 3.8, 5, 24), new THREE.MeshStandardMaterial({ color: 0x223040, emissive: new THREE.Color(0.4, 0.55, 0.6), roughness: 0.1, metalness: 0.4 })); cab.position.y = 36; tower.add(cab);
-  const capT = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 24), concrete); capT.position.y = 38.8; tower.add(capT);
-  tower.position.set(-150, 0, -40); scene.add(tower);
-
   /* ------------------------------------------------------------ jet, GT, palms, red carpet, paparazzi */
   const jet = buildJet(env, LOGO_D); jet.position.set(0, 0, 0); scene.add(jet);
   let car;
@@ -298,40 +284,11 @@ async function start() {
       const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 16, 0.022, 6), velvet); rope.castShadow = true; scene.add(rope);
     }
   }
-  // paparazzi: animated figures (Mixamo X Bot via three.js examples) dressed as dark-suited photographers, strobes on
-  const papG = new THREE.Group(), strobes = [], mixers = [];
-  const suit = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.012, 0.012, 0.016), roughness: 0.8, metalness: 0, envMapIntensity: 0.12 });
-  const camBody = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.35, metalness: 0.4 });
-  const strobeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), fog: false });
-  try {
-    const fl = new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
-    const fig = await fl.loadAsync('assets/v3/models/figure.gltf.json');
-    const bb = new THREE.Box3().setFromObject(fig.scene); const fh = bb.max.y - bb.min.y;
-    const clips = fig.animations;
-    const idle = clips.find(c => c.name === 'idle') || clips[0];
-    const poses = [[-2.3, -2.2], [-3.0, -1.5], [-2.35, -0.8], [-3.1, -0.1], [-2.4, 0.6], [-3.2, 1.3]];
-    poses.forEach(([dx, dz], i) => {
-      const f = SkeletonUtils.clone(fig.scene);
-      f.scale.setScalar((1.74 + Math.random() * 0.12) / fh);
-      f.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.material = suit; o.castShadow = true; o.frustumCulled = false; } });
-      const head = f.getObjectByName('mixamorigHead');
-      const cam = new THREE.Group();
-      const bodyC = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.09), camBody); cam.add(bodyC);
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.09, 16), camBody); lens.rotation.x = Math.PI / 2; lens.position.z = 0.08; cam.add(lens);
-      const st = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.05), strobeM.clone()); st.position.set(0, 0.11, 0.05); cam.add(st);
-      if (head) { cam.scale.setScalar(fh / 1.8 * 100); cam.position.set(0, 6, 14); head.add(cam); } else { cam.position.set(0, 1.62, 0.2); f.add(cam); }
-      strobes.push({ m: st, t: Math.random() * 10, next: 1 + Math.random() * 3 });
-      f.position.set(se.x + dx, 0, se.z + dz);
-      f.rotation.y = Math.PI / 2 + (Math.random() - 0.5) * 0.6;
-      const mx = new THREE.AnimationMixer(f); const act = mx.clipAction(idle); act.time = Math.random() * idle.duration; act.timeScale = 0.8 + Math.random() * 0.4; act.play();
-      mixers.push(mx); papG.add(f);
-    });
-  } catch (e) { console.warn('[arrival] figures failed', e); }
-  scene.add(papG);
+  // paparazzi stay off-frame: you only see their strobes hit the paint
+  const strobes = Array.from({ length: 5 }, () => ({ m: null, t: Math.random() * 10, next: 1 + Math.random() * 3 })), mixers = [];
   // palms along the seawall and by the terminal
   const palms = [];
-  for (let i = 0; i < 14; i++) { const p = buildPalm(i + 3); p.position.set(-70 + i * 11 + Math.random() * 4, 0, -49 + Math.random() * 2); scene.add(p); palms.push(p); }
-  for (let i = 0; i < 5; i++) { const p = buildPalm(i + 40); p.position.set(-48 + i * 7, 0, -5 + i * 3.5); scene.add(p); palms.push(p); }
+  for (const [x, sd] of [[-64, 3], [-41, 7], [-33, 11], [-8, 5], [19, 13], [27, 9], [52, 4], [77, 15]]) { const p = buildPalm(sd); p.position.set(x, 0, -49.5); p.scale.setScalar(1.15); scene.add(p); palms.push(p); }
 
   scene.traverse(o => { if (!o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.envMap) { m.envMap = env; if (m.envMapRotation) m.envMapRotation.copy(ENV_ROT); } }); });
 
@@ -596,8 +553,9 @@ async function start() {
     mixers.forEach(m => m.update(dt));
     // paparazzi strobes
     let papK = 0;
-    strobes.forEach(s => { s.t += dt; if (s.t > s.next) { s.t = 0; s.next = 0.4 + Math.random() * 2.6; s.on = 0.09; } if (s.on > 0) { s.on -= dt; papK = 1; } s.m.material.color.setScalar(s.on > 0 ? 60 : 0); });
-    papLight.intensity = Math.max(papLight.intensity * Math.exp(-dt * 18), papK && p > 0.28 && p < 0.5 ? 60 : 0);
+    strobes.forEach(s => { s.t += dt; if (s.t > s.next) { s.t = 0; s.next = 0.4 + Math.random() * 2.6; s.on = 0.09; } if (s.on > 0) { s.on -= dt; papK = 1; } });
+    if (papK && p > 0.24 && p < 0.48 && papLight.intensity < 5) { papLight.position.set(se.x - 3 - Math.random() * 3, 1.6 + Math.random(), CAR_Z + 2 + Math.random() * 3); papLight.intensity = 260; }
+    papLight.intensity *= Math.exp(-dt * 22);
     if (town1) town1.material.opacity = 0.5 + skyU.uDusk.value * 0.5;
     if (town2) town2.material.opacity = 0.5 + skyU.uDusk.value * 0.5;
     palms.forEach((pm, i) => { pm.userData.fronds.rotation.y = Math.sin(t * 0.7 + i) * 0.03; });

@@ -1,0 +1,108 @@
+/* EXUP · Vortex — infinite zoom through nested portals (eye → porthole → pool → phone → eye …).
+   Each layer image holds a "portal" (pupil, window, screen). The next image is mapped exactly into it,
+   so scrolling zooms forever without a cut. A Droste-style twist and an edge ripple make the eye doubt.
+   Original code (three.js MIT). */
+import * as THREE from 'three';
+
+const root = document.getElementById('vortex');
+if (root) init().catch(e => { console.error('[vortex]', e); root.classList.add('no-gl'); });
+
+async function init() {
+  const canvas = root.querySelector('canvas');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cfg = JSON.parse(root.querySelector('script[type="application/json"]').textContent);
+  const L = cfg.layers; const N = L.length;
+  if (RM) { root.classList.add('no-gl'); return; }
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  const loader = new THREE.TextureLoader();
+  const texs = await Promise.all(L.map(l => loader.loadAsync(l.src)));
+  texs.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; });
+  const MAXL = 6;
+  const U = {
+    tL: { value: Array.from({ length: MAXL }, (_, i) => texs[i % N]) },
+    uPC: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector4(L[i % N].px, L[i % N].py, L[i % N].pr, L[i % N].shape === 'rect' ? 1 : 0)) },
+    uPR: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector2(L[i % N].pa || 1, L[i % N].round || 0.2)) },
+    uN: { value: N }, uT: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uAsp: { value: 16 / 9 },
+    uTwist: { value: cfg.twist ?? 0.35 }, uMouse: { value: new THREE.Vector2() }, uVel: { value: 0 }
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: U,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }',
+    fragmentShader: `
+      uniform sampler2D tL[${MAXL}]; uniform vec4 uPC[${MAXL}]; uniform vec2 uPR[${MAXL}];
+      uniform float uN, uT, uTime, uAsp, uTwist, uVel; uniform vec2 uRes, uMouse; varying vec2 vUv;
+      vec4 sampleL(int i, vec2 q){ vec2 uv = vec2(q.x / uAsp + .5, q.y + .5);
+        ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return texture2D(tL[${i}], uv);`).join(' ')} return vec4(0.); }
+      vec4 pc(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPC[${i}];`).join(' ')} return vec4(0.); }
+      vec2 pr(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPR[${i}];`).join(' ')} return vec2(1.); }
+      // signed distance to the portal (negative inside), in image-height units
+      float portalD(int i, vec2 q){ vec4 P = pc(i); vec2 R = pr(i); vec2 d = q - P.xy;
+        if (P.w < .5) return length(d) - P.z;
+        vec2 h = vec2(P.z * R.x, P.z); float r = R.y * P.z; vec2 a = abs(d) - h + r; return length(max(a, 0.)) + min(max(a.x, a.y), 0.) - r; }
+      mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+      void main(){
+        float scrA = uRes.x / uRes.y;
+        vec2 p = (vUv - .5) * vec2(scrA, 1.);
+        float cover = max(1., scrA / uAsp);
+        float t = uT; float fb = floor(t); float f = t - fb; int b = int(mod(fb, uN));
+        vec4 P = pc(b); float k = P.z * 2.;               // next image height inside this portal
+        float S = cover * pow(1. / k, f);                 // current zoom of the base layer
+        float w = 1. - smoothstep(0., 1., f);
+        vec2 c = P.xy * (1. - w);                          // drift from image centre to portal centre
+        // Droste twist: the deeper, the more the world turns
+        vec2 pt = rot(uTwist * f * 1.2 + .04 * sin(uTime * .3)) * p;
+        // lens breathing with scroll speed
+        pt *= 1. + uVel * .06 * dot(p, p);
+        vec2 q = c + pt / S;
+        vec3 col = vec3(0.); float acc = 1.;
+        int li = b;
+        for (int d = 0; d < 4; d++) {
+          float sd = portalD(li, q);
+          vec4 s = sampleL(li, q);
+          // edge of the portal: refractive ripple + chromatic split
+          float edge = smoothstep(.02, 0., abs(sd));
+          vec2 n = normalize(q - pc(li).xy + 1e-5);
+          if (sd > 0. || d == 3) {
+            vec3 cc = s.rgb;
+            if (edge > 0.) { vec2 o = n * edge * .006; cc = vec3(sampleL(li, q + o).r, s.g, sampleL(li, q - o).b); }
+            col = cc; break;
+          }
+          // step into the portal: next image space
+          vec4 PP = pc(li); float kk = PP.z * 2.;
+          float soft = smoothstep(-.012, 0., sd);          // blend band hides any seam
+          vec2 qn = (q - PP.xy) / kk;
+          qn = rot(-uTwist * .15) * qn;
+          int nx = int(mod(float(li + 1), uN));
+          vec4 inner = sampleL(nx, qn);
+          if (soft > 0. ) { col = mix(inner.rgb, s.rgb, soft); if (portalD(nx, qn) > 0.) break; }
+          q = qn; li = nx;
+        }
+        // op-art vignette pulse
+        float r = length(p);
+        col *= 1. - smoothstep(.55, 1.15, r) * .55;
+        col += (fract(sin(dot(vUv * uRes + uTime, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .035;
+        gl_FragColor = vec4(col, 1.);
+      }`
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false;
+  const scene = new THREE.Scene(); scene.add(mesh); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); U.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); };
+  addEventListener('resize', size); size();
+  let P = 0, Ps = 0, last = performance.now(), vel = 0;
+  const read = () => { const r = root.getBoundingClientRect(); P = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); };
+  addEventListener('scroll', read, { passive: true }); read(); Ps = P;
+  const beats = [...root.querySelectorAll('[data-beat]')].map(el => { const [a, b] = el.dataset.beat.split(',').map(Number); return { el, a, b }; });
+  const shot = new URLSearchParams(location.search).has('shot');
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const prev = Ps; Ps += (P - Ps) * (1 - Math.exp(-dt * 6)); if (shot) Ps = P;
+    vel += ((Ps - prev) / Math.max(dt, 1e-3) * 4 - vel) * 0.1;
+    U.uT.value = Ps * N * (cfg.loops || 1); U.uTime.value = now / 1000; U.uVel.value = Math.min(2, Math.abs(vel));
+    for (const b of beats) { const k = Math.min(1, Math.max(0, (Ps - b.a) / 0.03)) * Math.min(1, Math.max(0, (b.b - Ps) / 0.03)); b.el.style.opacity = k; }
+    renderer.render(scene, cam);
+  }
+  requestAnimationFrame(frame);
+}
