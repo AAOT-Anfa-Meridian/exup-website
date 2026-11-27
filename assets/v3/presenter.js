@@ -467,9 +467,9 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
@@ -477,6 +477,13 @@ async function boot() {
         float ca = (uCA + uKick * .0045 + uRBlur * .02) * r2 * 4.;
         vec4 s = texture2D(tS, uv);
         vec3 c = vec3(texture2D(tS, uv - d * ca).r, s.g, texture2D(tS, uv + d * ca).b);
+        {                                                                  // light adaptive sharpening: video plates are upscaled 720p/1080p
+          vec2 px = 1.3 / uRes;
+          vec3 n = texture2D(tS, uv + vec2(0., px.y)).rgb + texture2D(tS, uv - vec2(0., px.y)).rgb + texture2D(tS, uv + vec2(px.x, 0.)).rgb + texture2D(tS, uv - vec2(px.x, 0.)).rgb;
+          vec3 mn = min(c, n * .25), mx = max(c, n * .25);
+          vec3 sh = c + (c * 4. - n) * uSharp * (1. - uRBlur * 8.);
+          c = clamp(sh, min(mn, c) - .06, max(mx, c) + .06);
+        }
         if (uRBlur > .001) {                                               // radial motion blur toward the centre
           vec3 acc = c; float wsum = 1.;
           for (int i = 1; i < 10; i++) { float f = float(i) / 9.; vec2 q = uv - d * uRBlur * f; acc += texture2D(tS, q).rgb * (1. - f * .5); wsum += 1. - f * .5; }
@@ -485,7 +492,7 @@ async function boot() {
         c += texture2D(tB, uv).rgb * uBloom * s.a;
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
-        c += g * .045 * s.a;
+        c += g * .028 * s.a;
         gl_FragColor = vec4(c, s.a);
       }` });
   function post(now) {
