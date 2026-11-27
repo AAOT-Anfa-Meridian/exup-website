@@ -165,7 +165,7 @@ async function boot() {
   // laptop plate: the miniature is the lid of a laptop that opens onto an inbox; the envelopes rise out of that inbox
   const vLap = hasLap ? mkVid(A + 'laptop.mp4', false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
   const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
-  if (vLap) { LE = .58; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
+  if (vLap) { LE = .55; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
   if (vCrane) { CE = .72; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
@@ -549,7 +549,10 @@ async function boot() {
     } else if (P < 2) {
       if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
         pullBack(1); pullA = s1 > 0 ? 0 : 1;
-        if (s1 > 0) { plateTex = tLap; plateReady = vLap.readyState >= 2; plateA = 1 - lin(s1, LE - .04, LE); }
+        if (s1 > 0) {                                  // the plate ends on the open laptop; finish the push until the inbox fills the frame
+          plateTex = tLap; plateReady = vLap.readyState >= 2; plateA = 1 - lin(s1, LE + .05, LE + .11);
+          const e = ease(lin(s1, LE - .07, LE + .07)); plateZ = mix(1, 1.31, e); pc.set(.003 * e, .0176 * e);
+        }
       } else {
         pullBack(P === 1 ? 1 : 1 - ease(lin(s1, 0, .3)));  /* 02 → 03: back into the board */
         pullA = 1 - lin(s1, .3, .36);
@@ -563,10 +566,10 @@ async function boot() {
     pullU.uA.value = pullA; pullU.uFlash.value = pullFlash; pull.visible = pullA > 0;
 
     /* ---- 03: 10,000 grey emails rise from the tarmac ---- */
-    const R0 = vLap ? LE : .36, R1 = vLap ? .93 : .86;    // envelopes rise
-    groundU.uDim.value = lin(s1, vLap ? LE + .08 : .5, vLap ? .88 : .8);
+    const R0 = vLap ? LE + .1 : .36, R1 = vLap ? .95 : .86;    // envelopes rise
+    groundU.uDim.value = lin(s1, vLap ? LE + .16 : .5, vLap ? .9 : .8);
     tileU.uRise.value = 1.9 * lin(s1, R0, R1);
-    const eTilt = ease(lin(s1, vLap ? .74 : .58, 1));
+    const eTilt = ease(lin(s1, vLap ? .78 : .58, 1));
     camTmp.pos.set(0, hTop, 0).lerp(POSE_B.pos, eTilt);
     camTmp.tgt.set(0, 0, 0).lerp(POSE_B.tgt, eTilt);
     camTmp.up.set(0, 0, -1).lerp(new THREE.Vector3(0, 1, 0), eTilt).normalize();
@@ -592,7 +595,7 @@ async function boot() {
       heroU.uAsp.value = w / hh; heroU.uMorph.value = lin(s3, .1, .85);
       hero.visible = a > .001;
     }
-    const worldOn = P >= 1 && P < 3.985 && s1 > (vLap ? LE - .04 : .3);
+    const worldOn = P >= 1 && P < 3.985 && s1 > (vLap ? LE + .04 : .3);
 
     /* ---- 05: Yanis speaks · 05 → 06: the card closes into the porthole ---- */
     const W = css.w, H = css.h;
