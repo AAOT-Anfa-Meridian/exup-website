@@ -508,6 +508,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -540,8 +541,9 @@ async function boot() {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
     if (!shot) {
-      if (P < target) { const k = Math.floor(P + 1e-6); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * (1 + (target - P - 1) * 1.5)); }
-      else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + (P - target - 1))); }
+      // one beat at a time plays at full length; when several beats are pending it catches up faster (never slower)
+      if (P < target) { const k = Math.floor(P + 1e-6); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * (1 + Math.max(0, target - P - 1) * 1.5)); }
+      else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt; else if (P !== prevP) tIn = 0;
       setLine(target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
@@ -562,7 +564,7 @@ async function boot() {
         else { if (!vDesc.paused) vDesc.pause(); if (!(P === 5 && rest) && vDesc.currentTime > 0 && P <= 5) vDesc.currentTime = 0; }
       }
       if (vDive) {
-        if (P === 5 && rest && tIn >= DIVE_AT) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
+        if (P === 5 && rest && (tIn >= DIVE_AT || (vDesc && vDesc.ended))) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
         else if (P > 5) { if (!vDive.paused) vDive.pause(); if (!vDive.ended && vDive.currentTime < vDive.duration - .1) vDive.currentTime = vDive.duration - .05; }
         else { if (!vDive.paused) vDive.pause(); if (vDive.currentTime > 0) vDive.currentTime = 0; }
       }
@@ -665,7 +667,7 @@ async function boot() {
       vT = vDesc ? 0 : (P < 5 ? 0 : (P === 5 && rest ? ease(lin(tIn, .15, DIVE_AT)) : 1));
       vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
       const dA = P < 5 ? 0 : (P === 5 && rest ? (vDesc ? lin(tIn, DESC_AT, DESC_AT + .12) : lin(tIn, DIVE_AT, DIVE_AT + .3)) : 1);
-      const onDesc = vDesc && P === 5 && rest && tIn < DIVE_AT;
+      const onDesc = vDesc && P === 5 && rest && tIn < DIVE_AT && !(vDesc.ended && !shot);
       const land = 1;
       const vxOn = P > 4.2 && dA < 1;
       vxc.style.opacity = vxOn ? (P < 5 ? ease(lin(s4, .3, .8)) : 1) : 0;
