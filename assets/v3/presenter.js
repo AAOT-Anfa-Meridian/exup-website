@@ -22,7 +22,7 @@ const COPY = {                                          // [headline (\n = line 
     ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
     ['He was\nnever here.', 'Every frame you just watched was generated. Even him.', 'The reveal'],
     ['Every cold email\nlooks the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
-    ['Now size each one\nby who it’s for.', 'One prospect. One message. One reason to answer.', 'The signal'],
+    ['But your network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
     ['Made for\none person.', 'David gets Yanis. By name, in his language.', 'The message'],
     ['Delivered where\nthey read.', 'Inbox, WhatsApp, LinkedIn. Straight to the screen in their hand.', 'The delivery'],
     ['Your turn.', '15 minutes with Yanis. The real one.', 'The invitation']
@@ -31,7 +31,7 @@ const COPY = {                                          // [headline (\n = line 
     ['Monaco,\n19 h 42', 'Yanis a un rendez-vous.', 'L’arrivée'],
     ['Il n’était\npas là.', 'Chaque image que vous venez de voir a été générée. Lui aussi.', 'La révélation'],
     ['Tous les cold emails\nse ressemblent.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
-    ['Taillez chacun\npour qui le lit.', 'Un prospect. Un message. Une raison de répondre.', 'Le signal'],
+    ['Mais votre réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
     ['Fait pour\nune seule personne.', 'David reçoit Yanis. À son nom, dans sa langue.', 'Le message'],
     ['Livré là\noù ils lisent.', 'Email, WhatsApp, LinkedIn. Directement sur l’écran qu’ils tiennent.', 'La livraison'],
     ['À vous.', '15 minutes avec Yanis. Le vrai.', 'L’invitation']
@@ -257,7 +257,7 @@ async function boot() {
       vec2 h = vec2(ta, 1.) * .5 - .06; float sd = length(max(abs(q) - h, 0.)) - .06;
       alpha = smoothstep(.015, 0., sd);
       vec3 paper = vec3(.76,.72,.66);
-      vec3 col = pal < .3 ? vec3(.97,.93,.84) : pal < .55 ? vec3(.86,.72,.48) : pal < .8 ? vec3(.80,.33,.22) : vec3(.22,.35,.58);
+      vec3 col = pal < .25 ? vec3(.93,.80,.52) : pal < .5 ? vec3(.86,.68,.38) : pal < .75 ? vec3(.90,.72,.58) : vec3(.97,.89,.68);   // yellow, deep, rose, champagne gold
       vec3 base = mix(paper, col, k);
       float fy = .42 + .58 * abs(uv.x - .5) * 2.;
       base *= mix(1., .9, step(fy, uv.y));
@@ -265,6 +265,8 @@ async function boot() {
       float border = smoothstep(-.045, -.008, sd);
       vec3 foil = vec3(.94,.80,.52);
       float sheen = pow(.5 + .5 * sin((uv.x * 1.4 + uv.y) * 4. - t * 1.7 + sd_seed * 6.28), 12.);
+      base *= 1. - k * .1 * (1. - uv.y);                                                   // brushed-metal falloff
+      base += k * vec3(1.,.88,.6) * pow(.5 + .5 * sin((uv.x - uv.y * .6) * 3. - t * .6 + sd_seed * 6.28), 40.) * .3;   // rare, slow glint
       base = mix(base, mix(base * .66, foil * (1. + sheen), k), max(edge, border * .85));
       float sr = .085, sd2 = length((uv - vec2(.5, .42)) * vec2(ta, 1.)) - sr;
       float seal = smoothstep(.006, 0., sd2) * step(.45, imp) * k;
@@ -290,22 +292,22 @@ async function boot() {
   const tiles = new THREE.Mesh(instGeo(TW, TH), new THREE.ShaderMaterial({
     uniforms: tileU,
     vertexShader: `attribute vec2 aCell; attribute vec3 aRnd; attribute float aHero;
-      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed;
+      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave;
       ${BEND_GLSL}
       void main(){
         vUv = uv; float a, imp, sc, hov; tileState(aCell, aRnd, aHero, uRise, uSize, uBend, uTime, a, imp, sc, hov);
         vec3 base, F, Nn; bendAt(aCell.x, aCell.y, uBend, base, F, Nn);
         vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * hov;
-        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x;
+        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(aCell - vec2(${cellX(HI).toFixed(3)}, ${cellZ(HJ).toFixed(3)})) * .045 + aRnd.x * .12;
         vec4 mv = modelViewMatrix * vec4(wp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform float uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed; ${ENVELOPE}
+    fragmentShader: `uniform float uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave; ${ENVELOPE}
       void main(){
-        float al; float k = smoothstep(.12, .55, vImp) * uSize;
+        float al; float k = smoothstep(vWave, vWave + .22, uSize * 1.35);
         vec3 c = envelope(vUv, ${(TW / TH).toFixed(4)}, k, vPal, vImp, uTime, vSeed, al);
         if (al < .5) discard;
-        c *= mix(1., .45 + .55 * smoothstep(0., .25, vImp), uSize);
+        c *= mix(1., .72 + .28 * smoothstep(0., .25, vImp), uSize);
         c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9);
         gl_FragColor = vec4(c, 1.);
       }`
