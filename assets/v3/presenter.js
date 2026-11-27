@@ -14,10 +14,10 @@ import { createVortex, vortexZoom } from './vortex.js';
 const root = document.getElementById('pres');
 
 const N = 7;
-const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];
-let CE = .62;
+const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];          // seconds for transition k → k+1
+let CE = .62;                                          // share of transition 01→02 used by the climb
 let LE = .3;                                           // share of transition 02→03 before the envelopes take over
-const DIVE_AT = 3.2;                                   // s into beat 06 when the pool plate takes over from the porthole                                          // share of transition 01→02 used by the climb          // seconds for transition k → k+1
+const DIVE_AT = 3.2;                                   // s into beat 06 when the pool plate takes over from the porthole
 const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
   en: [
     ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
