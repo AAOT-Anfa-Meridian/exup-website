@@ -24,17 +24,19 @@ async function init() {
     uPC: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector4(L[i % N].px, L[i % N].py, L[i % N].pr, L[i % N].shape === 'rect' ? 1 : 0)) },
     uPR: { value: Array.from({ length: MAXL }, (_, i) => new THREE.Vector3(L[i % N].pa || 1, L[i % N].round || 0.2, L[i % N].k || L[i % N].pr)) },
     uN: { value: N }, uT: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uAsp: { value: 16 / 9 },
-    uTwist: { value: cfg.twist ?? 0.35 }, uMouse: { value: new THREE.Vector2() }, uVel: { value: 0 }
+    uTwist: { value: cfg.twist ?? 0.35 },
+    uRev: { value: Array.from({ length: MAXL }, (_, i) => L[i % N].reveal || 0) }, uMouse: { value: new THREE.Vector2() }, uVel: { value: 0 }
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }',
     fragmentShader: `
       uniform sampler2D tL[${MAXL}]; uniform vec4 uPC[${MAXL}]; uniform vec3 uPR[${MAXL}];
-      uniform float uN, uT, uTime, uAsp, uTwist, uVel; uniform vec2 uRes, uMouse; varying vec2 vUv;
+      uniform float uN, uT, uTime, uAsp, uTwist, uVel; uniform float uRev[${MAXL}]; uniform vec2 uRes, uMouse; varying vec2 vUv;
       vec4 sampleL(int i, vec2 q){ vec2 uv = vec2(q.x / uAsp + .5, q.y + .5);
         ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return texture2D(tL[${i}], uv);`).join(' ')} return vec4(0.); }
       vec4 pc(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPC[${i}];`).join(' ')} return vec4(0.); }
+      float rv(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uRev[${i}];`).join(' ')} return 0.; }
       vec3 pr(int i){ ${Array.from({ length: MAXL }, (_, i) => `if (i == ${i}) return uPR[${i}];`).join(' ')} return vec3(1.); }
       // signed distance to the portal (negative inside), in image-height units
       float portalD(int i, vec2 q){ vec4 P = pc(i); vec3 R = pr(i); vec2 d = q - P.xy;
@@ -74,6 +76,9 @@ async function init() {
           // step into the portal: next image space
           vec4 PP = pc(li); float kk = pr(li).z;
           float soft = smoothstep(-.012, 0., sd);          // blend band hides any seam
+          // late reveal: keep this layer's own view inside the portal until the portal fills the screen
+          if (d == 0 && rv(li) > 0.) { float ps = pc(li).z * S; soft = max(soft, 1. - smoothstep(rv(li), rv(li) + .35, ps)); }
+          if (soft > .995) { col = s.rgb; break; }
           int nx = int(mod(float(li + 1), uN));
           vec2 qn = pc(nx).xy + rot(-uTwist * 1.2) * ((q - PP.xy) / kk);
           vec4 inner = sampleL(nx, qn);
@@ -102,7 +107,7 @@ async function init() {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const prev = Ps; Ps += (P - Ps) * (1 - Math.exp(-dt * 6)); if (shot) Ps = P;
     vel += ((Ps - prev) / Math.max(dt, 1e-3) * 4 - vel) * 0.1;
-    U.uT.value = Ps * N * (cfg.loops || 1); U.uTime.value = now / 1000; U.uVel.value = Math.min(2, Math.abs(vel));
+    { const raw = Ps * N * (cfg.loops || 1), i = Math.floor(raw), fr = raw - i, h = cfg.hold ?? 0.3; const g = Math.min(1, Math.max(0, (fr - h) / (1 - h))); U.uT.value = i + g * g * (3 - 2 * g); } U.uTime.value = now / 1000; U.uVel.value = Math.min(2, Math.abs(vel));
     for (const b of beats) { const k = Math.min(1, Math.max(0, (Ps - b.a) / 0.03)) * Math.min(1, Math.max(0, (b.b - Ps) / 0.03)); b.el.style.opacity = k; }
     renderer.render(scene, cam);
   }
