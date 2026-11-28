@@ -98,19 +98,100 @@ async function boot() {
   const params = new URLSearchParams(location.search);
   const shot = params.has('shot');
   // start gate: the film and the music wait for the first click / tap / key (browsers only allow sound after one)
-  let started = shot || !gateEl, soundOn = false, music = null, mGain = null, mVol = 0;
+  let started = shot || !gateEl, soundOn = false, music = null, mGain = null, mVol = 0, actx = null;
+  // ---- sound design: everything synthesised live in WebAudio ----
+  const SFX = (() => {
+    let c = null, out = null, nb = null, whoosh = null, drone = null, queued = [];
+    const noise = sec => { const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+    const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); };
+    function boot(ctx) {
+      c = ctx; out = c.createGain(); out.gain.value = 0;
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3.5; out.connect(comp).connect(c.destination);
+      nb = noise(3);
+      // the pivot whoosh: band-passed air, panned around the listener with the camera
+      { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.value = 600;
+        const g = c.createGain(); g.gain.value = 0; const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+        s.connect(f).connect(g); if (pn) g.connect(pn).connect(out); else g.connect(out); s.start(); whoosh = { f, g, pn }; }
+      // the sunset bed: warm detuned saws through a closing low-pass
+      { const g = c.createGain(); g.gain.value = 0; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = .7;
+        [55, 55.4, 82.4, 110.2].forEach((fr, i) => { const o = c.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = fr; const og = c.createGain(); og.gain.value = i < 2 ? .5 : .35; o.connect(og).connect(f); o.start(); });
+        f.connect(g).connect(out); drone = { f, g }; }
+    }
+    const set = (v, x) => { if (c) v.setTargetAtTime(x, c.currentTime, .08); };
+    function master(on) { if (out) set(out.gain, on ? .9 : 0); }
+    function cancel() { queued.forEach(n => { try { n.stop(); } catch (e) {} }); queued = []; }
+    // a tiny metallic tick as a letter lands
+    function tick(t) {
+      const s = c.createBufferSource(); s.buffer = nb; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4200 + Math.random() * 2400; f.Q.value = 9;
+      const g = c.createGain(); env(g, t, .002, .05, .045); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 2, .08);
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 2600 + Math.random() * 900; const og = c.createGain(); env(og, t, .001, .018, .06);
+      o.connect(og).connect(out); o.start(t); o.stop(t + .1); queued.push(s, o);
+    }
+    // the low thud when the title is complete
+    function thud(t) {
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(42, t + .35);
+      const g = c.createGain(); env(g, t, .006, .32, .55); o.connect(g).connect(out); o.start(t); o.stop(t + .7);
+      const s = c.createBufferSource(); s.buffer = nb; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const sg = c.createGain(); env(sg, t, .004, .12, .25);
+      s.connect(f).connect(sg).connect(out); s.start(t, Math.random(), .4); queued.push(o, s);
+    }
+    function letters(lands) {           // ms after now when each letter settles
+      if (!c) return; cancel(); const t0 = c.currentTime; let last = 0;
+      lands.forEach(ms => { tick(t0 + ms / 1000); last = Math.max(last, ms); });
+      if (lands.length) thud(t0 + last / 1000 + .09);
+    }
+    // the wax: a dull little pop
+    function pop(t = c && c.currentTime) {
+      if (!c) return;
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(58, t + .09);
+      const g = c.createGain(); env(g, t, .003, .26, .14); o.connect(g).connect(out); o.start(t); o.stop(t + .25);
+      const s = c.createBufferSource(); s.buffer = nb; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const sg = c.createGain(); env(sg, t, .001, .08, .04);
+      s.connect(f).connect(sg).connect(out); s.start(t, Math.random(), .08);
+    }
+    // the sun rises: a swelling riser, a curtain going up
+    function riser(dur = 1.5) {
+      if (!c) return; const t = c.currentTime;
+      const s = c.createBufferSource(); s.buffer = nb; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2;
+      f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(5200, t + dur);
+      const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + dur); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .5);
+      s.connect(f).connect(g).connect(out); s.start(t, 0, dur + .6);
+      [110, 164.8, 220].forEach((fr, i) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * 2, t + dur);
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(3000, t + dur);
+        const og = c.createGain(); og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.05, t + dur); og.gain.exponentialRampToValueAtTime(.0001, t + dur + .4);
+        o.connect(lp).connect(og).connect(out); o.start(t); o.stop(t + dur + .5); });
+    }
+    // the gold: a shower of little bells
+    function chimes(n = 26, span = 1.8) {
+      if (!c) return; const t0 = c.currentTime, scale = [1760, 1975.5, 2217.5, 2637, 2960, 3520, 3951, 4434.9];
+      for (let i = 0; i < n; i++) {
+        const t = t0 + Math.pow(Math.random(), 1.4) * span, fr = scale[Math.floor(Math.random() * scale.length)] * (Math.random() < .25 ? .5 : 1);
+        const pn = c.createStereoPanner ? c.createStereoPanner() : null; if (pn) pn.pan.value = Math.random() * 1.6 - .8;
+        [[1, .05], [2.76, .018], [5.4, .008]].forEach(([m, a]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr * m;
+          const g = c.createGain(); env(g, t, .002, a, 1.1 / m + .3); o.connect(g); if (pn) g.connect(pn); else g.connect(out); o.start(t); o.stop(t + 1.6); });
+        if (pn) pn.connect(out);
+      }
+    }
+    function frame(o) {                  // per-frame: the pivot whoosh and the sunset bed
+      if (!c) return;
+      set(whoosh.g.gain, Math.min(.22, o.rotV * .9)); set(whoosh.f.frequency, 380 + Math.min(4200, o.rotV * 9000));
+      if (whoosh.pn) set(whoosh.pn.pan, Math.sin(o.rotP) * .9);
+      set(drone.g.gain, o.drone * .1); set(drone.f.frequency, 120 + 640 * (1 - o.sink));
+    }
+    return { boot, master, letters, pop, riser, chimes, frame };
+  })();
   // urgency: how hard the visitor pushes (taps, keys, wheel energy) — it decides how fast a running animation fast-forwards
   let urg = 0; const bump = a => { urg = Math.min(12, urg + a); };
   addEventListener('wheel', e => { if (started && e.deltaY > 0) bump(Math.min(.9, e.deltaY * (e.deltaMode ? 16 : 1) / 260)); }, { passive: true });
   if (shot) root.classList.add('shot', 'started');
-  const setSound = on => { soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
+  const setSound = on => { soundOn = on; SFX.master(on); soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
   function start() {
     if (started) return; started = true; root.classList.add('started');
     setTimeout(() => { shown = -1; setLine(0, performance.now()); }, 450);   // the first line flies in as the gate clears
     const src = root.dataset.music;
+    try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume(); SFX.boot(actx); } catch (e) { actx = null; }
     if (src) {
       music = new Audio(src); music.loop = true; music.preload = 'auto';
-      try { const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); mGain = ac.createGain(); mGain.gain.value = 0; ac.createMediaElementSource(music).connect(mGain).connect(ac.destination); ac.resume(); }
+      music.preservesPitch = false; music.webkitPreservesPitch = false; music.mozPreservesPitch = false;   // pushed like a record: pitch follows speed
+      try { mGain = actx.createGain(); mGain.gain.value = 0; actx.createMediaElementSource(music).connect(mGain).connect(actx.destination); }
       catch (e) { mGain = null; music.volume = 0; }
       music.play().catch(() => {});
     }
@@ -173,17 +254,18 @@ async function boot() {
     const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
     // kinetic letters: each one gets its own entry (drop, rise, side, spin), a jump height and a delay — seeded, so a beat always plays the same
     const rnd = n => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-    let gi = 0; const nL = h.replace(/\n| /g, '').length;
+    let gi = 0; const nL = h.replace(/\n| /g, '').length, lands = [];
     el.innerHTML = h.split('\n').map((t, li) => `<span class="ln" aria-hidden="true">${t.split(' ').map(w => `<span class="w">${[...w].map(ch => {
       const i = gi++, a = rnd(i), b = rnd(i + 50), c = rnd(i + 100), kind = Math.floor(rnd(i + 150) * 4);
       const [dx, dy, r, ry, sc] = kind === 0 ? [(a - .5) * .8, -(1.4 + b * 1.6), (c - .5) * 50, 0, .8]          // drops from above
         : kind === 1 ? [(a - .5) * .6, 1.3 + b * 1.4, (c - .5) * 30, 0, .6]                                        // springs up from below
         : kind === 2 ? [(a < .5 ? -1 : 1) * (2 + b * 4), (c - .5) * 1.2, (a < .5 ? -1 : 1) * (30 + c * 50), 0, 1.3]  // slides in from the side, spinning
         : [(a - .5) * 1.2, (b - .5) * .8, 0, (c < .5 ? -1 : 1) * (100 + a * 80), .3];                                // flips in on its axis
-      const d = 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = (nL - i) * 14;
+      const d = 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = (nL - i) * 14; lands.push(d + 1150 * .78);
       return `<span class="ch" style="--dx:${dx.toFixed(2)}em;--dy:${dy.toFixed(2)}em;--r:${r.toFixed(1)}deg;--ry:${ry.toFixed(0)}deg;--s:${sc};--j:${(-.1 - b * .16).toFixed(3)}em;--d:${d.toFixed(0)}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
     }).join('')}</span>`).join(' ')}</span>`).join('');
     linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
+    if (started && !shot && soundOn) SFX.letters(lands);
     subEl.textContent = sub; subEl.classList.remove('in'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
     countEl.textContent = String(k + 1).padStart(2, '0');
@@ -641,7 +723,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let dkRest = 0, sinkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
+  let popEye = false, dkRest = 0, sinkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
@@ -661,6 +743,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
+  window.__sfx = SFX;
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
   window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
@@ -759,7 +842,8 @@ async function boot() {
       if (vSeal) {
         if (P === 4 && rest) {
           rate(vSeal, ff); rate(vPup, ff);
-          if (eyePh === 0) { eyePh = 1; vSeal.play().catch(() => {}); }
+          if (eyePh === 0) { eyePh = 1; vSeal.play().catch(() => {}); if (soundOn) { SFX.pop(); popEye = false; } }
+          if (eyePh === 1 && !popEye && vSeal.currentTime > 2.3) { popEye = true; if (soundOn) SFX.pop(); }
           if (eyePh === 1 && (vSeal.currentTime >= SEAL_OUT - .15 || vSeal.ended)) { eyePh = 2; vPup.play().catch(() => {}); }
           if (eyePh >= 2 && !vSeal.paused && vSeal.currentTime >= SEAL_OUT) vSeal.pause();
           if (eyePh === 2 && (vPup.currentTime >= PUP_OUT || vPup.ended)) { eyePh = 3; eyeDoneT = now; vPup.pause(); }
@@ -930,7 +1014,9 @@ async function boot() {
     // music: fades in after the start, dips under Yanis's voice
     if (music) {
       const talk = soundOn && !vY.muted && !vY.paused && vY.volume > .2;
-      mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
+      const night = P === 2 ? compU.uDark.value : P > 2 && P < 3 ? compU.uDark.value * (1 - ease(lin(s2, .05, .6))) : 0;
+      mVol += ((soundOn ? (talk ? .16 : .62) * (1 - .9 * night) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
+      const mr = 1 + Math.min(.07, (tmS - 1) * .013); if (Math.abs(music.playbackRate - mr) > .003) music.playbackRate = mr;
       if (mGain) mGain.gain.value = mVol; else music.volume = Math.min(1, mVol);
     }
     // autoplay: the film runs on its own — when a beat's animation is done (and its line has been read), the next one starts
@@ -1012,6 +1098,7 @@ async function boot() {
         if (cross(hasEye ? 3.94 : 3.975)) hit(hasEye ? .26 : .32);           // the card reaches the lens / the seal plate takes over
         if (cross(4.68)) hit(.28);                                           // the card locks into the porthole
         if (cross(5.6)) hit(.7);                                             // the phone screen → Yanis
+        if (!shot && soundOn && P > lastP) { if (cross(2.0008)) SFX.riser(1.5); if (cross(2.3)) SFX.chimes(); }   // the sun rises, the gold rains
         if (cross(5.0008) && vDive && !shot && !vDive.ended && vDive.currentTime < vDive.duration - .3) hit(.6);   // pool plate cut short
         if (P === 5 && rest && lastTIn < DESC_AT && tIn >= DESC_AT) hit(.22); // the drone takes off
       }
@@ -1026,6 +1113,8 @@ async function boot() {
         + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0)
         + (P === 2 && rest ? Math.min(.05, (tmS - 1) * .008) : 0);           // the runway at speed
       compU.uRBlur.value = Math.min(.12, rb + A * .07);
+      if (!shot) SFX.frame({ rotV: pullU.uRotV.value * 10, rotP: pullU.uRot.value, sink: skyU.uSet.value,
+        drone: P >= 1.8 && P <= 2.3 ? ease(lin(P, 1.8, 2)) * (1 - compU.uDark.value) * (P > 2 ? 1 - lin(P, 2, 2.15) : 1) : 0 });
       { const ga = (now - glT) / 1000, flick = Math.sin(now * .09) > -.3 ? 1 : .2;
         compU.uGlitch.value = ga < .42 ? glA * (1 - ga / .42) * flick : 0; }
       vxc.style.translate = A > .01 ? `${(n1 * .011 * A * css.w).toFixed(1)}px ${(-n2 * .011 * A * css.h).toFixed(1)}px` : '';
