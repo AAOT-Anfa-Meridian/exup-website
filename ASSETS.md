@@ -31,3 +31,11 @@ Sketchfab, Poly Haven (direct), ambientCG, Freesound and Quaternius are blocked 
 | Asset | File | Source | License | Status |
 |---|---|---|---|---|
 | Background music “Survivor” — Mike Francis (HQ remaster) | `assets/v3/presenter/music.mp3` (kept out of git, `.gitignore`) | MP3 supplied by the EXUP team | Commercial recording, copyright held by the artist / label — **no sync or master license on file** | Private preview only. Must be licensed (sync + master, or a library licence covering web use) or replaced by a royalty-free track before any public deployment. Re-encoded to 128 kbps MP3, 4.0 MB, looped, ducked under Yanis's voice. |
+
+## Third-party trademarks (channel logos, beat 06)
+
+| Asset | File | Source | Rights | Notes |
+|---|---|---|---|---|
+| WhatsApp logo | `assets/v3/presenter/ch/whatsapp.png` | Supplied by the EXUP team | Trademark of WhatsApp LLC (Meta) | Nominative use to name a supported channel. Trimmed, 239×240 PNG. Before the public launch, check WhatsApp's brand guidelines: they restrict modifying, rotating or animating the logo. |
+| LinkedIn logo | `assets/v3/presenter/ch/linkedin.png` | Supplied by the EXUP team | Trademark of LinkedIn Corporation (Microsoft) | Same: nominative use; LinkedIn's brand guidelines restrict altering, rotating or animating the "in" logo. 220×220 PNG. |
+| Gmail logo | `assets/v3/presenter/ch/gmail.png` | Supplied by the EXUP team | Trademark of Google LLC | Same: nominative use; check Google's brand permissions before launch. 200×150 PNG on a white app tile. |
