@@ -543,7 +543,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -564,7 +564,8 @@ async function boot() {
   stage.querySelector('.pr-replay').addEventListener('click', () => {
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
     if (vSeal) { vSeal.pause(); vPup.pause(); try { vSeal.currentTime = SEAL_IN; vPup.currentTime = PUP_IN; } catch (e) {} eyePh = 0; eyeMix = 0; }
-    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1;
+    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; carry = 1; holdT = 0;
+    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vSeal, vPup]) rate(v, 1);
     if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
   });
   addEventListener('keydown', e => { if (e.key === 'Home' && (STEP || inView())) stage.querySelector('.pr-replay').click(); });
@@ -575,15 +576,37 @@ async function boot() {
     if (vY.paused) vY.play().catch(() => {});
   });
 
+  // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
+  let ff = 1, carry = 1, spd = 1, holdT = 0;
+  const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
+  function restRemain(k) {
+    if (k === 0) return arrEnded || vArr.readyState < 2 || (vArr.paused && holdT > .5) ? 0 : Math.max(.06, vRem(vArr));   // autoplay refused: don't wait
+    if (k === 4 && vSeal) return eyePh === 3 ? 0 : eyePh === 2 ? Math.max(.06, PUP_OUT - vPup.currentTime) : Math.max(0, SEAL_OUT - vSeal.currentTime) + PUP_OUT - PUP_IN;
+    if (k === 5 && vDive) {
+      if (vDive.ended || vDive.currentTime >= vDive.duration - .08) return 0;
+      const descOn = vDesc && !(tIn >= DIVE_AT || vDesc.ended);
+      return (descOn ? Math.max(0, DESC_AT - tIn) + vRem(vDesc) : 0) + vRem(vDive);
+    }
+    return 0;
+  }
+  const rate = (v, r) => { if (v && Math.abs(v.playbackRate - r) > .02) v.playbackRate = r; };
+
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
     if (!shot) {
       // one beat at a time plays at full length; when several beats are pending it catches up faster (never slower)
-      if (P < target) { const k = Math.floor(P + 1e-6); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * (1 + Math.max(0, target - P - 1) * 1.5)); }
+      // a beat whose own animation is still running is never skipped: it fast-forwards to its end, then the transition starts
+      const atRest = Math.abs(P - Math.round(P)) < 1e-6, remain = atRest && target > P ? restRemain(Math.round(P)) : 0;
+      const hold = remain > .05 && holdT < 7;
+      holdT = hold ? holdT + dt : 0;
+      ff += ((hold ? Math.min(8, Math.max(2.5, remain / 1.6)) : 1) - ff) * Math.min(1, dt * (hold ? 5 : 12));
+      carry = hold ? Math.min(1.8, ff) : Math.max(1, carry - dt * .9);          // the transition right after keeps some of that speed
+      spd = 1;
+      if (P < target && !hold) { const k = Math.floor(P + 1e-6); spd = Math.max(carry, 1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * spd); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
-      if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt; else if (P !== prevP) tIn = 0;
-      setLine(target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
+      if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * ff; else if (P !== prevP) tIn = 0;
+      setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
@@ -593,16 +616,16 @@ async function boot() {
 
     /* ---- videos ---- */
     if (!shot) {
-      if (P < .5 && target === 0) { if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else if (!vArr.paused) vArr.pause();
+      if (P === 0 && (target === 0 || holdT > 0)) { rate(vArr, ff); if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else { if (!vArr.paused) vArr.pause(); rate(vArr, 1); }
       if (P === 0 && tIn === 0 && arrEnded) { arrEnded = false; vArr.currentTime = 0; }
-      if (vLap) { if (k === 1 && P > 1 && target > 1) { if (vLap.paused && !vLap.ended) vLap.play().catch(() => {}); } else { if (!vLap.paused) vLap.pause(); if (P <= 1) vLap.currentTime = 0; } }
-      if (vCrane) { if (k === 0 && P > 0 && target > 0) { if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
+      if (vLap) { if (k === 1 && P > 1 && target > 1) { rate(vLap, spd); const ex = s1 * SEG[1]; if (ex < vLap.duration - .1 && Math.abs(vLap.currentTime - ex) > .25) vLap.currentTime = ex; if (vLap.paused && !vLap.ended) vLap.play().catch(() => {}); } else { if (!vLap.paused) vLap.pause(); if (P <= 1) vLap.currentTime = 0; } }
+      if (vCrane) { if (k === 0 && P > 0 && target > 0) { rate(vCrane, spd); const ex = s0 * SEG[0]; if (ex < vCrane.duration - .1 && Math.abs(vCrane.currentTime - ex) > .25) vCrane.currentTime = ex; if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
       if (vDesc) {
-        if (P === 5 && rest && tIn >= DESC_AT && tIn < DIVE_AT + .5) { if (vDesc.paused && !vDesc.ended) vDesc.play().catch(() => {}); }
+        if (P === 5 && rest && tIn >= DESC_AT && tIn < DIVE_AT + .5) { rate(vDesc, ff); if (vDesc.paused && !vDesc.ended) vDesc.play().catch(() => {}); }
         else { if (!vDesc.paused) vDesc.pause(); if (!(P === 5 && rest) && vDesc.currentTime > 0 && P <= 5) vDesc.currentTime = 0; }
       }
       if (vDive) {
-        if (P === 5 && rest && (tIn >= DIVE_AT || (vDesc && vDesc.ended))) { if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
+        if (P === 5 && rest && (tIn >= DIVE_AT || (vDesc && vDesc.ended))) { rate(vDive, ff); if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
         else if (P > 5) {
           // leaving beat 06 early: never jump to the last frame — fast-forward the plate so it lands on the phone as the zoom starts
           const rem = vDive.duration - vDive.currentTime;
@@ -613,6 +636,7 @@ async function boot() {
       }
       if (vSeal) {
         if (P === 4 && rest) {
+          rate(vSeal, ff); rate(vPup, ff);
           if (eyePh === 0) { eyePh = 1; vSeal.play().catch(() => {}); }
           if (eyePh === 1 && (vSeal.currentTime >= SEAL_OUT - .15 || vSeal.ended)) { eyePh = 2; vPup.play().catch(() => {}); }
           if (eyePh >= 2 && !vSeal.paused && vSeal.currentTime >= SEAL_OUT) vSeal.pause();
@@ -621,7 +645,7 @@ async function boot() {
           if (eyePh) { eyePh = 0; eyeMix = 0; }
           for (const [v, t0] of [[vSeal, SEAL_IN], [vPup, PUP_IN]]) { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - t0) > .05 && !v.seeking) v.currentTime = t0; }
         } else if (P > 4) { if (!vSeal.paused) vSeal.pause(); if (!vPup.paused) vPup.pause(); }
-        eyeMix += ((eyePh >= 2 ? 1 : 0) - eyeMix) * Math.min(1, dt / .3 * 2.2);
+        eyeMix += ((eyePh >= 2 ? 1 : 0) - eyeMix) * Math.min(1, dt * ff / .3 * 2.2);
       }
       if (P > 5.4 && vY.paused) vY.play().catch(() => {});
       const yOn = P > 3.6 && P < 4.4 && (!vSeal || eyePh === 3);
