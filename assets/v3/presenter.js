@@ -23,24 +23,24 @@ const DESC_AT = .35;                                   // s into beat 06 when th
 const SEAL_IN = .6, SEAL_OUT = 4.0, PUP_IN = .45, PUP_OUT = 4.3;   // trims (s): static heads / settled tails cut
 const EYE_SW = SEAL_OUT - SEAL_IN, EYE_T = EYE_SW + PUP_OUT - PUP_IN;  // s into beat 05: seal → pupil switch, hand-over to Yanis
 const SEAL_D = .52, SEAL_Y = -.012;                   // seal diameter and vertical centre in the plate's first frame (× frame height)
-const COPY = {                                          // [headline (\n = line break), italic line, chapter label]
+const COPY = {                                          // [headline (\n = line break), italic line, chapter label] — Yanis tells it, in the first person
   en: [
-    ['Monaco,\n19:42', 'Yanis has a meeting.', 'The arrival'],
-    ['He was\nnever here.', 'Every frame you just watched was generated. Even him.', 'The reveal'],
-    ['Every cold email\nlooks the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
-    ['But your network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
-    ['Made for\none person.', 'David gets Yanis. By name, in his language.', 'The message'],
-    ['Delivered where\nthey read.', 'Inbox, WhatsApp, LinkedIn. Straight to the screen in their hand.', 'The delivery'],
-    ['Your turn.', '15 minutes with Yanis. The real one.', 'The invitation']
+    ['I can’t be\nin every room.', 'Monaco, 19:42. One city at a time.', 'The arrival'],
+    ['I was\nnever here.', 'Every frame you just watched was generated. Even me.', 'The reveal'],
+    ['And cold emails\nall look the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
+    ['But my network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
+    ['So I cloned\nmyself.', 'My AI clone talks to each of them. By name, in their language.', 'The clone'],
+    ['Now I’m wherever\nthey are.', 'A video for them alone. WhatsApp, LinkedIn, email.', 'The delivery'],
+    ['Your turn.', '15 minutes with me. The real one.', 'The invitation']
   ],
   fr: [
-    ['Monaco,\n19 h 42', 'Yanis a un rendez-vous.', 'L’arrivée'],
-    ['Il n’était\npas là.', 'Chaque image que vous venez de voir a été générée. Lui aussi.', 'La révélation'],
-    ['Tous les cold emails\nse ressemblent.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
-    ['Mais votre réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
-    ['Fait pour\nune seule personne.', 'David reçoit Yanis. À son nom, dans sa langue.', 'Le message'],
-    ['Livré là\noù ils lisent.', 'Email, WhatsApp, LinkedIn. Directement sur l’écran qu’ils tiennent.', 'La livraison'],
-    ['À vous.', '15 minutes avec Yanis. Le vrai.', 'L’invitation']
+    ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42. Une ville à la fois.', 'L’arrivée'],
+    ['Je n’étais\npas là.', 'Chaque image que vous venez de voir a été générée. Moi aussi.', 'La révélation'],
+    ['Et les cold emails\nse ressemblent tous.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
+    ['Mais mon réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
+    ['Alors je me\nsuis cloné.', 'Mon clone IA parle à chacun. À son nom, dans sa langue.', 'Le clone'],
+    ['Maintenant, je suis\nlà où ils sont.', 'Une vidéo rien que pour eux. WhatsApp, LinkedIn, email.', 'La livraison'],
+    ['À vous.', '15 minutes avec moi. Le vrai.', 'L’invitation']
   ]
 };
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
