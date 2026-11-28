@@ -516,9 +516,9 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uDark: { value: 0 }, uLR: { value: 9 }, uLC: { value: new THREE.Vector2(.5, .5) }, uSpark: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw, uDark, uLR, uSpark; uniform vec2 uLC; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
@@ -553,6 +553,15 @@ async function boot() {
           c += (h(vec2(floor(vUv.y * 120.), gT)) - .5) * .08 * uGlitch;                      // line noise
         }
         c += texture2D(tB, uv).rgb * uBloom * s.a;
+        if (uDark > .001) {                                                // 03: the lights go down; 04: the gold wave switches them back on from David's letter
+          float ld = length((vUv - uLC) * vec2(uRes.x / uRes.y, 1.));
+          float lit = smoothstep(uLR, uLR - .32, ld);
+          float dk = uDark * (1. - lit);
+          float lum = dot(c, vec3(.299, .587, .114));
+          c = mix(c, vec3(lum) * vec3(.62, .72, .95), .7 * dk) * mix(1., .1, dk);
+          c += vec3(1., .78, .42) * .22 * exp(-pow((ld - uLR + .12) / .09, 2.)) * uDark * step(.05, uLR);   // the warm front of the light
+          c += vec3(1., .86, .55) * uSpark * exp(-ld * ld / .004);                                          // the switch: a spark on his letter
+        }
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
         c += g * .028 * s.a;
@@ -587,7 +596,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
+  let dkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
@@ -793,6 +802,14 @@ async function boot() {
     /* ---- 04 → 05: one card flies to camera ---- */
     {
       const g = heroPose(eb, tileU.uSize.value);
+      { // lights: down while beat 03 rests, back on with the gold wave, spreading from David's letter
+        vB.copy(g.pos).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);
+        if (P === 2 && (rest || shot)) dkRest = ease(lin(tIn, .5, 2.4));
+        const dk = P < 2 ? 0 : P === 2 ? (shot ? ease(lin(tIn, .5, 2.4)) : dkRest) : P < 3 ? (shot ? 1 : dkRest) : 0;
+        compU.uDark.value = dk; compU.uLR.value = P <= 2 ? -.2 : mix(-.2, 2.6, 1 - Math.pow(1 - lin(s2, .1, .8), 2.4));
+        compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .16)) * 1.4;
+        if (P < 2) dkRest = 0;
+      }
       const e = Math.min(1, 1.9 * lin(s1, R0, R1)); const a = sm(lin(e, .05, .23));
       const sc = mix(1, 2.92, tileU.uSize.value) * a;
       const f = ease(lin(s3, 0, hasEye ? .62 : 1));
@@ -858,7 +875,7 @@ async function boot() {
         const done = kr === 0 ? arrEnded || tIn > 13
           : kr === 4 ? (yDone && now - yDoneT > 500) || tIn > 40
           : kr === 5 ? (vDive ? (vDive.ended || vDive.currentTime >= vDive.duration - .08) && tIn > DESC_AT + 1 : tIn > 4) || tIn > DIVE_AT + 16
-          : tIn > [0, 2.6, 3, 3][kr];
+          : tIn > [0, 2.6, 3.4, 3][kr];
         if (done) { autoAt = kr; go(kr + 1); }
       }
     }
