@@ -321,10 +321,10 @@ async function boot() {
   const instGeo = (w, h) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h)); g.instanceCount = COLS * ROWS;
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 2)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
     g.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1)); return g; };
-  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uHeroOn: { value: 1 } };
+  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uHeroOn: { value: 1 }, uSunG: { value: new THREE.Vector2(10.8, -25) } };
   const ZN = cellZ(0) + SP * .5, LZ = ROWS * SP, HX = cellX(HI), HZ = cellZ(HJ);
   const WRAP_GLSL = `
-    uniform float uScroll, uHeroOn;
+    uniform float uScroll, uHeroOn; uniform vec2 uSunG;
     float wrapZ(float z){ return ${ZN.toFixed(3)} - mod(${ZN.toFixed(3)} - (z + uScroll), ${LZ.toFixed(3)}); }
     float heroAt(float x, float z){ return uHeroOn * step(abs(x - ${HX.toFixed(3)}), .01) * step(abs(z - ${HZ.toFixed(3)}), ${(SP * .5).toFixed(3)}); }
     float seamFade(float z){ return smoothstep(${ZN.toFixed(3)}, ${(ZN - 1.2).toFixed(3)}, z) * smoothstep(${(ZN - LZ).toFixed(3)}, ${(ZN - LZ + 4).toFixed(3)}, z); }`;
@@ -402,7 +402,7 @@ async function boot() {
         sc *= seamFade(zw);
         vec3 base, F, Nn; bendAt(aCell.x, zw, uBend, base, F, Nn);
         vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * hov;
-        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(vec2(aCell.x, zw) - vec2(${cellX(HI).toFixed(3)}, ${cellZ(HJ).toFixed(3)})) * .045 + aRnd.x * .12;
+        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(vec2(aCell.x, zw) - uSunG) * .026 + aRnd.x * .12;
         vec4 mv = modelViewMatrix * vec4(wp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
@@ -427,7 +427,7 @@ async function boot() {
         vec2 q = (vUv - .5) * vec2(uAsp, 1.);
         float rad = mix(.06, 0., smoothstep(.0, .6, uMorph)); vec2 h = vec2(uAsp, 1.) * .5 - rad;
         if (length(max(abs(q) - h, 0.)) - rad > 0.) discard;
-        float al; vec3 env = envelope(vUv, uAsp, uSize, .4, 1., uTime, .3, al);
+        float al; vec3 env = envelope(vUv, uAsp, smoothstep(.56, .78, uSize * 1.35), .4, 1., uTime, .3, al);
         vec3 c = mix(env, cardBg(vUv, uAsp, uTime), smoothstep(.1, .8, uMorph));
         c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9 * (1. - uMorph));
         c *= mix(1., .72, uDark) * vec3(1., mix(1., .9, uDark), mix(1., .78, uDark));   // grade toward the seal plate (deeper, warmer)
@@ -575,7 +575,7 @@ async function boot() {
           float keep = smoothstep(.85, 1.3, lum) * .85;                                      // the sun itself stays bright as it sets
           c = mix(c, vec3(lum) * vec3(.62, .72, .95), .7 * dk * (1. - keep)) * mix(1., .1, dk * (1. - keep));
           c += vec3(1., .78, .42) * .22 * exp(-pow((ld - uLR + .12) / .09, 2.)) * uDark * step(.05, uLR);   // the warm front of the light
-          c += vec3(1., .86, .55) * uSpark * exp(-ld * ld / .004);                                          // the switch: a spark on his letter
+          c += vec3(1., .80, .48) * uSpark * (exp(-ld * ld / .006) + .35 * exp(-ld * ld / .08));             // the sun wakes
         }
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
@@ -824,19 +824,21 @@ async function boot() {
         const al = Math.abs(tileU.uScroll.value - Math.round(tileU.uScroll.value / SP) * SP) < .002;
         tileU.uHeroOn.value = al && !(P === 2 && rest && !shot) ? 1 : 0;
         // the sun: it slides in front, sinks behind the horizon while the lights go down, and stays down once the gold takes over
-        if (P === 2 && (rest || shot)) sinkRest = ease(lin(tIn, .2, 2.5));
+        if (P === 2 && (rest || shot)) sinkRest = easeS(lin(tIn, .3, 6.6));                 // a slow, visible sunset
         if (P < 1.5) sinkRest = 0;
-        const sink = P < 2 ? 0 : P === 2 ? sinkRest : P < 3 ? mix(sinkRest, 1, ease(lin(s2, 0, .3))) : 1;
+        const sR = shot && P > 2 ? 1 : sinkRest, elRest = mix(.14, -.075, sR);
+        const el = P <= 2 ? (P < 2 ? .14 : elRest) : P < 3 ? mix(elRest, .07, ease(lin(s2, .02, .5))) : .07;   // 04: the sun wakes and climbs back
         const fS = ease(lin(P, 1.3, 1.9));
-        skyU.uSun.value.copy(SUN).lerp(vC.set(.36, mix(.035, -.07, sink), -1).normalize(), fS).normalize();
-        skyU.uSet.value = sink * (P > 2 ? 1 - ease(lin(s2, .1, .8)) : 1);
+        skyU.uSun.value.copy(SUN).lerp(vC.set(.36, el, -1).normalize(), fS).normalize();
+        skyU.uSet.value = (P < 2 ? 0 : sR) * (P > 2 ? 1 - ease(lin(s2, .05, .55)) : 1);
+        tileU.uSunG.value.set(cam.position.x + .36 * 30, cam.position.z - 30);
       }
       { // lights: down while beat 03 rests, back on with the gold wave, spreading from David's letter
-        vB.copy(g.pos).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);
-        if (P === 2 && (rest || shot)) dkRest = ease(lin(tIn, .5, 2.4));
-        const dk = P < 2 ? 0 : P === 2 ? (shot ? ease(lin(tIn, .5, 2.4)) : dkRest) : P < 3 ? (shot ? 1 : dkRest) : 0;
-        compU.uDark.value = dk; compU.uLR.value = P <= 2 ? -.2 : mix(-.2, 2.6, 1 - Math.pow(1 - lin(s2, .1, .8), 2.4));
-        compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .16)) * 1.4;
+        vB.copy(cam.position).addScaledVector(skyU.uSun.value, 100).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);   // the light comes from the sun
+        if (P === 2 && (rest || shot)) dkRest = easeS(lin(tIn, 2.6, 6.9));                    // night falls as the sun goes under
+        const dk = P < 2 ? 0 : P === 2 ? dkRest : P < 3 ? (shot ? 1 : dkRest) : 0;
+        compU.uDark.value = dk; compU.uLR.value = P <= 2 ? -.2 : mix(-.2, 2.8, Math.pow(lin(s2, .12, .85), 1.15));
+        compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .4)) * .9;          // the sun wakes: a swelling glow on the horizon
         if (P < 2) dkRest = 0;
       }
       const e = Math.min(1, 1.9 * lin(s1, R0, R1)); const a = sm(lin(e, .05, .23));
@@ -904,7 +906,7 @@ async function boot() {
         const done = kr === 0 ? arrEnded || tIn > 13
           : kr === 4 ? (yDone && now - yDoneT > 500) || tIn > 40
           : kr === 5 ? (vDive ? (vDive.ended || vDive.currentTime >= vDive.duration - .08) && tIn > DESC_AT + 1 : tIn > 4) || tIn > DIVE_AT + 16
-          : tIn > [0, 2.6, 3.4, 3][kr];
+          : tIn > [0, 2.6, 7.6, 3][kr];
         if (done) { autoAt = kr; go(kr + 1); }
       }
     }
