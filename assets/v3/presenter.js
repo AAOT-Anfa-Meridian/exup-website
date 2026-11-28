@@ -448,15 +448,15 @@ async function boot() {
   pull.renderOrder = 2; pull.frustumCulled = false; over.add(pull);
 
   const makeCard = order => {
-  const cardU = { uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: .86 },
+  const cardU = { uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: .86 }, uVX: { value: .5 }, uVY: { value: .5 / .86 },
     uVidA: { value: 0 }, uA: { value: 0 }, uRad: { value: 0 }, uTime: { value: 0 }, uRot: { value: 0 } };
   const card = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     uniforms: cardU, transparent: true, depthTest: false, vertexShader: RECT_VS,
-    fragmentShader: `uniform vec4 uRect; uniform sampler2D tV; uniform float uVS, uVidA, uA, uRad, uTime; varying vec2 vUv; ${CARD} ${KEY}
+    fragmentShader: `uniform vec4 uRect; uniform sampler2D tV; uniform float uVS, uVX, uVY, uVidA, uA, uRad, uTime; varying vec2 vUv; ${CARD} ${KEY}
       void main(){
         float ca = uRect.z / uRect.w;
         vec3 c = cardBg(vUv, ca, uTime);
-        vec2 vuv = vec2(.5 + (vUv.x - .5) * ca / (uVS * 1.7778), vUv.y / uVS);
+        vec2 vuv = vec2(uVX + (vUv.x - .5) * ca / (uVS * 1.7778), uVY + (vUv.y - .5) / uVS);
         float inside = step(0., vuv.x) * step(vuv.x, 1.) * step(vuv.y, 1.);
         vec4 v = keyed(tV, clamp(vuv, 0., 1.));
         c = mix(c, v.rgb, v.a * inside * uVidA);
@@ -547,7 +547,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1;
+  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, yCut = false, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
@@ -670,14 +670,14 @@ async function boot() {
         eyeMix += ((eyePh >= 2 ? 1 : 0) - eyeMix) * Math.min(1, dt * ff / .3 * 2.2);
       }
       if (P > 5.4 && vY.paused) vY.play().catch(() => {});
-      const yOn = P > 3.6 && P < 4.4 && (!vSeal || eyePh === 3);
+      const yOn = P > 3.6 && P < 4.97 && (!vSeal || eyePh === 3 || P > 4);
       if (yOn) {
         if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; yDone = false; lastYt = 0; hit(.12); }
-        vY.muted = !soundOn; if (vY.paused && !vY.ended) vY.play().catch(() => {});
+        vY.muted = !soundOn; try { vY.volume = P > 4 ? 1 - lin(P - 4, yCut ? .3 : .6, yCut ? .7 : .95) : 1; } catch (e) {} if (vY.paused && !vY.ended) vY.play().catch(() => {});
         if (yStarted && !yDone && (vY.currentTime >= (vY.duration || 10) - .25 || lastYt - vY.currentTime > 1)) { yDone = true; yDoneT = now; }
         lastYt = vY.currentTime;
       }
-      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.4) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; }
+      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; try { vY.volume = 1; } catch (e) {} }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
@@ -763,11 +763,14 @@ async function boot() {
     {
       const e = ease(lin(s4, 0, .7)), vsc = P < 5 ? mix(1.15, 1, ease(lin(s4, .2, 1))) : 1, rr = rP * vsc;
       cardU.uRect.value.set(mix(0, W / 2 - rr, e), mix(0, H / 2 - rr, e), mix(W, 2 * rr, e), mix(H, 2 * rr, e));
-      cardU.uRad.value = mix(0, rr, e); cardU.uVS.value = mix(.86, 1.05, e);
-      cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, .62, .9) : 0;
+      cardU.uRad.value = mix(0, rr, e);
+      const vs = mix(.86, 1.7, e); cardU.uVS.value = vs; cardU.uVX.value = mix(.5, .475, e); cardU.uVY.value = mix(.5 / .86, .62, e);
+      if (P > 4 && lastP <= 4) yCut = !shot && !yDone;          // left before the end of his message → the video gives way sooner
+      const cut = yCut && P > 4;
+      cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, cut ? .62 : .78, cut ? .9 : .98) : 0;
       const eyeGo = !vSeal || (shot ? tIn > EYE_SW : eyePh >= 2);
-      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 && eyeGo ? 1 : 0) : 1 - lin(s4, .35, .7));
-      cardVid += (vTarget - cardVid) * (shot ? 1 : Math.min(1, dt * 3.2)); cardU.uVidA.value = cardVid;
+      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 && eyeGo ? 1 : 0) : 1 - lin(s4, cut ? .4 : .76, cut ? .78 : .96));
+      cardVid = P > 4 || shot ? vTarget : cardVid + (vTarget - cardVid) * Math.min(1, dt * 3.2); cardU.uVidA.value = cardVid;
       cardU.uTime.value = time;
       if (vSeal) {
         // 04 → 05: the seal plate takes over from the 3D seal; 05: seal → eye → out of the pupil onto Yanis, then the live card
@@ -845,14 +848,14 @@ async function boot() {
         const e2 = ease(lin(s5, .5, .85)), grow = 1 + .4 * e2;
         phoneU.uRect.value.set(W / 2 - hw * grow, H / 2 - hh * grow, 2 * hw * grow, 2 * hh * grow);
         phoneU.uRot.value = th * (1 - e2); phoneU.uRad.value = (L.round || .18) * L.pr * S * H * (1 - e2);
-        phoneU.uVS.value = .9; phoneU.uVidA.value = 1; phoneU.uTime.value = time;
+        phoneU.uVS.value = .9; phoneU.uVX.value = .5; phoneU.uVY.value = .5 / .9; phoneU.uVidA.value = 1; phoneU.uTime.value = time;
         phoneU.uA.value = lin(vT, base, base + .12) * (1 - lin(s5, .6, .85));
         if (!shot && P <= 6 && vY.paused && !(P > 3.6 && P < 4.4)) vY.play().catch(() => {});
       } else phoneU.uA.value = 0;
       if (vxOn) vx.render(now);
     }
     if (P > 5) {                                         // inside the screen: Yanis framed full screen behind the sheet
-      cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uRot.value = 0;
+      cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uVX.value = .5; cardU.uVY.value = .5 / .86; cardU.uRot.value = 0;
       cardU.uA.value = lin(s5, .55, .8); cardU.uVidA.value = 1;
     }
     /* ---- 07: into the phone: the booking sheet ---- */
