@@ -99,6 +99,9 @@ async function boot() {
   const shot = params.has('shot');
   // start gate: the film and the music wait for the first click / tap / key (browsers only allow sound after one)
   let started = shot || !gateEl, soundOn = false, music = null, mGain = null, mVol = 0;
+  // urgency: how hard the visitor pushes (taps, keys, wheel energy) — it decides how fast a running animation fast-forwards
+  let urg = 0; const bump = a => { urg = Math.min(12, urg + a); };
+  addEventListener('wheel', e => { if (e.deltaY > 0) bump(Math.min(.6, Math.abs(e.deltaY) * (e.deltaMode ? 16 : 1) / 500)); }, { passive: true });
   if (shot) root.classList.add('shot');
   const setSound = on => { soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
   function start() {
@@ -139,17 +142,18 @@ async function boot() {
       if (Math.abs(acc) > 30) { step(Math.sign(acc)); acc = 0; }
     }, { passive: false });
     let ty = null;
-    stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+    let tt0 = 0;
+    stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tt0 = performance.now(); }, { passive: true });
     stage.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
-    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (Math.abs(dy) > 36) step(Math.sign(dy)); ty = null; }, { passive: true });
+    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (dy > 36) bump(1 + Math.min(2, dy / Math.max(60, performance.now() - tt0) * 1.2)); if (Math.abs(dy) > 36) step(Math.sign(dy)); ty = null; }, { passive: true });
   }
   addEventListener('keydown', e => {
     if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
     if (!started && ['Enter', ' ', 'ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); start(); return; }
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(target + 1); }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); bump(1); go(target + 1); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(target - 1); }
   });
-  stage.querySelector('.pr-next').addEventListener('click', () => go(target + 1));
+  stage.querySelector('.pr-next').addEventListener('click', () => { bump(1); go(target + 1); });
   stage.querySelector('.pr-prev').addEventListener('click', () => go(target - 1));
   ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
 
@@ -217,6 +221,7 @@ async function boot() {
   // drone descent plate: first frame = the porthole (hublot.jpg), last frame = the pool plate's first frame
   const vDesc = hasDesc && vDive ? mkVid(A + 'descent.mp4', false) : null, tDesc = vDesc ? new THREE.VideoTexture(vDesc) : null;
   if (vDesc) { const fit = () => { if (vDesc.duration) DIVE_AT = DESC_AT + vDesc.duration; }; vDesc.addEventListener('loadedmetadata', fit); fit(); }
+  const descDone = () => !vDesc || (shot ? tIn >= DIVE_AT : vDesc.ended || (vDesc.duration && vDesc.currentTime >= vDesc.duration - .06));
   // laptop plate: the miniature is the lid of a laptop that opens onto an inbox; the envelopes rise out of that inbox
   const vLap = hasLap ? mkVid(A + 'laptop.mp4', false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
   const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
@@ -561,7 +566,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -598,7 +603,7 @@ async function boot() {
     if (k === 4 && vSeal) return eyePh === 3 ? 0 : eyePh === 2 ? Math.max(.06, PUP_OUT - vPup.currentTime) : Math.max(0, SEAL_OUT - vSeal.currentTime) + PUP_OUT - PUP_IN;
     if (k === 5 && vDive) {
       if (vDive.ended || vDive.currentTime >= vDive.duration - .08) return 0;
-      const descOn = vDesc && !(tIn >= DIVE_AT || vDesc.ended);
+      const descOn = vDesc && !descDone();
       return (descOn ? Math.max(0, DESC_AT - tIn) + vRem(vDesc) : 0) + vRem(vDive);
     }
     return 0;
@@ -615,7 +620,9 @@ async function boot() {
       const atRest = Math.abs(P - Math.round(P)) < 1e-6, remain = atRest && target > P ? restRemain(Math.round(P)) : 0;
       const hold = remain > .05 && holdT < 7;
       holdT = hold ? holdT + dt : 0;
-      ff += ((hold ? Math.min(8, Math.max(2.5, remain / 1.6)) : 1) - ff) * Math.min(1, dt * (hold ? 5 : 12));
+      urg *= Math.exp(-dt / 1.4);
+      const ffMax = Math.min(8, 1.8 + Math.max(0, urg - 1) * 1.6 + Math.max(0, target - P - 1) * 1.2);
+      ff += ((hold ? Math.max(1.3, Math.min(ffMax, remain / 1.2)) : 1) - ff) * Math.min(1, dt * (hold ? 2.2 : 8));
       carry = hold ? Math.min(1.8, ff) : Math.max(1, carry - dt * .9);          // the transition right after keeps some of that speed
       spd = 1;
       if (P < target && !hold) { const k = Math.floor(P + 1e-6); spd = Math.max(carry, 1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * spd); }
@@ -636,11 +643,11 @@ async function boot() {
       if (vLap) { if (k === 1 && P > 1 && target > 1) { rate(vLap, spd); const ex = s1 * SEG[1]; if (ex < vLap.duration - .1 && Math.abs(vLap.currentTime - ex) > .25) vLap.currentTime = ex; if (vLap.paused && !vLap.ended) vLap.play().catch(() => {}); } else { if (!vLap.paused) vLap.pause(); if (P <= 1) vLap.currentTime = 0; } }
       if (vCrane) { if (k === 0 && P > 0 && target > 0) { rate(vCrane, spd); const ex = s0 * SEG[0]; if (ex < vCrane.duration - .1 && Math.abs(vCrane.currentTime - ex) > .25) vCrane.currentTime = ex; if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
       if (vDesc) {
-        if (P === 5 && rest && tIn >= DESC_AT && tIn < DIVE_AT + .5) { rate(vDesc, ff); if (vDesc.paused && !vDesc.ended) vDesc.play().catch(() => {}); }
+        if (P === 5 && rest && tIn >= DESC_AT && !descDone()) { rate(vDesc, ff); if (vDesc.paused && !vDesc.ended) vDesc.play().catch(() => {}); }
         else { if (!vDesc.paused) vDesc.pause(); if (!(P === 5 && rest) && vDesc.currentTime > 0 && P <= 5) vDesc.currentTime = 0; }
       }
       if (vDive) {
-        if (P === 5 && rest && (tIn >= DIVE_AT || (vDesc && vDesc.ended))) { rate(vDive, ff); if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
+        if (P === 5 && rest && (vDesc ? descDone() : tIn >= DIVE_AT)) { rate(vDive, ff); if (vDive.paused && !vDive.ended) vDive.play().catch(() => {}); }
         else if (P > 5) {
           // leaving beat 06 early: never jump to the last frame — fast-forward the plate so it lands on the phone as the zoom starts
           const rem = vDive.duration - vDive.currentTime;
@@ -804,7 +811,7 @@ async function boot() {
       vT = vDesc ? 0 : (P < 5 ? 0 : (P === 5 && rest ? ease(lin(tIn, .15, DIVE_AT)) : 1));
       vx.U.uT.value = vT; vx.U.uTwist.value = vcfg.twist ?? .28;
       const dA = P < 5 ? 0 : (P === 5 && rest ? (vDesc ? lin(tIn, DESC_AT, DESC_AT + .12) : lin(tIn, DIVE_AT, DIVE_AT + .3)) : 1);
-      const onDesc = vDesc && P === 5 && rest && tIn < DIVE_AT && !(vDesc.ended && !shot);
+      const onDesc = vDesc && P === 5 && rest && !descDone();
       const land = 1;
       const vxOn = P > 4.2 && dA < 1;
       vxc.style.opacity = vxOn ? (P < 5 ? ease(lin(s4, .3, .8)) : 1) : 0;
