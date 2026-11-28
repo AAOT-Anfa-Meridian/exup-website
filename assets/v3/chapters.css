@@ -317,12 +317,12 @@ body.lab .bar,body.lab .rail{display:none}
 .pr-gate{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;border:0;padding:0;cursor:pointer;color:var(--cream);
   background:radial-gradient(120% 90% at 50% 45%,rgba(10,23,48,.55),rgba(4,9,20,.92));backdrop-filter:blur(8px) saturate(.9);-webkit-backdrop-filter:blur(8px) saturate(.9);
   transition:opacity 1.3s cubic-bezier(.6,0,.2,1),visibility 0s 1.3s}
-.pr-gate .g-mark{font-family:var(--display);font-weight:400;font-size:clamp(56px,9vw,150px);letter-spacing:.18em;padding-left:.18em;line-height:1;
-  background:linear-gradient(100deg,#b8893f 10%,#f5dfa6 45%,#c99a4b 60%,#f0d48f 85%);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 10px 40px rgba(0,0,0,.5));transition:transform 1.3s cubic-bezier(.6,0,.2,1),letter-spacing 1.3s cubic-bezier(.6,0,.2,1)}
+.pr-gate .g-mark{display:block;width:clamp(220px,30vw,460px);color:#EAD29A;filter:drop-shadow(0 10px 40px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(226,200,147,.25));
+  transition:transform 1.3s cubic-bezier(.6,0,.2,1),opacity 1.3s}
+.pr-gate .g-mark svg{display:block;width:100%;height:auto;aspect-ratio:5626/2580;fill:currentColor}
 .pr-gate .g-rule{width:64px;height:1px;background:var(--gold-hi);opacity:.8;transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .pr-gate:hover .g-rule,.pr-gate:focus-visible .g-rule{width:160px}
-.pr-gate .g-cta{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;padding-left:.42em;animation:gatePulse 2.4s ease-in-out infinite}
+.pr-gate .g-cta{font-family:var(--display);font-size:clamp(20px,2vw,30px);font-weight:400;letter-spacing:.16em;text-transform:uppercase;padding-left:.16em;animation:gatePulse 2.4s ease-in-out infinite}
 .pr-gate .g-tap{display:none}
 @media (pointer:coarse){.pr-gate .g-click{display:none}.pr-gate .g-tap{display:inline}}
 .pr-gate .g-snd{display:flex;align-items:center;gap:4px;font-family:var(--sans);font-size:9px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:rgba(250,246,236,.55)}
@@ -330,6 +330,6 @@ body.lab .bar,body.lab .rail{display:none}
 .pr-gate .g-snd i:nth-child(2){animation-delay:.2s}.pr-gate .g-snd i:nth-child(3){animation-delay:.4s}.pr-gate .g-snd span{margin-left:10px}
 @keyframes gatePulse{50%{opacity:.45}}
 .pres.started .pr-gate{opacity:0;visibility:hidden;pointer-events:none}
-.pres.started .pr-gate .g-mark{transform:scale(1.18);letter-spacing:.32em}
+.pres.started .pr-gate .g-mark{transform:scale(1.15)}
 .pres:not(.started) .pr-head,.pres:not(.started) .pr-nav,.pres:not(.started) .pr-book,.pres:not(.started) .pr-skip,.pres:not(.started) .pr-hint{opacity:0!important}
 .pres.shot .pr-gate,.pres.no-gl .pr-gate{display:none}
