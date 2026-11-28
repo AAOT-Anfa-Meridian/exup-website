@@ -441,22 +441,32 @@ async function boot() {
   const BOARD = { c: new THREE.Vector2(((BX0 + BX1) / 2 / 1920 - .5) * IA, .5 - (BY0 + BY1) / 2 / 1088), w: (BX1 - BX0) / 1088, h: (BY1 - BY0) / 1088 };
   const FIGUV = new THREE.Vector2(675 / 1920, 1 - 700 / 1088);
   const pullU = { tDesk: { value: tDesk }, tTop: { value: tTop }, uRes: { value: buf }, uZ: { value: 1 }, uC: { value: new THREE.Vector2() },
-    uTopA: { value: 1 }, uTopZ: { value: 1 }, uTopC: { value: new THREE.Vector2(.5, .5) }, uA: { value: 0 }, uFlash: { value: 0 } };
+    uTopA: { value: 1 }, uTopZ: { value: 1 }, uTopC: { value: new THREE.Vector2(.5, .5) }, uA: { value: 0 }, uFlash: { value: 0 }, uRot: { value: 0 }, uRotV: { value: 0 } };
   const pull = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     uniforms: pullU, transparent: true, depthTest: false, vertexShader: QUAD_VS,
-    fragmentShader: `uniform sampler2D tDesk, tTop; uniform vec2 uRes, uC, uTopC; uniform float uZ, uTopA, uTopZ, uA, uFlash; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDesk, tTop; uniform vec2 uRes, uC, uTopC; uniform float uZ, uTopA, uTopZ, uA, uFlash, uRot, uRotV; varying vec2 vUv;
       const float IA = ${IA.toFixed(5)};
       const vec4 BR = vec4(${(BX0 / 1920).toFixed(5)}, ${(1 - BY1 / 1088).toFixed(5)}, ${(BX1 / 1920).toFixed(5)}, ${(1 - BY0 / 1088).toFixed(5)});
-      void main(){
-        float scrA = uRes.x / uRes.y; vec2 p = (vUv - .5) * vec2(scrA, 1.);
+      vec2 mirror(vec2 u){ return 1. - abs(1. - mod(u, 2.)); }        // the spin may glimpse past the desk photo: mirror, never black
+      vec3 deskAt(vec2 p){
         vec2 q = uC + p / uZ; vec2 uv = vec2(q.x / IA + .5, q.y + .5);
-        vec3 col = texture2D(tDesk, uv).rgb;
+        vec3 col = texture2D(tDesk, mirror(uv)).rgb;
         vec2 b = (uv - BR.xy) / (BR.zw - BR.xy);
         float ba = (BR.z - BR.x) * IA / (BR.w - BR.y);
         vec2 tuv = vec2(.5 + (b.x - .5) * ba / IA, b.y);
         tuv = uTopC + (tuv - .5) / uTopZ;
         float inB = step(0., b.x) * step(b.x, 1.) * step(0., b.y) * step(b.y, 1.);
-        col = mix(col, texture2D(tTop, tuv).rgb, uTopA * inB);
+        return mix(col, texture2D(tTop, tuv).rgb, uTopA * inB);
+      }
+      vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+      void main(){
+        float scrA = uRes.x / uRes.y; vec2 p = (vUv - .5) * vec2(scrA, 1.);
+        vec3 col;
+        if (abs(uRotV) < .002) col = deskAt(rot(p, uRot));
+        else {                                                          // the pivot: blur along the arc, as long as the angular speed
+          col = vec3(0.); for (int i = 0; i < 9; i++) col += deskAt(rot(p, uRot - uRotV * float(i) / 8.));
+          col /= 9.;
+        }
         col = mix(col, vec3(1.,.95,.86), uFlash);
         gl_FragColor = vec4(col, uA);
       }`
@@ -506,9 +516,9 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
@@ -546,7 +556,7 @@ async function boot() {
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
         c += g * .028 * s.a;
-        gl_FragColor = vec4(c, s.a);
+        gl_FragColor = uRaw > .5 ? texture2D(tS, vUv) : vec4(c, s.a);
       }` });
   function post(now) {
     renderer.setRenderTarget(null);
@@ -577,7 +587,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
+  let rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
@@ -732,7 +742,7 @@ async function boot() {
       plateA = 1;
       if (vCrane) {                                    // generated crane: first frame = film's last frame, last frame = the miniature
         if (s0 > 0) { plateTex = tCrane; plateReady = vCrane.readyState >= 2; }
-        plateA = 1 - lin(s0, CE - .04, CE); pullA = lin(s0, CE - .04, CE);
+        plateA = 1 - lin(s0, CE - .012, CE); pullA = lin(s0, CE - .012, CE);
       } else {                                         // fallback: push-in, sun flash, overhead miniature climbing back
         plateZ = 1 + .35 * ease(lin(s0, 0, .24)); pc.set(.12 * ease(lin(s0, 0, .24)), -.05 * ease(lin(s0, 0, .24)));
         plateFlash = lin(s0, .08, .22); plateA = 1 - lin(s0, .22, .28);
@@ -740,6 +750,11 @@ async function boot() {
         const e = ease(lin(s0, .22, CE)); topZ = Math.pow(4.2, 1 - e); topC.lerpVectors(FIGUV, VC, e);
       }
       pullBack(easeS(lin(s0, CE + .02, 1)));
+      if (vCrane) {                                    // the pivot: a full turn as the camera leaves the miniature, settling square on the desk
+        const a0 = CE + .004, a1 = CE + (1 - CE) * .78, w = lin(s0, a0, a1), sp = easeS(w);
+        rotP = Math.PI * 2 * sp;
+        rotV = w > 0 && w < 1 ? Math.PI * Math.PI * Math.sin(Math.PI * w) / ((a1 - a0) * SEG[0]) * .032 * spd : 0;   // ≈ angle swept in ~32 ms
+      }
     } else if (P < 2) {
       if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
         pullBack(1); pullA = s1 > 0 ? 0 : 1;
@@ -756,6 +771,7 @@ async function boot() {
     plateU.tA.value = plateTex; plateU.uReady.value = plateReady ? 1 : 0;
     plateU.uZ.value = plateZ; plateU.uC.value.copy(pc); plateU.uFlash.value = plateFlash; plateU.uA.value = plateA; plate.visible = plateA > 0;
     if (tInbox) groundU.tTop.value = tInbox;
+    pullU.uRot.value = rotP; pullU.uRotV.value = rotV; rotP = 0; rotV = 0;
     pullU.uZ.value = Z; pullU.uC.value.copy(C); pullU.uTopA.value = topA; pullU.uTopZ.value = topZ; pullU.uTopC.value.copy(topC);
     pullU.uA.value = pullA; pullU.uFlash.value = pullFlash; pull.visible = pullA > 0;
 
@@ -908,7 +924,6 @@ async function boot() {
       const cross = (x, sNow = P, sPrev = lastP) => sPrev < x && sNow >= x;
       if (lastP >= 0) {
         if (cross(.0008)) { glitch(1); hit(shot || !arrEnded ? .85 : .3); }   // film → crane: Yanis isn't quite where he was — a short glitch carries the cut
-        if (cross(CE - .03)) hit(.22);                                       // crane lands on the miniature
         if (vLap && cross(1.0008)) hit(.4);                                  // desk → the lid lifts
         if (vLap && cross(1 + LE + .075)) hit(.55);                          // into the screen → the envelopes
         if (cross(hasEye ? 3.94 : 3.975)) hit(hasEye ? .26 : .32);           // the card reaches the lens / the seal plate takes over
