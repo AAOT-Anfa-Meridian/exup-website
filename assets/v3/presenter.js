@@ -506,12 +506,20 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
+        float gT = floor(uTime * 24.);
+        if (uGlitch > .001) {                                              // glitch: torn horizontal slices + blocks, for cuts that don't match
+          float row = floor(vUv.y * 42.), n = h(vec2(row, gT));
+          float tear = step(.58, n) * (n - .58) * 2.4;
+          uv.x += (h(vec2(row * 1.7, gT + 3.)) - .5) * .16 * tear * uGlitch;
+          vec2 blk = floor(vUv * vec2(14., 9.)); float bn = h(blk + gT * 1.3);
+          uv += step(.93, bn) * (vec2(h(blk + 7.), h(blk + 11.)) - .5) * .06 * uGlitch;
+        }
         vec2 d = uv - .5; float r2 = dot(d, d);
         float ca = (uCA + uKick * .0045 + uRBlur * .02) * r2 * 4.;
         vec4 s = texture2D(tS, uv);
@@ -527,6 +535,12 @@ async function boot() {
           vec3 acc = c; float wsum = 1.;
           for (int i = 1; i < 10; i++) { float f = float(i) / 9.; vec2 q = uv - d * uRBlur * f; acc += texture2D(tS, q).rgb * (1. - f * .5); wsum += 1. - f * .5; }
           c = acc / wsum;
+        }
+        if (uGlitch > .001) {
+          float sp = .008 * uGlitch;
+          c.r = mix(c.r, texture2D(tS, uv + vec2(sp, 0.)).r, uGlitch); c.b = mix(c.b, texture2D(tS, uv - vec2(sp, sp * .3)).b, uGlitch);
+          c *= 1. - .14 * uGlitch * step(.5, fract(vUv.y * uRes.y * .25));                  // scanlines
+          c += (h(vec2(floor(vUv.y * 120.), gT)) - .5) * .08 * uGlitch;                      // line noise
         }
         c += texture2D(tB, uv).rgb * uBloom * s.a;
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
@@ -563,8 +577,9 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, yCut = false, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1;
+  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
+  let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
   const camTmp = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), up: new THREE.Vector3() };
@@ -582,6 +597,7 @@ async function boot() {
     return { pos: base, rot: new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), F, Nn) };
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
+  window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
   window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
@@ -613,6 +629,8 @@ async function boot() {
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
   let ff = 1, spd = 1, holdT = 0, tmS = 1;
+  // while Yanis is still talking, the 05 → 06 move stops when his circle sits in the porthole; it goes on when his message ends
+  const Y_CIRCLE = 4.74, yHold = () => !shot && yStarted && !yDone && P >= 4 && P <= Y_CIRCLE;
   const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
   function restRemain(k) {
     if (k === 0) return arrEnded || vArr.readyState < 2 || (vArr.paused && holdT > .5) ? 0 : Math.max(.06, vRem(vArr));   // autoplay refused: don't wait
@@ -642,7 +660,7 @@ async function boot() {
       tmS += (tmT - tmS) * Math.min(1, dt * (tmT > tmS ? 7 : 3));
       ff = hold ? Math.max(tmS, 3) : tmS;                                            // a jump (nav tick) fast-forwards what's left of each beat
       spd = tmS;
-      if (P < target && !hold) { const k = Math.floor(P + 1e-6); spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * spd); }
+      if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * ff; else if (P !== prevP) tIn = 0;
       setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
@@ -686,15 +704,21 @@ async function boot() {
         } else if (P > 4) { if (!vSeal.paused) vSeal.pause(); if (!vPup.paused) vPup.pause(); }
         eyeMix += ((eyePh >= 2 ? 1 : 0) - eyeMix) * Math.min(1, dt * ff / .3 * 2.2);
       }
-      if (P > 5.4 && vY.paused) vY.play().catch(() => {});
       const yOn = P > 3.6 && P < 4.97 && (!vSeal || eyePh === 3 || P > 4);
+      if (P === 4 && rest && target === 4 && yStarted && !yDone && urg > .3) go(5);   // a scroll while he talks: into the porthole, still talking
       if (yOn) {
         if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; yDone = false; lastYt = 0; hit(.12); }
-        rate(vY, P === 4 ? ff : 1); vY.muted = !soundOn; try { vY.volume = P > 4 ? 1 - lin(P - 4, yCut ? .3 : .6, yCut ? .7 : .95) : 1; } catch (e) {} if (vY.paused && !vY.ended) vY.play().catch(() => {});
+        rate(vY, P <= Y_CIRCLE ? ff : 1); vY.muted = !soundOn; try { vY.volume = 1 - lin(P, Y_CIRCLE + .01, 4.95); } catch (e) {} if (vY.paused && !vY.ended) vY.play().catch(() => {});
         if (yStarted && !yDone && (vY.currentTime >= (vY.duration || 10) - .25 || lastYt - vY.currentTime > 1)) { yDone = true; yDoneT = now; }
         lastYt = vY.currentTime;
       }
-      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
+      else if (P > 5.4) {
+        if (!endY) { endY = true; endDone = false; vY.currentTime = 0; lastYt = 0; rate(vY, 1); }
+        if (!endDone && lastYt - vY.currentTime > 1) endDone = true;      // one full play with his voice, then the music takes over again
+        lastYt = vY.currentTime; vY.muted = !soundOn || endDone; try { vY.volume = 1; } catch (e) {}
+        if (vY.paused) vY.play().catch(() => {});
+      }
+      else { if (P < 5.3) endY = false; if (!vY.paused) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
@@ -782,11 +806,10 @@ async function boot() {
       cardU.uRect.value.set(mix(0, W / 2 - rr, e), mix(0, H / 2 - rr, e), mix(W, 2 * rr, e), mix(H, 2 * rr, e));
       cardU.uRad.value = mix(0, rr, e);
       const vs = mix(.86, 1.7, e); cardU.uVS.value = vs; cardU.uVX.value = mix(.5, .475, e); cardU.uVY.value = mix(.5 / .86, .62, e);
-      if (P > 4 && lastP <= 4) yCut = !shot && !yDone;          // left before the end of his message → the video gives way sooner
-      const cut = yCut && P > 4;
-      cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, cut ? .62 : .78, cut ? .9 : .98) : 0;
+      const cut = false;
+      cardU.uA.value = P >= 3.985 && P < 5 ? 1 - lin(s4, .78, .98) : 0;
       const eyeGo = !vSeal || (shot ? tIn > EYE_SW : eyePh >= 2);
-      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 && eyeGo ? 1 : 0) : 1 - lin(s4, cut ? .4 : .76, cut ? .78 : .96));
+      const vTarget = P < 4 ? 0 : (P === 4 && rest ? (tIn > .1 && eyeGo ? 1 : 0) : 1 - lin(s4, .76, .96));
       cardVid = P > 4 || shot ? vTarget : cardVid + (vTarget - cardVid) * Math.min(1, dt * 3.2); cardU.uVidA.value = cardVid;
       cardU.uTime.value = time;
       if (vSeal) {
@@ -807,7 +830,7 @@ async function boot() {
     soundBtn.style.pointerEvents = started && !shot ? 'auto' : 'none';
     // music: fades in after the start, dips under Yanis's voice
     if (music) {
-      const talk = soundOn && yStarted && !vY.paused && P > 3.6 && P < 4.6;
+      const talk = soundOn && !vY.muted && !vY.paused && vY.volume > .2;
       mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
       if (mGain) mGain.gain.value = mVol; else music.volume = Math.min(1, mVol);
     }
@@ -884,7 +907,7 @@ async function boot() {
     {
       const cross = (x, sNow = P, sPrev = lastP) => sPrev < x && sNow >= x;
       if (lastP >= 0) {
-        if (cross(.0008) && (shot || !arrEnded)) hit(.85);                    // film cut short → crane
+        if (cross(.0008)) { glitch(1); hit(shot || !arrEnded ? .85 : .3); }   // film → crane: Yanis isn't quite where he was — a short glitch carries the cut
         if (cross(CE - .03)) hit(.22);                                       // crane lands on the miniature
         if (vLap && cross(1.0008)) hit(.4);                                  // desk → the lid lifts
         if (vLap && cross(1 + LE + .075)) hit(.55);                          // into the screen → the envelopes
@@ -904,6 +927,8 @@ async function boot() {
         + (k === 5 ? Math.sin(Math.PI * lin(s5, .2, .75)) * .06 : 0)
         + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0);
       compU.uRBlur.value = Math.min(.12, rb + A * .07);
+      { const ga = (now - glT) / 1000, flick = Math.sin(now * .09) > -.3 ? 1 : .2;
+        compU.uGlitch.value = ga < .42 ? glA * (1 - ga / .42) * flick : 0; }
       vxc.style.translate = A > .01 ? `${(n1 * .011 * A * css.w).toFixed(1)}px ${(-n2 * .011 * A * css.h).toFixed(1)}px` : '';
       lastP = P; lastTIn = tIn;
     }
