@@ -264,15 +264,18 @@ async function boot() {
   const HAZE = 'vec3(.93,.70,.50)';                       // golden-hour haze: fog and horizon
   const SUN = new THREE.Vector3(-1, .16, -.55).normalize();
   // sky dome: haze at the horizon, dusk above, the low sun on the left
-  const skyU = { uSun: { value: SUN } };
+  const skyU = { uSun: { value: SUN.clone() }, uSet: { value: 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform vec3 uSun; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun; uniform float uSet; varying vec3 vDir;
       void main(){ vec3 d = normalize(vDir); float y = d.y;
-        vec3 c = mix(${HAZE}, vec3(.86,.50,.38), smoothstep(.0, .16, y));
-        c = mix(c, vec3(.13,.18,.33), smoothstep(.14, .62, y));
-        float sg = max(dot(d, uSun), 0.); c += vec3(1.,.78,.52) * (pow(sg, 40.) * .9 + pow(sg, 6.) * .18);
+        vec3 hz = mix(${HAZE}, vec3(.95,.42,.22), uSet);                                   // the horizon burns red as the sun goes down
+        vec3 c = mix(hz, mix(vec3(.86,.50,.38), vec3(.42,.16,.24), uSet), smoothstep(.0, .16, y));
+        c = mix(c, mix(vec3(.13,.18,.33), vec3(.04,.05,.12), uSet), smoothstep(.14, .62, y));
+        float sg = max(dot(d, uSun), 0.), above = smoothstep(-.012, .004, y);
+        c += vec3(1.,.70,.42) * (pow(sg, 60.) * .8 + pow(sg, 8.) * .14) * mix(1., .6, uSet) * mix(.35, 1., above) * smoothstep(-.09, .03, uSun.y);
+        c = mix(c, vec3(1.,.84,.6) * 1.25, smoothstep(.99972, .99984, sg) * above);       // the disc, cut by the horizon
         gl_FragColor = vec4(c, 1.); }`
   }));
   sky.renderOrder = -10; world.add(sky);
@@ -318,8 +321,14 @@ async function boot() {
   const instGeo = (w, h) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h)); g.instanceCount = COLS * ROWS;
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 2)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
     g.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1)); return g; };
-  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 } };
-  const BEND_GLSL = `
+  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uHeroOn: { value: 1 } };
+  const ZN = cellZ(0) + SP * .5, LZ = ROWS * SP, HX = cellX(HI), HZ = cellZ(HJ);
+  const WRAP_GLSL = `
+    uniform float uScroll, uHeroOn;
+    float wrapZ(float z){ return ${ZN.toFixed(3)} - mod(${ZN.toFixed(3)} - (z + uScroll), ${LZ.toFixed(3)}); }
+    float heroAt(float x, float z){ return uHeroOn * step(abs(x - ${HX.toFixed(3)}), .01) * step(abs(z - ${HZ.toFixed(3)}), ${(SP * .5).toFixed(3)}); }
+    float seamFade(float z){ return smoothstep(${ZN.toFixed(3)}, ${(ZN - 1.2).toFixed(3)}, z) * smoothstep(${(ZN - LZ).toFixed(3)}, ${(ZN - LZ + 4).toFixed(3)}, z); }`;
+  const BEND_GLSL = WRAP_GLSL + `
     void bendAt(float x, float z, float bend, out vec3 base, out vec3 F, out vec3 Nn){
       float s = -z - ${Z0.toFixed(2)}; float Re = mix(600., ${RB.toFixed(2)}, bend);
       float ang = s > 0. ? clamp(s / Re, 0., 1.5707963) : 0.;
@@ -342,7 +351,7 @@ async function boot() {
       vec2 h = vec2(ta, 1.) * .5 - .06; float sd = length(max(abs(q) - h, 0.)) - .06;
       alpha = smoothstep(.015, 0., sd);
       vec3 paper = vec3(.76,.72,.66);
-      vec3 col = pal < .25 ? vec3(.93,.80,.52) : pal < .5 ? vec3(.86,.68,.38) : pal < .75 ? vec3(.90,.72,.58) : vec3(.97,.89,.68);   // yellow, deep, rose, champagne gold
+      vec3 col = pal < .25 ? vec3(.84,.63,.33) : pal < .5 ? vec3(.74,.53,.26) : pal < .75 ? vec3(.90,.73,.44) : vec3(.95,.82,.55);   // brass, deep, champagne, pale gold (the seal plate's metal)
       vec3 base = mix(paper, col, k);
       float fy = .42 + .58 * abs(uv.x - .5) * 2.;
       base *= mix(1., .9, step(fy, uv.y));
@@ -350,7 +359,10 @@ async function boot() {
       float border = smoothstep(-.045, -.008, sd);
       vec3 foil = vec3(.94,.80,.52);
       float sheen = pow(.5 + .5 * sin((uv.x * 1.4 + uv.y) * 4. - t * 1.7 + sd_seed * 6.28), 12.);
-      base *= 1. - k * .1 * (1. - uv.y);                                                   // brushed-metal falloff
+      base *= 1. - k * .14 * (1. - uv.y);                                                  // brushed-metal falloff
+      float brush = fract(sin(floor(uv.y * 170. + sd_seed * 53.) * 91.7) * 4375.5);
+      base *= 1. + k * (brush - .5) * .14;                                                 // fine brushing
+      base += k * vec3(1.,.86,.56) * smoothstep(.07, 0., abs(uv.x * .9 - uv.y + .05 + (sd_seed - .5) * .5)) * .32;   // a diagonal streak of light
       base += k * vec3(1.,.88,.6) * pow(.5 + .5 * sin((uv.x - uv.y * .6) * 3. - t * .6 + sd_seed * 6.28), 40.) * .3;   // rare, slow glint
       base = mix(base, mix(base * .66, foil * (1. + sheen), k), max(edge, border * .85));
       float sr = .085, sd2 = length((uv - vec2(.5, .42)) * vec2(ta, 1.)) - sr;
@@ -370,8 +382,9 @@ async function boot() {
     vertexShader: `attribute vec2 aCell; attribute vec3 aRnd; attribute float aHero;
       uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vA;
       ${BEND_GLSL}
-      void main(){ vUv = uv; float a, imp, sc, hov; tileState(aCell, aRnd, aHero, uRise, uSize, uBend, uTime, a, imp, sc, hov);
-        vec3 wp = vec3(aCell.x + position.x * sc * (1. + hov * 4.) + hov * 2.4, .003, aCell.y - position.y * sc + hov * .6);
+      void main(){ vUv = uv; float zw = wrapZ(aCell.y), a, imp, sc, hov; tileState(aCell, aRnd, heroAt(aCell.x, zw), uRise, uSize, uBend, uTime, a, imp, sc, hov);
+        sc *= seamFade(zw);
+        vec3 wp = vec3(aCell.x + position.x * sc * (1. + hov * 4.) + hov * 2.4, .003, zw - position.y * sc + hov * .6);
         vA = a * (1. - uBend) * .34 * smoothstep(.0, .05, hov);
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.); }`,
     fragmentShader: `varying vec2 vUv; varying float vA;
@@ -385,10 +398,11 @@ async function boot() {
       uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave;
       ${BEND_GLSL}
       void main(){
-        vUv = uv; float a, imp, sc, hov; tileState(aCell, aRnd, aHero, uRise, uSize, uBend, uTime, a, imp, sc, hov);
-        vec3 base, F, Nn; bendAt(aCell.x, aCell.y, uBend, base, F, Nn);
+        vUv = uv; float zw = wrapZ(aCell.y), a, imp, sc, hov; tileState(aCell, aRnd, heroAt(aCell.x, zw), uRise, uSize, uBend, uTime, a, imp, sc, hov);
+        sc *= seamFade(zw);
+        vec3 base, F, Nn; bendAt(aCell.x, zw, uBend, base, F, Nn);
         vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * hov;
-        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(aCell - vec2(${cellX(HI).toFixed(3)}, ${cellZ(HJ).toFixed(3)})) * .045 + aRnd.x * .12;
+        vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(vec2(aCell.x, zw) - vec2(${cellX(HI).toFixed(3)}, ${cellZ(HJ).toFixed(3)})) * .045 + aRnd.x * .12;
         vec4 mv = modelViewMatrix * vec4(wp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
@@ -558,7 +572,8 @@ async function boot() {
           float lit = smoothstep(uLR, uLR - .32, ld);
           float dk = uDark * (1. - lit);
           float lum = dot(c, vec3(.299, .587, .114));
-          c = mix(c, vec3(lum) * vec3(.62, .72, .95), .7 * dk) * mix(1., .1, dk);
+          float keep = smoothstep(.85, 1.3, lum) * .85;                                      // the sun itself stays bright as it sets
+          c = mix(c, vec3(lum) * vec3(.62, .72, .95), .7 * dk * (1. - keep)) * mix(1., .1, dk * (1. - keep));
           c += vec3(1., .78, .42) * .22 * exp(-pow((ld - uLR + .12) / .09, 2.)) * uDark * step(.05, uLR);   // the warm front of the light
           c += vec3(1., .86, .55) * uSpark * exp(-ld * ld / .004);                                          // the switch: a spark on his letter
         }
@@ -596,7 +611,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let dkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
+  let dkRest = 0, sinkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
@@ -617,7 +632,7 @@ async function boot() {
   }
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -681,7 +696,8 @@ async function boot() {
       spd = tmS;
       if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
-      if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * ff; else if (P !== prevP) tIn = 0;
+      // on the runway (beat 03) a push mostly flies you forward; the sunset keeps its own, calmer pace
+      if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * (P === 2 && !hold ? 1 + (ff - 1) * .3 : ff); else if (P !== prevP) tIn = 0;
       setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
@@ -802,6 +818,19 @@ async function boot() {
     /* ---- 04 → 05: one card flies to camera ---- */
     {
       const g = heroPose(eb, tileU.uSize.value);
+      { // the runway: at beat 03 the field runs toward us forever, faster when the visitor pushes; it lands on whole rows before the wave
+        if (P === 2 && rest && !shot) tileU.uScroll.value = (tileU.uScroll.value + dt * (.55 + (tmS - 1) * 2.6)) % LZ;
+        else { const sn = Math.round(tileU.uScroll.value / SP) * SP; tileU.uScroll.value += (sn - tileU.uScroll.value) * Math.min(1, dt * 9); if (Math.abs(sn - tileU.uScroll.value) < .002) tileU.uScroll.value = sn % LZ; }
+        const al = Math.abs(tileU.uScroll.value - Math.round(tileU.uScroll.value / SP) * SP) < .002;
+        tileU.uHeroOn.value = al && !(P === 2 && rest && !shot) ? 1 : 0;
+        // the sun: it slides in front, sinks behind the horizon while the lights go down, and stays down once the gold takes over
+        if (P === 2 && (rest || shot)) sinkRest = ease(lin(tIn, .2, 2.5));
+        if (P < 1.5) sinkRest = 0;
+        const sink = P < 2 ? 0 : P === 2 ? sinkRest : P < 3 ? mix(sinkRest, 1, ease(lin(s2, 0, .3))) : 1;
+        const fS = ease(lin(P, 1.3, 1.9));
+        skyU.uSun.value.copy(SUN).lerp(vC.set(.36, mix(.035, -.07, sink), -1).normalize(), fS).normalize();
+        skyU.uSet.value = sink * (P > 2 ? 1 - ease(lin(s2, .1, .8)) : 1);
+      }
       { // lights: down while beat 03 rests, back on with the gold wave, spreading from David's letter
         vB.copy(g.pos).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);
         if (P === 2 && (rest || shot)) dkRest = ease(lin(tIn, .5, 2.4));
@@ -827,7 +856,7 @@ async function boot() {
       }
       sA.set(zw, zh, 1); mHero.compose(vA, qA, sA); hero.matrix.copy(mHero); hero.matrixWorldNeedsUpdate = true;
       heroU.uAsp.value = w / hh; heroU.uMorph.value = hasEye ? 0 : lin(s3, .1, .85); heroU.uDark.value = hasEye ? easeS(lin(s3, .55, .95)) : 0;
-      hero.visible = a > .001;
+      hero.visible = a > .001 && tileU.uHeroOn.value > .5;
     }
     const worldOn = P >= 1 && P < 3.985 && s1 > (vLap ? LE + .04 : .3);
 
@@ -957,7 +986,8 @@ async function boot() {
       const rb = (vLap && k === 1 ? Math.sin(Math.PI * lin(s1, LE - .1, LE + .1)) * .05 : 0)
         + (k === 3 ? Math.sin(Math.PI * lin(s3, .2, .95)) * .05 : 0)
         + (k === 5 ? Math.sin(Math.PI * lin(s5, .2, .75)) * .06 : 0)
-        + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0);
+        + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0)
+        + (P === 2 && rest ? Math.min(.05, (tmS - 1) * .008) : 0);           // the runway at speed
       compU.uRBlur.value = Math.min(.12, rb + A * .07);
       { const ga = (now - glT) / 1000, flick = Math.sin(now * .09) > -.3 ? 1 : .2;
         compU.uGlitch.value = ga < .42 ? glA * (1 - ga / .42) * flick : 0; }
