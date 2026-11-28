@@ -714,3 +714,25 @@ html.booted .page-hero .bgimg{transform:scale(1)}
   .grain{display:none}
   [data-reveal],.split .w>span{opacity:1!important;transform:none!important}
 }
+
+/* ---------- Trust page: the 30× proof and the clients' words (from the previous site) ---------- */
+.tq-sec{padding:clamp(90px,11vw,160px) 0}
+.tq-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:center;margin-bottom:clamp(60px,8vw,110px)}
+.tq-big{font-family:var(--display);line-height:.8;color:var(--gold-hi);display:flex;align-items:flex-start}
+.tq-big b{font-weight:400;font-size:clamp(150px,20vw,300px);background:linear-gradient(170deg,#FBEFC8,#E2C893 40%,#B98E4C 75%,#E8CF92);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tq-big sup{font-family:var(--sans);font-size:clamp(40px,5vw,80px);margin-top:.3em;color:var(--gold)}
+.tq-top h2{font-size:clamp(38px,4.4vw,72px);line-height:.98}
+.tq-facts{display:flex;gap:clamp(24px,4vw,56px);margin-top:30px}
+.tq-facts b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(34px,3.4vw,52px);color:var(--gold-hi);line-height:1}
+.tq-facts span{font-family:var(--sans);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
+.tq-note{margin-top:22px;font-size:13px;color:var(--mute);font-style:italic}
+.tq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+.tq{margin:0;padding:clamp(24px,2.4vw,34px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,rgba(250,246,236,.06),rgba(250,246,236,.015));display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+.tq blockquote{margin:0;font-family:var(--serif);font-style:italic;font-size:clamp(17px,1.3vw,20px);line-height:1.5}
+.tq blockquote::before{content:"“";display:block;font-family:var(--display);font-style:normal;font-size:46px;line-height:.6;color:var(--gold);margin-bottom:10px}
+.tq figcaption{display:flex;align-items:center;gap:14px}
+.tq figcaption img{width:46px;height:46px;border-radius:50%;object-fit:cover;filter:saturate(.9)}
+.tq figcaption b{display:block;font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.tq figcaption i{font-size:14px;color:var(--mute)}
+.tq:nth-child(7){grid-column:2}
+@media (max-width:900px){.tq-top{grid-template-columns:1fr}.tq-grid{grid-template-columns:1fr}.tq:nth-child(7){grid-column:auto}}
