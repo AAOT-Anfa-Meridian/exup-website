@@ -93,10 +93,27 @@ async function boot() {
   const cv = stage.querySelector('canvas.gl'), vxc = stage.querySelector('canvas.vx');
   const subEl = stage.querySelector('.pr-sub'), countEl = stage.querySelector('.pr-count b');
   const mailEl = stage.querySelector('.pr-mail'), sheetEl = stage.querySelector('.pr-sheet'), hintEl = stage.querySelector('.pr-hint');
-  const soundBtn = stage.querySelector('.pr-sound');
+  const soundBtn = stage.querySelector('.pr-sound'), gateEl = stage.querySelector('.pr-gate');
   const ticks = [...stage.querySelectorAll('.pr-ticks i')];
   const params = new URLSearchParams(location.search);
   const shot = params.has('shot');
+  // start gate: the film and the music wait for the first click / tap / key (browsers only allow sound after one)
+  let started = shot || !gateEl, soundOn = false, music = null, mGain = null, mVol = 0;
+  if (shot) root.classList.add('shot');
+  const setSound = on => { soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
+  function start() {
+    if (started) return; started = true; root.classList.add('started');
+    const src = root.dataset.music;
+    if (src) {
+      music = new Audio(src); music.loop = true; music.preload = 'auto';
+      try { const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); mGain = ac.createGain(); mGain.gain.value = 0; ac.createMediaElementSource(music).connect(mGain).connect(ac.destination); ac.resume(); }
+      catch (e) { mGain = null; music.volume = 0; }
+      music.play().catch(() => {});
+    }
+    setSound(true);
+  }
+  if (gateEl) { gateEl.addEventListener('click', start); if (started) gateEl.remove(); }
+  document.addEventListener('visibilitychange', () => { if (!music) return; if (document.hidden) music.pause(); else if (soundOn) music.play().catch(() => {}); });
 
   /* ---------- navigation ---------- */
   let target = 0, shown = -1;
@@ -106,17 +123,17 @@ async function boot() {
   let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
   const STEP = !shot && (embedded || params.has('step'));
   if (STEP) root.classList.add('step');
-  const go = k => { k = clamp(k, 0, N - 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
+  const go = k => { if (!started) { start(); return; } k = clamp(k, 0, N - 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
   const readScroll = () => {
     if (shot || STEP) return;
     const r = root.getBoundingClientRect(), room = r.height - innerHeight;
     if (!(room > 1)) return;
-    target = Math.round(clamp(-r.top / room) * (N - 1));
+    target = started ? Math.round(clamp(-r.top / room) * (N - 1)) : 0;
   };
   addEventListener('scroll', readScroll, { passive: true }); readScroll();
   if (STEP) {
     let acc = 0, lock = 0;
-    const step = d => { const now = performance.now(); if (now < lock) return; lock = now + 750; go(target + d); };
+    const step = d => { if (!started) return; const now = performance.now(); if (now < lock) return; lock = now + 750; go(target + d); };
     stage.addEventListener('wheel', e => {
       e.preventDefault(); acc += e.deltaY;
       if (Math.abs(acc) > 30) { step(Math.sign(acc)); acc = 0; }
@@ -128,6 +145,7 @@ async function boot() {
   }
   addEventListener('keydown', e => {
     if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
+    if (!started && ['Enter', ' ', 'ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); start(); return; }
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(target + 1); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(target - 1); }
   });
@@ -524,7 +542,7 @@ async function boot() {
   addEventListener('resize', size); size();
 
   /* ---------- state ---------- */
-  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0;
+  let lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1;
   const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
@@ -570,11 +588,7 @@ async function boot() {
   });
   addEventListener('keydown', e => { if (e.key === 'Home' && (STEP || inView())) stage.querySelector('.pr-replay').click(); });
 
-  soundBtn.addEventListener('click', () => {
-    vY.muted = !vY.muted; soundBtn.classList.toggle('on', !vY.muted);
-    soundBtn.setAttribute('aria-pressed', String(!vY.muted));
-    if (vY.paused) vY.play().catch(() => {});
-  });
+  soundBtn.addEventListener('click', () => setSound(!soundOn));
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
   let ff = 1, carry = 1, spd = 1, holdT = 0;
@@ -594,7 +608,8 @@ async function boot() {
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
-    if (!shot) {
+    if (!shot && !started) { tIn = 0; }
+    else if (!shot) {
       // one beat at a time plays at full length; when several beats are pending it catches up faster (never slower)
       // a beat whose own animation is still running is never skipped: it fast-forwards to its end, then the transition starts
       const atRest = Math.abs(P - Math.round(P)) < 1e-6, remain = atRest && target > P ? restRemain(Math.round(P)) : 0;
@@ -616,7 +631,7 @@ async function boot() {
 
     /* ---- videos ---- */
     if (!shot) {
-      if (P === 0 && (target === 0 || holdT > 0)) { rate(vArr, ff); if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else { if (!vArr.paused) vArr.pause(); rate(vArr, 1); }
+      if (started && P === 0 && (target === 0 || holdT > 0)) { rate(vArr, ff); if (vArr.paused && !arrEnded) vArr.play().catch(() => {}); } else { if (!vArr.paused) vArr.pause(); rate(vArr, 1); }
       if (P === 0 && tIn === 0 && arrEnded) { arrEnded = false; vArr.currentTime = 0; }
       if (vLap) { if (k === 1 && P > 1 && target > 1) { rate(vLap, spd); const ex = s1 * SEG[1]; if (ex < vLap.duration - .1 && Math.abs(vLap.currentTime - ex) > .25) vLap.currentTime = ex; if (vLap.paused && !vLap.ended) vLap.play().catch(() => {}); } else { if (!vLap.paused) vLap.pause(); if (P <= 1) vLap.currentTime = 0; } }
       if (vCrane) { if (k === 0 && P > 0 && target > 0) { rate(vCrane, spd); const ex = s0 * SEG[0]; if (ex < vCrane.duration - .1 && Math.abs(vCrane.currentTime - ex) > .25) vCrane.currentTime = ex; if (vCrane.paused && !vCrane.ended) vCrane.play().catch(() => {}); } else { if (!vCrane.paused) vCrane.pause(); if (P === 0) vCrane.currentTime = 0; } }
@@ -649,8 +664,13 @@ async function boot() {
       }
       if (P > 5.4 && vY.paused) vY.play().catch(() => {});
       const yOn = P > 3.6 && P < 4.4 && (!vSeal || eyePh === 3);
-      if (yOn) { if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; hit(.12); } if (vY.paused && !vY.ended) vY.play().catch(() => {}); }
-      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.4) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; if (!vY.muted) { vY.muted = true; soundBtn.classList.remove('on'); soundBtn.setAttribute('aria-pressed', 'false'); } }
+      if (yOn) {
+        if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; yDone = false; lastYt = 0; hit(.12); }
+        vY.muted = !soundOn; if (vY.paused && !vY.ended) vY.play().catch(() => {});
+        if (yStarted && !yDone && (vY.currentTime >= (vY.duration || 10) - .25 || lastYt - vY.currentTime > 1)) { yDone = true; yDoneT = now; }
+        lastYt = vY.currentTime;
+      }
+      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.4) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
@@ -756,8 +776,26 @@ async function boot() {
     }
     const at4 = P === 4 && rest, t4 = !vSeal ? tIn : shot ? tIn - EYE_T : eyePh === 3 ? (now - eyeDoneT) / 1000 : -1;
     mailEl.style.opacity = at4 ? lin(t4, .8, 1.4) : (P > 4 && P < 4.3 ? 1 - lin(s4, 0, .2) : 0);
-    soundBtn.style.opacity = at4 ? lin(t4, .8, 1.4) : 0;
-    soundBtn.style.pointerEvents = at4 && t4 > .8 ? 'auto' : 'none';
+    soundBtn.style.opacity = started && !shot ? 1 : 0;
+    soundBtn.style.pointerEvents = started && !shot ? 'auto' : 'none';
+    // music: fades in after the start, dips under Yanis's voice
+    if (music) {
+      const talk = soundOn && yStarted && !vY.paused && P > 3.6 && P < 4.6;
+      mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
+      if (mGain) mGain.gain.value = mVol; else music.volume = Math.min(1, mVol);
+    }
+    // autoplay: the film runs on its own — when a beat's animation is done (and its line has been read), the next one starts
+    if (started && !shot) {
+      const kr = Math.round(P), atR = Math.abs(P - kr) < 1e-6;
+      if (!atR) autoAt = -1;
+      else if (target === P && kr < N - 1 && autoAt !== kr) {
+        const done = kr === 0 ? arrEnded || tIn > 13
+          : kr === 4 ? (yDone && now - yDoneT > 500) || tIn > 40
+          : kr === 5 ? (vDive ? (vDive.ended || vDive.currentTime >= vDive.duration - .08) && tIn > DESC_AT + 1 : tIn > 4) || tIn > DIVE_AT + 16
+          : tIn > [0, 2.6, 3, 3][kr];
+        if (done) { autoAt = kr; go(kr + 1); }
+      }
+    }
 
     /* ---- 06: porthole → pool → the phone ---- */
     if (vDive) {

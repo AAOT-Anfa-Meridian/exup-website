@@ -25,3 +25,9 @@ Everything not listed here (geometry of the jet, palms, tarmac, sea, sky, mounta
 ## Sources that were checked but could not be reached from the build environment
 
 Sketchfab, Poly Haven (direct), ambientCG, Freesound and Quaternius are blocked by the build environment's network allowlist. A higher-fidelity private jet (Sketchfab, CC BY or CC0, downloadable) and real sound recordings (Freesound, CC0) would need to be downloaded by the team and dropped into the project. Nothing was bypassed.
+
+## ⚠️ Not cleared for the public site
+
+| Asset | File | Source | License | Status |
+|---|---|---|---|---|
+| Background music “Survivor” — Mike Francis (HQ remaster) | `assets/v3/presenter/music.mp3` (kept out of git, `.gitignore`) | MP3 supplied by the EXUP team | Commercial recording, copyright held by the artist / label — **no sync or master license on file** | Private preview only. Must be licensed (sync + master, or a library licence covering web use) or replaced by a royalty-free track before any public deployment. Re-encoded to 128 kbps MP3, 4.0 MB, looped, ducked under Yanis's voice. |
