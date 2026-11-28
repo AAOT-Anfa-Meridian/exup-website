@@ -204,12 +204,23 @@ body.lab .bar,body.lab .rail{display:none}
 .pr-line{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,92px);line-height:.94;text-transform:uppercase;color:var(--cream);
   text-shadow:0 2px 40px rgba(0,0,0,.3)}
 .pr-line.out{position:absolute;left:0;top:0;width:100%}
-.pr-line .ln{display:block;overflow:hidden;padding:.06em 0 .04em}
-.pr-line .li{display:inline-block;transform:translateY(108%);filter:blur(10px);letter-spacing:.24em;opacity:0;will-change:transform,filter}
-.pr-line.in .li{animation:liIn 1.6s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--l) * 120ms + 60ms)}
-.pr-line.out .li{transform:none;filter:none;letter-spacing:.02em;opacity:1;animation:liOut .7s cubic-bezier(.7,0,.84,0) forwards;animation-delay:calc(var(--l) * 60ms)}
-@keyframes liIn{0%{transform:translateY(108%);filter:blur(10px);letter-spacing:.24em;opacity:0}35%{opacity:1}100%{transform:none;filter:blur(0);letter-spacing:.02em;opacity:1}}
-@keyframes liOut{to{transform:translateY(-108%);filter:blur(8px);letter-spacing:.14em;opacity:0}}
+.pr-line{perspective:900px;letter-spacing:.02em}
+.pr-line .ln{display:block;padding:.06em 0 .04em}
+.pr-line .w{display:inline-block;white-space:nowrap}
+/* kinetic type: every letter flies in from its own place (above, below, the side, or spinning), jumps past its mark and settles */
+.pr-line .ch{display:inline-block;opacity:0;transform-origin:50% 70%;will-change:transform,opacity,filter;backface-visibility:hidden}
+.pr-line.in .ch{animation:chIn 1.15s cubic-bezier(.2,.75,.25,1) var(--d) both}
+.pr-line.out .ch{opacity:1;animation:chOut .6s cubic-bezier(.6,0,.85,.25) var(--o) both}
+@keyframes chIn{
+  0%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--r)) rotateY(var(--ry)) scale(var(--s));filter:blur(9px)}
+  40%{opacity:1;filter:blur(0)}
+  60%{transform:translate3d(0,var(--j),0) rotate(calc(var(--r) * -.12)) scale(1.07)}
+  78%{transform:translate3d(0,.035em,0) scale(.985)}
+  90%{transform:translate3d(0,-.012em,0)}
+  100%{opacity:1;transform:none;filter:none}}
+@keyframes chOut{
+  0%{opacity:1;transform:none;filter:none}
+  100%{opacity:0;transform:translate3d(calc(var(--dx) * -.35),calc(-.9em + var(--j) * 2),0) rotate(calc(var(--r) * -.8)) rotateY(calc(var(--ry) * -.6)) scale(.7);filter:blur(7px)}}
 .pr-line::after{content:"";display:block;height:1px;margin-top:20px;width:0;background:linear-gradient(90deg,var(--gold-hi),rgba(226,200,147,0))}
 .pr-line.in::after{animation:prRule 1.4s .45s cubic-bezier(.16,1,.3,1) forwards}
 .pr-line.out::after{display:none}
@@ -217,10 +228,11 @@ body.lab .bar,body.lab .rail{display:none}
 /* beat 04: every letter turns to gold */
 .pres[data-beat="3"] .pr-head::before{background:radial-gradient(ellipse at 22% 38%,rgba(8,10,20,.82),rgba(8,10,20,.5) 42%,rgba(8,10,20,0) 72%)}
 .pres[data-beat="3"] .pr-lines{filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))}
-.pres[data-beat="3"] .pr-line.in .li{background:linear-gradient(100deg,var(--cream) 0%,var(--cream) 38%,#F6E3B0 46%,#E2C893 52%,#C4A576 60%,#E9D3A1 72%,#C4A576 100%);
-  background-size:300% 100%;background-position:0% 0;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
-  animation:liIn 1.6s cubic-bezier(.16,1,.3,1) forwards,liGold 2.4s 1s cubic-bezier(.45,0,.2,1) forwards;animation-delay:calc(var(--l) * 120ms + 60ms),calc(var(--l) * 180ms + 1s)}
-@keyframes liGold{to{background-position:100% 0}}
+/* each letter lands cream, then a wave turns it to gold (its colour clears to show a gold gradient clipped to the glyph) */
+.pres[data-beat="3"] .pr-line.in .ch{background:linear-gradient(170deg,#FBEFC8 0%,#F0D899 30%,#D7B470 55%,#B98E4C 78%,#E8CF92 100%);
+  -webkit-background-clip:text;background-clip:text;text-shadow:none;color:var(--cream);
+  animation:chIn 1.15s cubic-bezier(.2,.75,.25,1) var(--d) both,chGold .9s cubic-bezier(.45,0,.2,1) calc(var(--d) + 1.1s + var(--i) * 40ms) both}
+@keyframes chGold{0%{color:var(--cream);filter:brightness(1)}55%{color:rgba(250,246,236,0);filter:brightness(1.6)}100%{color:rgba(250,246,236,0);filter:brightness(1)}}
 .pr-sub{margin:18px 0 0;font-family:"STIX Italic",var(--serif);font-style:italic;font-size:clamp(16px,1.35vw,23px);line-height:1.4;color:rgba(250,246,236,.86);max-width:32em;opacity:0}
 .pr-sub.in{animation:prSub 1.1s .7s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes prSub{from{opacity:0;transform:translateY(10px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
@@ -287,7 +299,7 @@ body.lab .bar,body.lab .rail{display:none}
 .pres.no-gl[data-beat="6"] .pr-rm img:nth-child(7){opacity:1}
 .pres.no-gl[data-beat="6"] .pr-sheet{opacity:1!important;pointer-events:auto!important}
 .pres.no-gl .pr-sub{opacity:1;animation:none}
-.pres.no-gl .pr-line .li{transform:none;filter:none;opacity:1;letter-spacing:.02em;animation:none}
+.pres.no-gl .pr-line .ch{transform:none;filter:none;opacity:1;animation:none}
 @media (max-width:760px){
   .pr-line{font-size:clamp(28px,8.6vw,48px)}
   .pr-head{top:72px}

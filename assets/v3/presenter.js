@@ -101,11 +101,12 @@ async function boot() {
   let started = shot || !gateEl, soundOn = false, music = null, mGain = null, mVol = 0;
   // urgency: how hard the visitor pushes (taps, keys, wheel energy) — it decides how fast a running animation fast-forwards
   let urg = 0; const bump = a => { urg = Math.min(12, urg + a); };
-  addEventListener('wheel', e => { if (e.deltaY > 0) bump(Math.min(.6, Math.abs(e.deltaY) * (e.deltaMode ? 16 : 1) / 500)); }, { passive: true });
-  if (shot) root.classList.add('shot');
+  addEventListener('wheel', e => { if (started && e.deltaY > 0) bump(Math.min(.9, e.deltaY * (e.deltaMode ? 16 : 1) / 260)); }, { passive: true });
+  if (shot) root.classList.add('shot', 'started');
   const setSound = on => { soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
   function start() {
     if (started) return; started = true; root.classList.add('started');
+    setTimeout(() => { shown = -1; setLine(0, performance.now()); }, 450);   // the first line flies in as the gate clears
     const src = root.dataset.music;
     if (src) {
       music = new Audio(src); music.loop = true; music.preload = 'auto';
@@ -137,23 +138,27 @@ async function boot() {
   if (STEP) {
     let acc = 0, lock = 0;
     const step = d => { if (!started) return; const now = performance.now(); if (now < lock) return; lock = now + 750; go(target + d); };
+    // forward: the wheel drives the film's speed (see bump); backward: one beat back
     stage.addEventListener('wheel', e => {
-      e.preventDefault(); acc += e.deltaY;
-      if (Math.abs(acc) > 30) { step(Math.sign(acc)); acc = 0; }
+      e.preventDefault(); if (e.deltaY > 0) { acc = 0; return; } acc += e.deltaY;
+      if (acc < -30) { step(-1); acc = 0; }
     }, { passive: false });
     let ty = null;
     let tt0 = 0;
     stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tt0 = performance.now(); }, { passive: true });
-    stage.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
-    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (dy > 36) bump(1 + Math.min(2, dy / Math.max(60, performance.now() - tt0) * 1.2)); if (Math.abs(dy) > 36) step(Math.sign(dy)); ty = null; }, { passive: true });
+    let tyL = null;
+    stage.addEventListener('touchmove', e => { e.preventDefault(); const y = e.touches[0].clientY; if (tyL != null && started && tyL - y > 0) bump(Math.min(.9, (tyL - y) / 180)); tyL = y; }, { passive: false });
+    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (dy < -36) step(-1); else if (Math.abs(dy) < 10) bump(1.1); ty = null; tyL = null; }, { passive: true });
   }
   addEventListener('keydown', e => {
     if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
     if (!started && ['Enter', ' ', 'ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); start(); return; }
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); bump(1); go(target + 1); }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); if (STEP) bump(1.2); else go(target + 1); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(target - 1); }
   });
-  stage.querySelector('.pr-next').addEventListener('click', () => { bump(1); go(target + 1); });
+  stage.querySelector('.pr-next').addEventListener('click', () => { if (STEP && target < N - 1) bump(1.2); else go(target + 1); });
+  // a click anywhere on the picture speeds the film up, at the rhythm of the clicks
+  stage.addEventListener('click', e => { if (started && !e.target.closest('a,button,.pr-sheet')) bump(1.2); });
   stage.querySelector('.pr-prev').addEventListener('click', () => go(target - 1));
   ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
 
@@ -164,9 +169,20 @@ async function boot() {
   function buildLine(k) {
     const [h, sub, label] = COPY[lang()][k];
     const old = linesEl.querySelector('.pr-line:not(.out)');
-    if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 900); }
+    if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); }
     const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
-    el.innerHTML = h.split('\n').map((t, i) => `<span class="ln" aria-hidden="true"><span class="li" style="--l:${i}">${t}</span></span>`).join('');
+    // kinetic letters: each one gets its own entry (drop, rise, side, spin), a jump height and a delay — seeded, so a beat always plays the same
+    const rnd = n => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+    let gi = 0; const nL = h.replace(/\n| /g, '').length;
+    el.innerHTML = h.split('\n').map((t, li) => `<span class="ln" aria-hidden="true">${t.split(' ').map(w => `<span class="w">${[...w].map(ch => {
+      const i = gi++, a = rnd(i), b = rnd(i + 50), c = rnd(i + 100), kind = Math.floor(rnd(i + 150) * 4);
+      const [dx, dy, r, ry, sc] = kind === 0 ? [(a - .5) * .8, -(1.4 + b * 1.6), (c - .5) * 50, 0, .8]          // drops from above
+        : kind === 1 ? [(a - .5) * .6, 1.3 + b * 1.4, (c - .5) * 30, 0, .6]                                        // springs up from below
+        : kind === 2 ? [(a < .5 ? -1 : 1) * (2 + b * 4), (c - .5) * 1.2, (a < .5 ? -1 : 1) * (30 + c * 50), 0, 1.3]  // slides in from the side, spinning
+        : [(a - .5) * 1.2, (b - .5) * .8, 0, (c < .5 ? -1 : 1) * (100 + a * 80), .3];                                // flips in on its axis
+      const d = 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = (nL - i) * 14;
+      return `<span class="ch" style="--dx:${dx.toFixed(2)}em;--dy:${dy.toFixed(2)}em;--r:${r.toFixed(1)}deg;--ry:${ry.toFixed(0)}deg;--s:${sc};--j:${(-.1 - b * .16).toFixed(3)}em;--d:${d.toFixed(0)}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
+    }).join('')}</span>`).join(' ')}</span>`).join('');
     linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
     subEl.textContent = sub; subEl.classList.remove('in'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
@@ -587,7 +603,7 @@ async function boot() {
   stage.querySelector('.pr-replay').addEventListener('click', () => {
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
     if (vSeal) { vSeal.pause(); vPup.pause(); try { vSeal.currentTime = SEAL_IN; vPup.currentTime = PUP_IN; } catch (e) {} eyePh = 0; eyeMix = 0; }
-    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; carry = 1; holdT = 0;
+    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; tmS = 1; urg = 0; holdT = 0;
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vSeal, vPup]) rate(v, 1);
     if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
   });
@@ -596,7 +612,7 @@ async function boot() {
   soundBtn.addEventListener('click', () => setSound(!soundOn));
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
-  let ff = 1, carry = 1, spd = 1, holdT = 0;
+  let ff = 1, spd = 1, holdT = 0, tmS = 1;
   const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
   function restRemain(k) {
     if (k === 0) return arrEnded || vArr.readyState < 2 || (vArr.paused && holdT > .5) ? 0 : Math.max(.06, vRem(vArr));   // autoplay refused: don't wait
@@ -620,12 +636,13 @@ async function boot() {
       const atRest = Math.abs(P - Math.round(P)) < 1e-6, remain = atRest && target > P ? restRemain(Math.round(P)) : 0;
       const hold = remain > .05 && holdT < 7;
       holdT = hold ? holdT + dt : 0;
-      urg *= Math.exp(-dt / 1.4);
-      const ffMax = Math.min(8, 1.8 + Math.max(0, urg - 1) * 1.6 + Math.max(0, target - P - 1) * 1.2);
-      ff += ((hold ? Math.max(1.3, Math.min(ffMax, remain / 1.2)) : 1) - ff) * Math.min(1, dt * (hold ? 2.2 : 8));
-      carry = hold ? Math.min(1.8, ff) : Math.max(1, carry - dt * .9);          // the transition right after keeps some of that speed
-      spd = 1;
-      if (P < target && !hold) { const k = Math.floor(P + 1e-6); spd = Math.max(carry, 1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * spd); }
+      // the visitor's rhythm (wheel energy, clicks, swipes) is the film's speed: it rises while they push, falls back to 1× when they stop
+      urg *= Math.exp(-dt / .45);
+      const tmT = 1 + Math.min(7, urg * 1.6);
+      tmS += (tmT - tmS) * Math.min(1, dt * (tmT > tmS ? 7 : 3));
+      ff = hold ? Math.max(tmS, 3) : tmS;                                            // a jump (nav tick) fast-forwards what's left of each beat
+      spd = tmS;
+      if (P < target && !hold) { const k = Math.floor(P + 1e-6); spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, P + dt / SEG[Math.min(k, 5)] * spd); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * ff; else if (P !== prevP) tIn = 0;
       setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
@@ -673,11 +690,11 @@ async function boot() {
       const yOn = P > 3.6 && P < 4.97 && (!vSeal || eyePh === 3 || P > 4);
       if (yOn) {
         if (P === 4 && rest && !yStarted) { vY.currentTime = 0; yStarted = true; yDone = false; lastYt = 0; hit(.12); }
-        vY.muted = !soundOn; try { vY.volume = P > 4 ? 1 - lin(P - 4, yCut ? .3 : .6, yCut ? .7 : .95) : 1; } catch (e) {} if (vY.paused && !vY.ended) vY.play().catch(() => {});
+        rate(vY, P === 4 ? ff : 1); vY.muted = !soundOn; try { vY.volume = P > 4 ? 1 - lin(P - 4, yCut ? .3 : .6, yCut ? .7 : .95) : 1; } catch (e) {} if (vY.paused && !vY.ended) vY.play().catch(() => {});
         if (yStarted && !yDone && (vY.currentTime >= (vY.duration || 10) - .25 || lastYt - vY.currentTime > 1)) { yDone = true; yDoneT = now; }
         lastYt = vY.currentTime;
       }
-      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; try { vY.volume = 1; } catch (e) {} }
+      else { if (!vY.paused && P < 4.9) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
 
