@@ -264,18 +264,25 @@ async function boot() {
   const HAZE = 'vec3(.93,.70,.50)';                       // golden-hour haze: fog and horizon
   const SUN = new THREE.Vector3(-1, .16, -.55).normalize();
   // sky dome: haze at the horizon, dusk above, the low sun on the left
-  const skyU = { uSun: { value: SUN.clone() }, uSet: { value: 0 } };
+  const skyU = { uSun: { value: SUN.clone() }, uSet: { value: 0 }, uTime: { value: 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform vec3 uSun; uniform float uSet; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun; uniform float uSet, uTime; varying vec3 vDir;
       void main(){ vec3 d = normalize(vDir); float y = d.y;
         vec3 hz = mix(${HAZE}, vec3(.95,.42,.22), uSet);                                   // the horizon burns red as the sun goes down
         vec3 c = mix(hz, mix(vec3(.86,.50,.38), vec3(.42,.16,.24), uSet), smoothstep(.0, .16, y));
         c = mix(c, mix(vec3(.13,.18,.33), vec3(.04,.05,.12), uSet), smoothstep(.14, .62, y));
         float sg = max(dot(d, uSun), 0.), above = smoothstep(-.012, .004, y);
-        c += vec3(1.,.70,.42) * (pow(sg, 60.) * .8 + pow(sg, 8.) * .14) * mix(1., .6, uSet) * mix(.35, 1., above) * smoothstep(-.09, .03, uSun.y);
-        c = mix(c, vec3(1.,.84,.6) * 1.25, smoothstep(.99972, .99984, sg) * above);       // the disc, cut by the horizon
+        c += vec3(1.,.66,.38) * (pow(sg, 400.) * .55 + pow(sg, 40.) * .22 + pow(sg, 8.) * .1) * mix(1., .6, uSet) * mix(.35, 1., above) * smoothstep(-.09, .03, uSun.y);
+        // the disc: squashed by the air near the horizon, wavering in the heat, darker at the rim, redder as it sinks
+        vec3 rt = normalize(cross(uSun, vec3(0., 1., 0.))), up = cross(rt, uSun);
+        float low = smoothstep(.07, -.01, uSun.y);
+        float ay = dot(d - uSun, up), ax = dot(d - uSun, rt) + sin(ay * 1400. + uTime * 7.) * .00055 * low;
+        float r = length(vec2(ax, ay * mix(1., 1.3, low))) / .0215;
+        vec3 dc = mix(vec3(1.,.8,.52), vec3(1.,.48,.22), low * .85) * (1.4 - .5 * r * r);
+        c = mix(c, dc, smoothstep(1., .93, r) * above);
+        c += vec3(1., .5, .25) * .25 * smoothstep(.015, 0., abs(y)) * smoothstep(.5, 0., abs(ax)) * low * (1. - uSet * .5);   // the horizon line glows under it
         gl_FragColor = vec4(c, 1.); }`
   }));
   sky.renderOrder = -10; world.add(sky);
@@ -321,7 +328,7 @@ async function boot() {
   const instGeo = (w, h) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h)); g.instanceCount = COLS * ROWS;
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 2)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 3));
     g.setAttribute('aHero', new THREE.InstancedBufferAttribute(aHero, 1)); return g; };
-  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uHeroOn: { value: 1 }, uSunG: { value: new THREE.Vector2(10.8, -25) } };
+  const tileU = { uRise: { value: 0 }, uBend: { value: 0 }, uSize: { value: 0 }, uTime: { value: 0 }, uScroll: { value: 0 }, uHeroOn: { value: 1 }, uSunG: { value: new THREE.Vector2(10.8, -25) }, uSunD: { value: new THREE.Vector3(0, .1, -1) }, uGlit: { value: 0 } };
   const ZN = cellZ(0) + SP * .5, LZ = ROWS * SP, HX = cellX(HI), HZ = cellZ(HJ);
   const WRAP_GLSL = `
     uniform float uScroll, uHeroOn; uniform vec2 uSunG;
@@ -395,7 +402,7 @@ async function boot() {
   const tiles = new THREE.Mesh(instGeo(TW, TH), new THREE.ShaderMaterial({
     uniforms: tileU,
     vertexShader: `attribute vec2 aCell; attribute vec3 aRnd; attribute float aHero;
-      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave;
+      uniform float uRise, uBend, uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave; varying vec3 vWP, vN;
       ${BEND_GLSL}
       void main(){
         vUv = uv; float zw = wrapZ(aCell.y), a, imp, sc, hov; tileState(aCell, aRnd, heroAt(aCell.x, zw), uRise, uSize, uBend, uTime, a, imp, sc, hov);
@@ -403,19 +410,29 @@ async function boot() {
         vec3 base, F, Nn; bendAt(aCell.x, zw, uBend, base, F, Nn);
         vec3 wp = base + position.x * sc * vec3(1.,0.,0.) + position.y * sc * F + Nn * hov;
         vImp = imp; vPal = aRnd.z; vSeed = aRnd.x; vWave = length(vec2(aCell.x, zw) - uSunG) * .026 + aRnd.x * .12;
+        // each envelope floats a little crooked and rocks slowly: that is what makes the sun road glitter
+        vec2 wob = (aRnd.yz - .5) * .16 + .035 * vec2(sin(uTime * 1.3 + aRnd.x * 40.), cos(uTime * 1.1 + aRnd.y * 37.));
+        vN = normalize(Nn + vec3(wob.x, 0., wob.y)); vWP = wp;
         vec4 mv = modelViewMatrix * vec4(wp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform float uSize, uTime; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave; ${ENVELOPE}
+    fragmentShader: `uniform float uSize, uTime, uGlit; uniform vec3 uSunD; varying vec2 vUv; varying float vImp, vDist, vPal, vSeed, vWave; varying vec3 vWP, vN; ${ENVELOPE}
       void main(){
         float al; float k = smoothstep(vWave, vWave + .22, uSize * 1.35);
         vec3 c = envelope(vUv, ${(TW / TH).toFixed(4)}, k, vPal, vImp, uTime, vSeed, al);
-        if (al < .5) discard;
+        float far = smoothstep(7., 24., vDist);
+        c = mix(c, vec3(dot(c, vec3(.3333))) * vec3(1.03, 1., .95), far * .55);                 // fine print melts with distance: no shimmer
         c *= mix(1., .72 + .28 * smoothstep(0., .25, vImp), uSize);
-        c = mix(c, ${HAZE}, smoothstep(5., 36., vDist) * .9);
-        gl_FragColor = vec4(c, 1.);
+        // the sun road: the low sun mirrored in thousands of slightly tilted envelopes, a glittering path to the lens
+        vec3 V = normalize(cameraPosition - vWP), R = reflect(-V, normalize(vN));
+        float sp = max(dot(R, uSunD), 0.);
+        c += vec3(1., .78, .5) * (pow(sp, 900.) * 7. + pow(sp, 60.) * .35) * uGlit * mix(1., 1.6, k);
+        c = mix(c, ${HAZE}, smoothstep(4., 30., vDist) * .92);
+        float aa = clamp((al - .5) / max(fwidth(al), 1e-4) + .5, 0., 1.);                       // edge coverage → MSAA smooths it
+        gl_FragColor = vec4(c, aa);
       }`
   }));
+  tiles.material.alphaToCoverage = true; tiles.material.extensions = { derivatives: true };
   tiles.frustumCulled = false; world.add(tiles);
 
   const heroU = { uMorph: { value: 0 }, uAsp: { value: TW / TH }, uTime: { value: 0 }, uSize: { value: 0 }, uDark: { value: 0 } };
@@ -530,9 +547,10 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uDark: { value: 0 }, uLR: { value: 9 }, uLC: { value: new THREE.Vector2(.5, .5) }, uSpark: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uDark: { value: 0 }, uFilm: { value: 0 }, uRays: { value: 0 }, uLR: { value: 9 }, uLC: { value: new THREE.Vector2(.5, .5) }, uSpark: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
-    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw, uDark, uLR, uSpark; uniform vec2 uLC; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw, uDark, uLR, uSpark, uFilm, uRays; uniform vec2 uLC; varying vec2 vUv;
+      vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 uv = (vUv - .5) / (1. + uPunch) + .5 + uShake;            // impact: punch-in + shake
@@ -567,6 +585,15 @@ async function boot() {
           c += (h(vec2(floor(vUv.y * 120.), gT)) - .5) * .08 * uGlitch;                      // line noise
         }
         c += texture2D(tB, uv).rgb * uBloom * s.a;
+        if (uRays > .001) {
+          // light shafts: march toward the sun, gathering only what is brighter than the scene
+          vec2 dl = (uLC - uv) / 28.; vec2 su = uv; float decay = 1., acc = 0.;
+          for (int i = 0; i < 28; i++) { su += dl; vec3 t = texture2D(tS, su).rgb; acc += max(0., dot(t, vec3(.3, .55, .15)) - 1.02) * decay; decay *= .955; }
+          c += vec3(1., .72, .42) * acc * .05 * uRays;
+          // anamorphic streak: the bloom smeared sideways across the sun's row
+          vec3 st = vec3(0.); for (int i = -7; i <= 7; i++) st += texture2D(tB, vec2(uv.x + float(i) * .028, uv.y)).rgb * exp(-abs(float(i)) * .28);
+          c += st * vec3(.55, .62, 1.) * .045 * uRays * exp(-pow((uv.y - uLC.y) * 10., 2.));
+        }
         if (uDark > .001) {                                                // 03: the lights go down; 04: the gold wave switches them back on from David's letter
           float ld = length((vUv - uLC) * vec2(uRes.x / uRes.y, 1.));
           float lit = smoothstep(uLR, uLR - .32, ld);
@@ -578,8 +605,11 @@ async function boot() {
           c += vec3(1., .80, .48) * uSpark * (exp(-ld * ld / .006) + .35 * exp(-ld * ld / .08));             // the sun wakes
         }
         c *= mix(1., smoothstep(1.15, .22, length(d * vec2(1., .9)) * 1.25), .55);
+        vec3 fc = aces(c * 1.35); fc = mix(vec3(dot(fc, vec3(.299, .587, .114))), fc, 1.15);   // filmic roll-off, colour kept
+        c = mix(c, fc, .4 * uFilm);
         float g = h(floor(vUv * uRes / 1.5) + fract(uTime * 24.) * 91.) - .5;
         c += g * .028 * s.a;
+        c += (h(vUv * uRes + fract(uTime) * 61.) + h(vUv * uRes * 1.3 + 7.) - 1.) / 255.;     // dither: no banding in the skies
         gl_FragColor = uRaw > .5 ? texture2D(tS, vUv) : vec4(c, s.a);
       }` });
   function post(now) {
@@ -832,13 +862,18 @@ async function boot() {
         skyU.uSun.value.copy(SUN).lerp(vC.set(.36, el, -1).normalize(), fS).normalize();
         skyU.uSet.value = (P < 2 ? 0 : sR) * (P > 2 ? 1 - ease(lin(s2, .05, .55)) : 1);
         tileU.uSunG.value.set(cam.position.x + .36 * 30, cam.position.z - 30);
+        tileU.uSunD.value.copy(skyU.uSun.value); skyU.uTime.value = time;
+        const sunVis = sm(lin(skyU.uSun.value.y, -.03, .03)) * ease(lin(P, 1.55, 1.95)) * (P < 3.2 ? 1 : 0);
+        tileU.uGlit.value = sunVis * (1 - eb);                                                // the sun road lives while the field lies flat
+        compU.uRays.value = (BLOOM ? 1 : 0) * sunVis * (P <= 2 ? 1 : 1 - lin(P, 2.2, 2.6));
+        compU.uFilm.value = P > 1.4 && P < 3.96 ? Math.min(lin(P, 1.4, 1.8), 1 - lin(P, 3.85, 3.96)) : 0;
       }
       { // lights: down while beat 03 rests, back on with the gold wave, spreading from David's letter
         vB.copy(cam.position).addScaledVector(skyU.uSun.value, 100).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);   // the light comes from the sun
         if (P === 2 && (rest || shot)) dkRest = easeS(lin(tIn, 2.6, 6.9));                    // night falls as the sun goes under
         const dk = P < 2 ? 0 : P === 2 ? dkRest : P < 3 ? (shot ? 1 : dkRest) : 0;
         compU.uDark.value = dk; compU.uLR.value = P <= 2 ? -.2 : mix(-.2, 2.8, Math.pow(lin(s2, .12, .85), 1.15));
-        compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .4)) * .9;          // the sun wakes: a swelling glow on the horizon
+        compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .4)) * .6;          // the sun wakes: a swelling glow on the horizon
         if (P < 2) dkRest = 0;
       }
       const e = Math.min(1, 1.9 * lin(s1, R0, R1)); const a = sm(lin(e, .05, .23));
