@@ -323,6 +323,8 @@ async function start() {
   const blackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blackTex.needsUpdate = true;
   // the personal video, as an instant print floating in the scene
   const vid = root.querySelector('video.print-src');
+  { const warm = () => { vid.preload = 'auto'; try { vid.load(); } catch (e) {} ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(k => removeEventListener(k, warm)); };   // fetch the 1.5 MB print only once the visitor moves
+    ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(k => addEventListener(k, warm, { passive: true, once: true })); }
   const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace;
   const finalMat = new THREE.ShaderMaterial({
     uniforms: {

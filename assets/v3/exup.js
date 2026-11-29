@@ -76,7 +76,7 @@ setLang(initial, true);
 $$('[data-split]').forEach(el => el.classList.add('split'));
 $$('[data-reveal],[data-split]').forEach(el => io.observe(el));
 let firstVisit = true; try { firstVisit = !sessionStorage.getItem('exup-boarded'); } catch (e) {}
-const bootDelay = RM ? 0 : (firstVisit ? 1150 : 380);
+const bootDelay = RM ? 0 : (firstVisit ? 650 : 260);
 requestAnimationFrame(() => html.classList.add('boot'));
 setTimeout(() => { html.classList.add('booted'); document.dispatchEvent(new Event('exup:booted')); try { sessionStorage.setItem('exup-boarded', '1'); } catch (e) {} }, bootDelay);
 
@@ -208,6 +208,8 @@ const vio = new IntersectionObserver(es => es.forEach(e => {
 }), { threshold: 0.08 });
 $$('video[data-inview]').forEach(v => vio.observe(v));
 EXUP.watchVideo = v => vio.observe(v);
+const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = e.target.dataset.poster; pio.unobserve(e.target); } }), { rootMargin: '900px 0px' });
+$$('video[data-poster]').forEach(v => pio.observe(v));
 
 /* ---------------- count-up ---------------- */
 const cio = new IntersectionObserver(es => es.forEach(e => {

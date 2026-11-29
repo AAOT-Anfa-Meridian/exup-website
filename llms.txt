@@ -1,0 +1,25 @@
+# EXUP
+
+> EXUP turns cold outreach into a personal video of the founder. An AI clone of you (face, voice, way of speaking) records a video for each contact, says their name, speaks their language, and the video is delivered on the channel they actually read: email, LinkedIn, WhatsApp or Instagram DMs. Clients see up to 30× more replies than with cold email.
+
+EXUP is run by Yanis Benchekroun (Co-Founder & President) and David Zufrieden (Co-Founder & CTO). Contact: benchekroun@anfameridian.com. Book a 15-minute call: https://calendly.com/benchekroun-anfameridian/15min
+
+## Pages
+
+- [Home](https://exup.world/): what EXUP does, how it works, results.
+- [Intro film](https://exup.world/presenter.html): "I was never here", a seven-beat interactive film where every frame, including the founder, was generated.
+- [Our story](https://exup.world/story.html): why the founders built EXUP and who they are.
+- [The problem](https://exup.world/problem.html): why cold email stopped working.
+- [Trust and security](https://exup.world/trust.html): consent, data handling, GDPR, client testimonials.
+- [FAQ and contact](https://exup.world/faq.html): setup time, channels, languages, pricing, ownership, cancellation.
+
+## Key facts
+
+- Setup: 14 days end to end. Day 1 is a 30-minute recording session; no manual work for the client after that.
+- Channels: email, LinkedIn, WhatsApp and Instagram DMs natively; SMS and Telegram on request.
+- Languages: any language; pronunciation tuned per client (English, French, Spanish, German, Italian, Portuguese, Arabic, Hebrew, Turkish, Hindi, Mandarin, Japanese, Korean, Russian and more).
+- Privacy: GDPR aligned by design, EU hosting on request, client data never used to train third-party models.
+- Ownership: the client owns their avatar, voice and likeness; used only with explicit consent and deleted on request.
+- Contracts: monthly plans cancellable with 30 days' notice; annual plans at end of term. Avatar files destroyed within 30 days of cancellation.
+- Pricing: Starter $1,500/month (single sender, single channel, up to 500 videos a month); Growth $3,000–$4,000/month (multiple senders, multi-channel, up to 3,000 videos a month); Scale $6,000–$10,000/month (unlimited senders and channels, dedicated account manager, custom integrations). Enterprise and white-label pricing on request.
+- Reply rate: volume-weighted mean reply rate against the client's own baseline on comparable campaigns, across 100+ campaigns and 16 industries (2024 to 2026).

@@ -39,3 +39,16 @@ Sketchfab, Poly Haven (direct), ambientCG, Freesound and Quaternius are blocked 
 | WhatsApp logo | `assets/v3/presenter/ch/whatsapp.png` | Supplied by the EXUP team | Trademark of WhatsApp LLC (Meta) | Nominative use to name a supported channel. Trimmed, 239×240 PNG. Before the public launch, check WhatsApp's brand guidelines: they restrict modifying, rotating or animating the logo. |
 | LinkedIn logo | `assets/v3/presenter/ch/linkedin.png` | Supplied by the EXUP team | Trademark of LinkedIn Corporation (Microsoft) | Same: nominative use; LinkedIn's brand guidelines restrict altering, rotating or animating the "in" logo. 220×220 PNG. |
 | Gmail logo | `assets/v3/presenter/ch/gmail.png` | Supplied by the EXUP team | Trademark of Google LLC | Same: nominative use; check Google's brand permissions before launch. 200×150 PNG on a white app tile. |
+
+## Optimisation copies (Nov 2026, mobile speed pass)
+
+Derived files only: same source and licence as the original listed above; no new third-party material.
+
+| Derived file | From | Optimisation |
+|---|---|---|
+| `assets/v3/presenter/{crane,laptop,descent,seal,pupil,dive}-m.mp4` | the matching HeyGen plates | 540p, H.264 CRF 26, no audio, faststart; served when the screen is small |
+| `assets/v3/presenter/yanis-gs-m.mp4` | `yanis-gs.mp4` | 540p, CRF 22, AAC 96 kbps |
+| `assets/v3/presenter/{desk,topdown}-m.jpg`, `assets/v3/vortex/{hublot,piscine,yanis,iris}-m.jpg` | the matching 1920 px stills | 1280 px, JPEG q80, progressive |
+| `assets/bg/{terrace,mosaic}-m.jpg`, `assets/v3/img/story-hero-m.jpg` | page hero backgrounds | 900 px, JPEG q74, progressive (built automatically by `v3/build.py`) |
+| `assets/fonts/{biffur,josefin,stix-italic}.woff2` | the fonts already embedded in `assets/fonts.css` (same licences as listed for each font) | extracted to files; Josefin and STIX subset to Latin + punctuation |
+| `assets/og/exup-share.jpg` (1200×630) | `assets/v3/presenter/arrival-poster.jpg` (EXUP-owned HeyGen frame) + Biffur/Josefin type | share image for LinkedIn, WhatsApp, X; no third-party marks |

@@ -19,7 +19,7 @@ if (hero && FINE && !RM) {
 /* split-flap: letters shuffle through the alphabet before landing */
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function flap(el, total = 900) {
-  if (!el || RM) return;
+  if (!el || RM || matchMedia('(max-width: 760px)').matches) return;   // phones: the title shows at once (speed, no layout shift)
   const leaves = [];
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const texts = []; let t; while ((t = w.nextNode())) texts.push(t);
@@ -34,6 +34,7 @@ function flap(el, total = 900) {
     });
     tn.replaceWith(frag);
   });
+  leaves.forEach(s => { const w = s.getBoundingClientRect().width; if (w) { s.style.width = w + 'px'; s.style.textAlign = 'center'; } });   // each leaf keeps its letter's width: no layout shift
   const t0 = performance.now();
   leaves.forEach((s, i) => { s._end = 260 + i / leaves.length * (total - 260) + Math.random() * 120; });
   (function step(now) {

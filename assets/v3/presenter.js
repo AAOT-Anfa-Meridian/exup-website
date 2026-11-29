@@ -294,16 +294,21 @@ async function boot() {
 
   /* ---------- renderer & assets ---------- */
   const mobile = matchMedia('(max-width: 760px)').matches;
+  // phones and small tablets get 540p plates (≈ 6 MB in all instead of ≈ 33 MB)
+  const small = mobile || (matchMedia('(pointer: coarse)').matches && Math.max(screen.width, screen.height) <= 1180);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
   renderer.autoClear = false;
   const loader = new THREE.TextureLoader();
   const A = 'assets/v3/presenter/';
-  const [tTop, tDesk, tPoster] = await Promise.all(['topdown.jpg', 'desk.jpg', shot ? 'arrival-end.jpg' : 'arrival-poster.jpg'].map(f => loader.loadAsync(A + f)));
+  const [tTop, tDesk, tPoster] = await Promise.all([small ? 'topdown-m.jpg' : 'topdown.jpg', small ? 'desk-m.jpg' : 'desk.jpg', shot ? 'arrival-end.jpg' : 'arrival-poster.jpg'].map(f => loader.loadAsync(A + f)));
   for (const t of [tTop, tDesk]) { t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
-  const mkVid = (src, loop) => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); return v; };
-  const vArr = mkVid(A + (mobile ? 'arrival-m.mp4' : 'arrival.mp4'), false);
-  const vY = mkVid(A + 'yanis-gs.mp4', true);
+  // every plate starts with its metadata only; the frames are fetched just before their scene (see warm())
+  const mkVid = (src, loop, eager = false) => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop, playsInline: true, preload: eager || shot ? 'auto' : 'metadata', crossOrigin: 'anonymous' }); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); return v; };
+  const M = n => A + n + (small ? '-m.mp4' : '.mp4');
+  const warm = (...vs) => vs.forEach(v => { if (v && v.preload !== 'auto') { v.preload = 'auto'; try { v.load(); } catch (e) {} } });
+  const vArr = mkVid(A + (small ? 'arrival-m.mp4' : 'arrival.mp4'), false, true);
+  const vY = mkVid(M('yanis-gs'), true);
   const tArr = new THREE.VideoTexture(vArr), tY = new THREE.VideoTexture(vY);
   // optional generated transition plates (first frame / last frame matched)
   // which generated plates are shipped: declared on the section (no network probe), otherwise probed
@@ -311,17 +316,17 @@ async function boot() {
   const has = async n => declared ? declared.includes(n) : exists(A + n + '.mp4');
   const [hasCrane, hasDive, hasLap, hasDesc, hasSeal, hasPup] = await Promise.all([has('crane'), has('dive'), has('laptop'), has('descent'), has('seal'), has('pupil')]);
   const hasEye = hasSeal && hasPup;
-  const vSeal = hasEye ? mkVid(A + 'seal.mp4', false) : null, tSeal = vSeal ? new THREE.VideoTexture(vSeal) : null;
-  const vPup = hasEye ? mkVid(A + 'pupil.mp4', false) : null, tPup = vPup ? new THREE.VideoTexture(vPup) : null;
+  const vSeal = hasEye ? mkVid(M('seal'), false) : null, tSeal = vSeal ? new THREE.VideoTexture(vSeal) : null;
+  const vPup = hasEye ? mkVid(M('pupil'), false) : null, tPup = vPup ? new THREE.VideoTexture(vPup) : null;
   if (vSeal) { vSeal.addEventListener('loadedmetadata', () => { try { vSeal.currentTime = SEAL_IN; } catch (e) {} }); vPup.addEventListener('loadedmetadata', () => { try { vPup.currentTime = PUP_IN; } catch (e) {} }); }
-  const vCrane = hasCrane ? mkVid(A + 'crane.mp4', false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
-  const vDive = hasDive ? mkVid(A + 'dive.mp4', false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
+  const vCrane = hasCrane ? mkVid(M('crane'), false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
+  const vDive = hasDive ? mkVid(M('dive'), false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
   // drone descent plate: first frame = the porthole (hublot.jpg), last frame = the pool plate's first frame
-  const vDesc = hasDesc && vDive ? mkVid(A + 'descent.mp4', false) : null, tDesc = vDesc ? new THREE.VideoTexture(vDesc) : null;
+  const vDesc = hasDesc && vDive ? mkVid(M('descent'), false) : null, tDesc = vDesc ? new THREE.VideoTexture(vDesc) : null;
   if (vDesc) { const fit = () => { if (vDesc.duration) DIVE_AT = DESC_AT + vDesc.duration; }; vDesc.addEventListener('loadedmetadata', fit); fit(); }
   const descDone = () => !vDesc || (shot ? tIn >= DIVE_AT : vDesc.ended || (vDesc.duration && vDesc.currentTime >= vDesc.duration - .06));
   // laptop plate: the miniature is the lid of a laptop that opens onto an inbox; the envelopes rise out of that inbox
-  const vLap = hasLap ? mkVid(A + 'laptop.mp4', false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
+  const vLap = hasLap ? mkVid(M('laptop'), false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
   const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
   if (vLap) { LE = .55; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
   if (vCrane) { CE = .6; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
@@ -332,6 +337,7 @@ async function boot() {
     { name: 'dpool', src: A + 'dive-start.jpg', px: 0, py: 0, pr: .001, shape: 'circle', k: .25 }];
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
   const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
+  if (small) vcfg.layers.forEach(l => { if (/\/vortex\/[a-z]+\.jpg$/.test(l.src)) l.src = l.src.replace(/\.jpg$/, '-m.jpg'); });   // phones: 1280 px stills
   const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.25 : 1.75 });
 
   const NIGHT = new THREE.Color(0x0A1730);
@@ -616,7 +622,7 @@ async function boot() {
   /* ---------- cinema finish: bloom on the highlights, chromatic edge, vignette, film grain ---------- */
   const POST = !params.has('nopost');
   const BLOOM = POST && !mobile;
-  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 2 : 4, type: THREE.HalfFloatType });
   const rtB1 = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB2 = rtB1.clone();
   const postScene = new THREE.Scene(), postQuad = new THREE.Mesh(quad, null); postQuad.frustumCulled = false; postScene.add(postQuad);
   const brightM = new THREE.ShaderMaterial({ uniforms: { tS: { value: null } }, vertexShader: QUAD_VS, depthTest: false,
@@ -775,7 +781,7 @@ async function boot() {
   soundBtn.addEventListener('click', () => setSound(!soundOn));
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
-  let ff = 1, spd = 1, holdT = 0, tmS = 1;
+  let ff = 1, spd = 1, holdT = 0, tmS = 1; const warmed = [0, 0, 0];
   // while Yanis is still talking, the 05 → 06 move stops when his circle sits in the porthole; it goes on when his message ends
   const Y_CIRCLE = 4.74, yHold = () => !shot && yStarted && !yDone && P >= 4 && P <= Y_CIRCLE;
   const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
@@ -791,9 +797,16 @@ async function boot() {
   }
   const rate = (v, r) => { if (v && Math.abs(v.playbackRate - r) > .02) v.playbackRate = r; };
 
+  let idle = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (!shot && !started && ++idle > 4) { last = now; return; }   // behind the gate: draw the poster once, then rest (CPU, battery, first paint)
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
+    if (!shot && started) {              // fetch each plate a scene ahead of where the film is
+      if (!warmed[0]) { warmed[0] = 1; warm(vCrane, vLap); }
+      if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); }
+      if (!warmed[2] && Math.max(P, target) >= 2.5) { warmed[2] = 1; warm(vDesc, vDive); }
+    }
     if (!shot && !started) { tIn = 0; }
     else if (!shot) {
       // one beat at a time plays at full length; when several beats are pending it catches up faster (never slower)

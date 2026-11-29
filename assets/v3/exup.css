@@ -188,7 +188,7 @@ body.no-rail .rail{opacity:0;pointer-events:none}
 
 /* ---------- boarding intro ---------- */
 .intro{position:fixed;inset:0;z-index:150;pointer-events:none;display:grid;place-items:center}
-.intro .lb{position:absolute;left:0;right:0;height:50.5%;background:#05101f;transition:transform 1.25s var(--ease-io)}
+.intro .lb{position:absolute;left:0;right:0;height:50.5%;background:#05101f;transition:transform .9s var(--ease-io)}
 .intro .lb.t{top:0}.intro .lb.b{bottom:0}
 .intro .hz{position:absolute;left:50%;top:50%;width:0;height:1px;background:var(--gold);transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(226,200,147,.9);transition:width .7s var(--ease),opacity .4s .9s}
 .intro .route{position:relative;z-index:2;display:flex;gap:18px;align-items:center;color:var(--cream);opacity:0;transition:opacity .5s}
@@ -736,3 +736,5 @@ html.booted .page-hero .bgimg{transform:scale(1)}
 .tq figcaption i{font-size:14px;color:var(--mute)}
 .tq:nth-child(7){grid-column:2}
 @media (max-width:900px){.tq-top{grid-template-columns:1fr}.tq-grid{grid-template-columns:1fr}.tq:nth-child(7){grid-column:auto}}
+
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
