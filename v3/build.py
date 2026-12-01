@@ -16,7 +16,7 @@ ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "EXUP", "url": SI
        "founder": [{"@type": "Person", "name": "Yanis Benchekroun", "jobTitle": "Co-Founder & President", "sameAs": "https://linkedin.com/in/yanisbenchek"},
                    {"@type": "Person", "name": "David Zufrieden", "jobTitle": "Co-Founder & CTO", "sameAs": "https://www.linkedin.com/in/david-zufrieden/"}]}
 SITE_LD = {"@type": "WebSite", "@id": SITE + "/#site", "name": "EXUP", "url": SITE + "/", "publisher": {"@id": SITE + "/#org"}, "inLanguage": ["en", "fr"]}
-PUBLIC = ['index.html', 'presenter.html', 'story.html', 'problem.html', 'trust.html', 'faq.html']
+PUBLIC = ['index.html', 'home.html', 'story.html', 'problem.html', 'trust.html', 'faq.html']
 def url_of(name): return SITE + '/' if name == 'index.html' else f'{SITE}/{name}'
 def faq_ld(body):
     qa = re.findall(r'data-i18n="(q\d+)">([^<]+)</span>.*?data-i18n="a\d+">(.*?)</p>', body, flags=re.S)
@@ -40,7 +40,7 @@ def seo(name, meta, body):
     t, d, u = _h.escape(meta['TITLE']), _h.escape(meta.get('DESC', '')), url_of(name)
     graph = [ORG, SITE_LD, {"@type": "WebPage", "@id": u, "url": u, "name": meta['TITLE'], "description": meta.get('DESC', ''), "isPartOf": {"@id": SITE + "/#site"}, "about": {"@id": SITE + "/#org"}}]
     if name == 'faq.html': graph.append(faq_ld(body))
-    if name in ('index.html', 'presenter.html'):
+    if name in ('index.html', 'home.html'):
         graph.append({"@type": "Service", "name": "Personal AI video outreach", "provider": {"@id": SITE + "/#org"}, "areaServed": "Worldwide",
                       "description": "An AI clone of the founder records a personal video for each contact, by name and in their language, delivered by email, LinkedIn or WhatsApp."})
     hero = re.search(r'class="page-hero".*?background-image:url\(([^)]+)\)', body, flags=re.S)

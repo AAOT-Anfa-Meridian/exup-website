@@ -1,374 +1,85 @@
-<!-- TITLE: EXUP — Speak to anyone. -->
-<!-- DESC: Your AI clone sends personal videos to each contact, by name, in their language, on email, LinkedIn and WhatsApp. Up to 30× more replies than cold email. -->
-<!-- BODY: home -->
-<!-- PAGE: home -->
+<!-- TITLE: EXUP — I was never here. Personal AI video outreach -->
+<!-- DESC: I can’t be in every room, so I cloned myself. EXUP sends a personal video of you to each contact, by name, in their language, on the channel they read. -->
+<!-- BODY: lab pres-page -->
+<!-- PAGE: presenter -->
 <!-- THEME: night -->
 <!-- FROM: Monaco -->
-<!-- JS: assets/v3/home.js -->
-<!-- MODULE: assets/v3/arrival/arrival.js, assets/v3/pool.js -->
+<!-- MODULE: assets/v3/presenter.js -->
 
-<!-- ============ 01 · ARRIVAL (WebGL) — "He was never here." ============ -->
-<section class="arrival ch" id="arrival" data-theme-sec="night" data-chapter="Arrival" data-chapter-fr="L’arrivée">
+<div class="sr-only">
+  <h1>EXUP — I was never here. Personal AI video outreach.</h1>
+  <p>EXUP turns cold outreach into a personal video of the founder: an AI clone of you speaks to each contact by name, in their language, and the video is delivered on the channel they actually read (email, LinkedIn, WhatsApp).</p>
+  <ol>
+    <li>I can’t be in every room. Monaco, 19:42. One city at a time.</li>
+    <li>I was never here. Every frame you just watched was generated. Even me.</li>
+    <li>And cold emails all look the same. 10,000 messages. Same size. Same silence.</li>
+    <li>But my network is gold. Every contact deserves a message made for them.</li>
+    <li>So I cloned myself. My AI clone talks to each of them. By name, in their language.</li>
+    <li>Now I’m wherever they are. A video for them alone. WhatsApp, LinkedIn, email.</li>
+    <li>Your turn. 15 minutes with me. The real one.</li>
+  </ol>
+  <p><a href="home.html">How it works</a> · <a href="story.html">Our story</a> · <a href="problem.html">The problem</a> · <a href="trust.html">Trust and security</a> · <a href="faq.html">FAQ</a> · <a href="https://calendly.com/benchekroun-anfameridian/15min">Book a 15-minute call</a></p>
+</div>
+<section class="pres" id="pres" data-beat="0" data-plates="crane,dive,laptop,descent,seal,pupil" data-music="assets/v3/presenter/music.mp3" aria-label="EXUP in seven beats">
+  <script type="application/json" class="vx-cfg">{"twist":0.28,"layers":[
+    {"name":"porthole","src":"assets/v3/vortex/hublot.jpg","px":-0.002,"py":0.0165,"pr":0.199,"shape":"circle","k":0.32,"reveal":0.55},
+    {"name":"pool","src":"assets/v3/vortex/piscine.jpg","px":-0.0142,"py":0.0308,"pr":0.151,"shape":"rect","pa":0.477,"round":0.18,"k":0.32},
+    {"name":"phone","src":"assets/v3/vortex/yanis.jpg","px":-0.009,"py":0.0717,"pr":0.083,"shape":"circle","k":0.31},
+    {"name":"iris","src":"assets/v3/vortex/iris.jpg","px":0.002,"py":-0.0175,"pr":0.094,"shape":"circle","k":0.25}
+  ]}</script>
   <div class="stage">
+    <canvas class="vx" aria-hidden="true"></canvas>
     <canvas class="gl" aria-hidden="true"></canvas>
-    <div class="still" aria-hidden="true"><picture><source media="(max-width:900px)" srcset="assets/v3/img/arrival-still-m.jpg"><img src="assets/v3/img/arrival-still.jpg" alt="" fetchpriority="high"></picture></div>
-    <video class="print-src" muted playsinline preload="metadata" crossorigin="anonymous" src="assets/video/yanis-en.mp4?v=3" poster="assets/video/yanis-lang.jpg?v=3" aria-hidden="true"></video>
-
-    <div class="beat b-hero" data-beat="-1,0.085">
-      <span class="eyebrow c caps" data-i18n="ar.k">EXUP · Personal video outreach</span>
-      <h1 class="bf flap" id="heroTitle" data-i18n="h.t"><span class="row">Speak to</span><span class="row">anyone.</span></h1>
-      <p class="sub" data-i18n="hero.sub">Your face. Your voice. Thousands of real conversations.</p>
-      <p class="stat"><b><span data-count="30" data-from="1">30</span>×</b><span data-i18n="h.st">more replies than cold email</span></p>
-      <div class="ctas">
-        <button class="btn btn-cream" id="xpBtn" type="button" data-magnetic><span class="ic play ring-pulse"><svg><use href="#i-play"/></svg></span><span data-i18n="xp.btn">Click here to get the experience</span></button>
-        <a class="btn btn-terra cal" href="#" data-magnetic><span class="ic"><svg><use href="#i-cal"/></svg></span><span data-i18n="h.cal">Click here to book a call</span></a>
+    <div class="pr-rm" aria-hidden="true">
+      <img src="assets/v3/presenter/arrival-end.jpg" alt="" loading="lazy" decoding="async"><img src="assets/v3/presenter/desk.jpg" alt="" loading="lazy" decoding="async"><img src="assets/v3/presenter/topdown.jpg" alt="" loading="lazy" decoding="async">
+      <img src="assets/v3/presenter/topdown.jpg" alt="" loading="lazy" decoding="async"><img src="assets/v3/vortex/yanis.jpg" alt="" loading="lazy" decoding="async"><img src="assets/v3/vortex/piscine.jpg" alt="" loading="lazy" decoding="async"><img src="assets/v3/vortex/yanis.jpg" alt="" loading="lazy" decoding="async">
+    </div>
+    <header class="pr-head">
+      <span class="pr-count"><b>01</b><span class="sep">/ 07</span><i class="pr-kick"></i></span>
+      <div class="pr-lines"></div>
+      <p class="pr-sub"></p>
+    </header>
+    <a href="#" class="cal pr-book" data-i18n="ps.book">Book a call</a>
+    <a href="#after-pres" class="pr-skip" data-i18n="ps.skip">Skip intro</a>
+    <button class="pr-replay" type="button"><span aria-hidden="true">↺</span> <span data-i18n="ps.replay">Replay</span></button>
+    <div class="pr-mail caps" aria-hidden="true">
+      <span><i>To</i>David · CEO, Riviera Capital</span>
+      <span><i>From</i>Yanis · EXUP</span>
+      <span><i data-i18n="ps.subj">Subject</i>30 seconds, made only for you</span>
+    </div>
+    <!-- 06: the channels pop in, turning in 3D (official logos supplied by EXUP) -->
+    <div class="pr-chan" aria-hidden="true">
+      <div class="ch c1"><div class="tile logo"><img src="assets/v3/presenter/ch/whatsapp.png" alt=""><b>1</b></div><span>WhatsApp</span></div>
+      <div class="ch c2"><div class="tile logo"><img src="assets/v3/presenter/ch/linkedin.png" alt=""><b>1</b></div><span>LinkedIn</span></div>
+      <div class="ch c3"><div class="tile logo app"><img src="assets/v3/presenter/ch/gmail.png" alt=""><b>1</b></div><span>Gmail</span></div>
+    </div>
+    <button class="pr-sound" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><span data-i18n="ps.sound">Sound</span></button>
+    <button class="pr-gate" type="button" aria-label="Start">
+      <span class="g-mark"><svg viewBox="0 0 5626 2580" aria-label="EXUP"><use href="#logo"/></svg></span>
+      <span class="g-rule"></span>
+      <span class="g-cta"><span class="g-click" data-i18n="ps.begin">Click to begin</span><span class="g-tap" data-i18n="ps.begin_t">Tap to begin</span></span>
+      <span class="g-snd"><i></i><i></i><i></i><span data-i18n="ps.sndon">Sound on</span></span>
+    </button>
+    <div class="pr-sheet" role="group" aria-label="Book a call">
+      <div class="sh-notif">
+        <img src="assets/img/people/yanis.jpg" alt="" width="44" height="44">
+        <div><b>Yanis · EXUP</b><span data-i18n="ps.sent">Sent you a video · 0:30</span></div>
+        <em data-i18n="ps.now">now</em>
       </div>
-      <a class="cue caps" href="#departures"><i></i><span data-i18n="ar.cue">Scroll · the jet is waiting</span></a>
+      <div class="sh-body">
+        <span class="caps" data-i18n="ps.k">Reply in one tap</span>
+        <h3 data-i18n="ps.h">15 minutes with Yanis.</h3>
+        <a href="#" class="cal sh-cta" data-i18n="ps.cta">Book my 15-min call</a>
+        <span class="sh-note" data-i18n="ps.free">Free · no commitment</span>
+      </div>
     </div>
-
-    <div class="beat cap c-1" data-beat="0.1,0.245"><span class="caps tc">Monaco · <b data-tz="Europe/Monaco">18:42</b> · Stand 1</span><p class="it" data-i18n="ar.c1">Golden hour. A jet is waiting on the tarmac.</p></div>
-    <div class="beat cap c-2" data-beat="0.25,0.375"><span class="caps tc" data-i18n="ar.k2">The meeting</span><p class="it" data-i18n="ar.c2">Michael Thompson, Northridge Partners. Eleven cold emails ignored this month.</p></div>
-    <div class="beat cap c-3" data-beat="0.385,0.485"><span class="caps tc" data-i18n="ar.k3">Then</span><p class="it" data-i18n="ar.c3">Yanis has something to tell him. Face to face.</p></div>
-
-    <div class="beat print-meta" data-beat="0.515,0.725">
-      <span class="caps" data-i18n="ar.pm">Personal video · for Michael Thompson</span>
-      <button class="snd print-snd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i><i></i></span><span data-i18n="d.snd">Turn the sound on</span></button>
-    </div>
-    <div class="beat print-hand" data-beat="0.53,0.72" aria-hidden="true"><span>for Michael —</span></div>
-
-    <div class="beat reveal r-1" data-beat="0.765,0.905">
-      <span class="caps tc" data-i18n="ar.rk">Flash. Look again.</span>
-      <h2 class="bf" data-i18n="ar.rt">He was never here.</h2>
-      <p class="it" data-i18n="ar.rp">This video was never filmed. Yanis’s AI clone made it, for one person, by name.</p>
-    </div>
-    <div class="beat reveal r-2" data-beat="0.91,1.01">
-      <h2 class="mix" data-i18n="ar.r2"><span class="bf">One clone.</span> Thousands of conversations.</h2>
-      <p class="it" data-i18n="ar.r2p">Each one by name. In their language. On the channel they actually read.</p>
-      <a class="cue caps" href="#departures"><i></i><span data-i18n="ar.cue2">See the departures</span></a>
-    </div>
-
-    <div class="clocks">
-      <div class="clock"><span class="caps">Monaco</span><b data-tz="Europe/Monaco">--:--</b></div>
-      <div class="clock"><span class="caps">Paris</span><b data-tz="Europe/Paris">--:--</b></div>
-      <div class="clock"><span class="caps">Los Angeles</span><b data-tz="America/Los_Angeles">--:--</b></div>
-      <div class="clock"><span class="caps">Casablanca</span><b data-tz="Africa/Casablanca">--:--</b></div>
-    </div>
-    <div class="ar-prog" aria-hidden="true"><i></i></div>
-    <p class="hint caps" aria-hidden="true" data-i18n="ar.hint">Click anywhere · be the paparazzo</p>
+    <div class="pr-hint caps" aria-hidden="true">Scroll <span>↓</span></div>
+    <nav class="pr-nav" aria-label="Beats">
+      <button class="pr-prev" aria-label="Previous beat">←</button>
+      <span class="pr-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <button class="pr-next" aria-label="Next beat">→</button>
+    </nav>
   </div>
 </section>
 
-<!-- ============ 02 · DEPARTURES (live demo) ============ -->
-<section class="demo ch" id="departures" data-theme-sec="navy" data-chapter="Departures" data-chapter-fr="Départs">
-  <div class="bgv" aria-hidden="true"><video muted loop playsinline preload="none" data-src="assets/video/demo-bg.mp4" data-inview></video></div>
-  <div class="wrap">
-    <div class="ch-head" style="margin-bottom:0">
-      <span class="eyebrow c" data-reveal data-i18n="d.k">Departures · one clone · every language · every channel</span>
-      <h2 class="mix demo-title" data-split data-i18n="d.t">Your AI clone talks to them, <span class="bf">face to face.</span></h2>
-    </div>
-    <div class="demo-grid">
-      <div class="left" data-reveal>
-        <div class="dep" id="drum">
-          <div class="dep-h caps"><span data-i18n="dep.h">Departures</span><span class="dep-flt">EX 001 · <span data-i18n="dep.sub">Your AI clone</span></span></div>
-          <div class="dep-cols caps"><span data-i18n="dep.c1">Time</span><span data-i18n="dep.c2">Destination</span><span data-i18n="dep.c3">Lang</span><span data-i18n="dep.c4">Status</span></div>
-          <ul>
-            <li data-l="en" tabindex="0"><b>09:12</b><span class="city">New York</span><span class="lg">EN</span><span class="st"></span></li>
-            <li data-l="fr" tabindex="0"><b>09:14</b><span class="city">Paris</span><span class="lg">FR</span><span class="st"></span></li>
-            <li data-l="es" tabindex="0"><b>09:15</b><span class="city">Madrid</span><span class="lg">ES</span><span class="st"></span></li>
-            <li data-l="ar" tabindex="0"><b>09:17</b><span class="city">Dubai</span><span class="lg">AR</span><span class="st"></span></li>
-            <li data-l="zh" tabindex="0"><b>09:20</b><span class="city">Shanghai</span><span class="lg">ZH</span><span class="st"></span></li>
-            <li data-l="ja" tabindex="0"><b>09:22</b><span class="city">Tokyo</span><span class="lg">JA</span><span class="st"></span></li>
-          </ul>
-          <div class="dep-f caps" data-i18n="d.lang">Tap a destination</div>
-        </div>
-        <ul class="demo-lines">
-          <li data-i18n="dl1">Your AI clone.</li>
-          <li data-i18n="dl2">A video for every prospect.</li>
-          <li data-i18n="dl3">Delivered where they read.</li>
-          <li data-i18n="dl4">In their own language.</li>
-        </ul>
-      </div>
-      <div class="msg-wrap" data-reveal="scale">
-        <div class="toast" id="toast"><span class="tile" id="toastIc"></span><div><b id="toastT">Gmail</b><small id="toastS"></small></div><time data-i18n="d.now">now</time></div>
-        <article class="msg" id="msg" data-ch="gmail">
-          <header class="msg-h"><span class="av" id="av">MT</span><div><b id="nm">Michael Thompson</b><small id="co">Northridge Partners</small></div><span class="chip" id="chip">GMAIL · EN</span></header>
-          <div class="msg-b">
-            <div class="subj" id="subj">A personal video for you, Michael</div>
-            <div class="txt" id="txt">Hi Michael, I took the time to record a personal video for you. Worth a play.</div>
-            <div class="vid" data-cursor="Sound" data-cursor-fr="Son"><video id="mv" muted playsinline preload="metadata" poster="assets/video/yanis-lang.jpg?v=3"></video><span class="tag" id="tag">GMAIL · EN</span></div>
-            <span class="seen" data-i18n="d.seen">Sent · Seen</span>
-            <div class="typing" id="typ"><i></i><i></i><i></i></div>
-            <div class="reply" id="rep">Loved it. Are you free Thursday?</div>
-          </div>
-          <div class="msg-in"><span id="inp">Reply…</span><i>➤</i></div>
-        </article>
-      </div>
-      <div class="right" data-reveal data-d="2">
-        <div class="chans" id="chans">
-          <button class="chan on" data-ch="gmail"><span class="tile t-gm"><svg><use href="#i-gm"/></svg></span><span>Gmail</span></button>
-          <button class="chan" data-ch="linkedin"><span class="tile t-li"><svg><use href="#i-li"/></svg></span><span>LinkedIn</span></button>
-          <button class="chan" data-ch="whatsapp"><span class="tile t-wa"><svg><use href="#i-wa"/></svg></span><span>WhatsApp</span></button>
-          <button class="chan" data-ch="instagram"><span class="tile t-ig"><svg><use href="#i-ig"/></svg></span><span>Instagram</span></button>
-        </div>
-        <button class="snd" id="snd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i><i></i></span><span data-i18n="d.snd">Turn the sound on</span></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 03 · THE NOISE ============ -->
-<section class="noise ch" id="noise" data-theme-sec="night" data-chapter="The noise" data-chapter-fr="Le bruit">
-  <div class="stage">
-    <div class="cols" id="cols" aria-hidden="true"></div>
-    <div class="veil" aria-hidden="true"></div>
-    <div class="center">
-      <div class="q1">
-        <span class="eyebrow c" data-i18n="n.k">Your prospect’s inbox, this morning</span>
-        <h2 class="bf h-l" style="margin-top:22px" data-i18n="n.t">Nobody answers anymore.</h2>
-        <p class="lede" style="margin:22px auto 0" data-i18n="n.p">More automation. More messages. Less connection. We all learned to ignore the template.</p>
-        <div class="meter">
-          <div><b id="mSent">0</b><span class="caps" data-i18n="n.sent">Sent</span></div>
-          <div class="r"><b id="mRep">0</b><span class="caps" data-i18n="n.rep">Replies</span></div>
-        </div>
-      </div>
-      <div class="q2">
-        <h2 class="bf pair" data-i18n="n.pair">People answer to people.<span>Not to templates.</span></h2>
-        <div class="one">
-          <video muted loop playsinline preload="none" poster="assets/video/yanis-lang.jpg?v=3" data-src="assets/video/yanis-en.mp4?v=3" data-inview id="oneVid"></video>
-          <div>
-            <span class="from" data-i18n="n.from">Yanis · personal video</span>
-            <p data-i18n="n.msg">“Hi Michael, I saw you work at Northridge Partners. I’d be very happy to meet over coffee.”</p>
-            <span class="ok"><i></i><span data-i18n="n.ok">Michael replied · 2 min later</span></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 04 · YOUR NETWORK IS GOLD ============ -->
-<section class="gold-ch ch" id="gold" data-theme-sec="night" data-chapter="Your network is gold" data-chapter-fr="Votre réseau vaut de l’or">
-  <div class="stage">
-    <div class="sky" aria-hidden="true"><video id="planeBg" muted loop playsinline preload="none" poster="assets/video/plane-bg.jpg" data-src="assets/video/plane-bg.mp4" data-src-m="assets/video/plane-bg-m.mp4" data-poster-m="assets/video/plane-bg-m.jpg"></video></div>
-    <div class="t"><h2 class="mix" id="goldTitle" data-i18n="g.t">Your network is <span class="bf">g<span class="o0">o</span>ld.</span></h2></div>
-    <div class="after">
-      <h3 class="mix" data-i18n="g.s">So we <span class="bf">put you back</span> into the conversation.</h3>
-      <div class="films">
-        <figure class="film wide" id="howFilm" data-cursor="Play" data-cursor-fr="Lecture">
-          <video preload="none" playsinline poster="assets/video/howitworks.jpg" data-src="assets/video/howitworks.mp4"></video>
-          <div class="play"><span class="disc"><svg><use href="#i-play"/></svg></span><span class="caps" data-i18n="g.play">See how it works</span></div>
-          <figcaption class="lbl"><span data-i18n="g.cap1">EXUP — personalized video outreach</span><span>0:33</span></figcaption>
-        </figure>
-        <figure class="film tall" id="letterFilm">
-          <video muted loop playsinline preload="none" poster="assets/video/plane-film.jpg" data-src="assets/video/plane-film.mp4"></video>
-          <button class="snd" id="letterSnd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i><i></i></span><span data-i18n="g.snd">Sound</span></button>
-          <figcaption class="lbl"><span data-i18n="g.cap2">A letter, reinvented.</span><span>0:16</span></figcaption>
-        </figure>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 05 · HOW WE DO IT (horizontal flight) ============ -->
-<section class="how ch" id="how" data-theme-sec="paper" data-chapter="How we do it" data-chapter-fr="Comment on fait" style="--panels:5">
-  <div class="stage">
-    <div class="track" id="track">
-      <div class="panel"><div class="intro-p">
-        <h2 class="mix h-l" data-i18n="w.t"><span class="it">How do we manage to do this with</span><span class="bf">EXUP?</span></h2>
-        <p data-i18n="v2.l2">It’s hands free. We just need a 2-minute footage of you, then we clone your face, your voice, your expressions. Within 14 days, your AI avatar is ready to deploy thousands of personalized videos across every channel your prospects actually use. Zero manual work from your side after the recording session.</p>
-      </div></div>
-      <div class="panel"><div class="step">
-        <div class="stamp" style="--rot:-2deg"><video muted loop playsinline preload="none" poster="assets/video/step1.jpg" data-src="assets/video/step1.mp4" data-inview></video><span class="pm">EXUP<br>STEP · I<br>MONACO</span></div>
-        <div class="copy"><span class="bf lab" data-i18n="sl1">Step one</span><h3 class="bf" data-i18n="st1.t">We clone you</h3><p data-i18n="st1.p">A hyperrealistic digital version of you. Your face, your voice, the way you talk and move.</p></div>
-      </div></div>
-      <div class="panel"><div class="step">
-        <div class="stamp" style="--rot:1.6deg"><video muted loop playsinline preload="none" poster="assets/video/step2.jpg" data-src="assets/video/step2.mp4" data-inview></video><span class="pm">EXUP<br>STEP · II<br>PARIS</span></div>
-        <div class="copy"><span class="bf lab" data-i18n="sl2">Step two</span><h3 class="bf" data-i18n="st2.t">We create personalized videos</h3><p data-i18n="st2.p">Hundreds of personal videos, each one made for one person. Named, contextual, signed by your face.</p></div>
-      </div></div>
-      <div class="panel"><div class="step">
-        <div class="stamp" style="--rot:-1.2deg"><video muted loop playsinline preload="none" poster="assets/video/step3.jpg" data-src="assets/video/step3.mp4" data-inview></video><span class="pm">EXUP<br>STEP · III<br>L.A.</span></div>
-        <div class="copy"><span class="bf lab" data-i18n="sl3">Step three</span><h3 class="bf" data-i18n="st3.t">We send everywhere</h3><p data-i18n="st3.p">Wherever each prospect actually opens messages. Sequenced, tracked, followed up.</p></div>
-      </div></div>
-      <div class="panel"><div class="step">
-        <div class="stamp" style="--rot:2deg"><video muted loop playsinline preload="none" poster="assets/video/step4.jpg" data-src="assets/video/step4.mp4" data-inview></video><span class="pm">EXUP<br>STEP · IV<br>CASA</span></div>
-        <div class="copy"><span class="bf lab" data-i18n="sl4">Step four</span><h3 class="bf" data-i18n="st4.t">They reply to you</h3><p data-i18n="st4.p">Real conversations, straight to your inbox. Warm leads instead of cold silence.</p></div>
-      </div></div>
-    </div>
-    <div class="count caps"><span id="hStep">01 / 05</span><span class="bar-p"><i></i></span></div>
-  </div>
-</section>
-
-<!-- ============ 06 · MEANWHILE, YOU. (WebGL pool) ============ -->
-<section class="meanwhile ch" id="meanwhile" data-theme-sec="night" data-chapter="Meanwhile, you." data-chapter-fr="Pendant ce temps, vous.">
-  <div class="stage">
-    <canvas class="pool" aria-hidden="true"></canvas>
-    <div class="mw-grid wrap">
-      <div class="mw-copy">
-        <span class="eyebrow" data-reveal data-i18n="mw.k">While your clone works</span>
-        <h2 class="bf" data-split data-i18n="mw.t">Meanwhile, you.</h2>
-        <p class="it" data-reveal data-i18n="mw.p">Your clone takes a thousand first meetings. You take the afternoon off. The replies come to you.</p>
-        <div class="stamp30" id="stamp30" aria-label="30 times more replies than cold email"><b>30×</b><span data-i18n="h.st">more replies than cold email</span><i class="caps">EXUP · MONACO</i></div>
-        <p class="note" data-reveal data-i18n="t.note">Volume-weighted mean across 100+ campaigns in 16 industries (2024–2026). Individual results vary.</p>
-      </div>
-      <figure class="mw-film" data-reveal="scale" data-cursor="Sound" data-cursor-fr="Son">
-        <video muted loop playsinline preload="none" poster="assets/video/pool.jpg" data-src="assets/video/pool.mp4" data-inview id="poolVid"></video>
-        <figcaption class="caps"><span data-i18n="mw.cap">Yanis · 3:12 pm</span><span class="rc"><span data-i18n="mw.rep">Replies</span> <b id="mwCount">0</b></span></figcaption>
-      </figure>
-    </div>
-    <div class="pings" id="pings" aria-live="off"></div>
-    <p class="hint caps" aria-hidden="true" data-i18n="mw.hint">Move across the water</p>
-  </div>
-</section>
-
-<!-- ============ 06 · VOICES (arrivals board) ============ -->
-<section class="voices ch" id="voices" data-theme-sec="night" data-chapter="Voices" data-chapter-fr="Témoignages">
-  <div class="wrap">
-    <div class="ch-head">
-      <span class="eyebrow c" data-reveal data-i18n="v.k">Arrivals · our clients</span>
-      <h2 class="mix h-l" data-split data-i18n="tm.t">Our clients, <span class="bf gold">in their words.</span></h2>
-    </div>
-    <div class="board" data-reveal>
-      <div class="board-top">
-        <span class="bf" data-i18n="v.board">Arrivals</span>
-        <div class="tabs" id="tabs">
-          <button class="on" data-f="all" data-i18n="v.all">All</button>
-          <button data-f="sell" data-i18n="tm.c1">To sell</button>
-          <button data-f="retain" data-i18n="tm.c2">To retain</button>
-          <button data-f="activate" data-i18n="tm.c3">To activate</button>
-        </div>
-      </div>
-      <div class="board-body">
-        <div class="rows" id="rows">
-          <div class="hd"><span data-i18n="v.h1">Passenger</span><span data-i18n="v.h2">From</span><span data-i18n="v.h3">Purpose</span><span>Status</span></div>
-        </div>
-        <div class="quote" id="quote" aria-live="polite">
-          <div class="swap who"><img id="qImg" src="assets/img/people/stephane.jpg" alt=""><div><b id="qName">Stéphane Ohayon</b><i id="qRole">Real Estate Developer</i></div></div>
-          <blockquote class="swap" id="qText"></blockquote>
-          <div class="swap cat"><span class="eyebrow" id="qTag">To sell</span><b id="qLead"></b><p id="qPain"></p></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 07 · TRUST ============ -->
-<section class="trust-ch ch" id="trust" data-theme-sec="cream" data-chapter="Trust" data-chapter-fr="Confiance">
-  <div class="wrap">
-    <div class="ch-head">
-      <span class="eyebrow c" data-reveal data-i18n="t2.k">Trust is the key word</span>
-      <h2 class="mix" style="margin-top:20px" data-split data-i18n="t2.t">More replies than cold email. Because <span class="bf">a face</span> brings the human back in.</h2>
-      <div class="facts" data-reveal data-d="2">
-        <div><b>100+</b><span class="caps" data-i18n="t.f1">Campaigns</span></div>
-        <div><b>16</b><span class="caps" data-i18n="t.f2">Industries</span></div>
-        <div><b>4</b><span class="caps" data-i18n="t.f3">Channels</span></div>
-      </div>
-    </div>
-    <div class="seals">
-      <div class="seal" data-reveal data-d="1"><span class="wax"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.6-3 8.3-7 9.5-4-1.2-7-4.9-7-9.5V6z"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8"/></svg></span><div><b data-i18n="cp1.t">GDPR aligned</b><p data-i18n="cp1.d">Lawful basis, data minimization, and DSR workflows by design.</p></div></div>
-      <div class="seal" data-reveal data-d="2"><span class="wax"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><div><b data-i18n="cp2.t">End-to-end encryption</b><p data-i18n="cp2.d">Data in transit and at rest. Avatar files on isolated storage.</p></div></div>
-      <div class="seal" data-reveal data-d="3"><span class="wax"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/></svg></span><div><b data-i18n="cp5.t">Consent-based avatars</b><p data-i18n="cp5.d">Voice and likeness used only with explicit consent.</p></div></div>
-    </div>
-    <div class="envs">
-      <a class="env" href="story.html" data-reveal data-d="1" data-cursor="Open" data-cursor-fr="Ouvrir">
-        <span class="back"></span>
-        <span class="card"><span class="faces"><img src="assets/img/people/yanis.jpg" alt=""><img src="assets/img/people/david.jpg" alt=""></span><span class="eyebrow" data-i18n="go.k1">Our story</span><b data-i18n="go.t1">How EXUP was born.</b><p data-i18n="go.d1">Two founders. Two problems. One obvious solution.</p><span class="go" data-i18n="go.more1">Read our story →</span></span>
-        <span class="front"></span><span class="flap"></span>
-      </a>
-      <a class="env" href="trust.html" data-reveal data-d="2" data-cursor="Open" data-cursor-fr="Ouvrir">
-        <span class="back"></span>
-        <span class="card"><span class="eyebrow" data-i18n="go.k2">Compliance</span><b data-i18n="go.t2">Trust &amp; data security.</b><p data-i18n="go.d2">GDPR aligned, encrypted end to end, consent-based avatars. Plus 22 certifications and frameworks.</p><span class="go" data-i18n="go.more2">See our trust center →</span></span>
-        <span class="front"></span><span class="flap"></span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 08 · FAQ ============ -->
-<section class="faq ch" id="faq" data-theme-sec="cream" data-chapter="FAQ" data-chapter-fr="FAQ">
-  <div class="wrap faq-grid">
-    <div class="side">
-      <span class="eyebrow" data-reveal>FAQ</span>
-      <h2 class="mix" style="margin-top:20px" data-split data-i18n="faq.t">Questions <em>operators</em> ask before they buy.</h2>
-      <p data-reveal data-i18n="faq.p">Anything else? Write to us. A founder answers, not a bot.</p>
-    </div>
-    <div class="list" data-reveal>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q1">Is my avatar indistinguishable from the real me?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a1">Yes. We clone your face, your voice, your micro expressions and your way of speaking from a 2-minute recording session. After 7 to 10 days of refinement, your closest friends and your family cannot tell the difference in a blind test. We run blind tests on every new client before go-live.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q2">How long does setup take?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a2">14 days end to end. Day 1: recording session (30 minutes). Days 2 to 10: avatar refinement, voice tuning, prompt and variable setup. Days 11 to 14: CRM and channel integration, test send, go-live. No manual work on your side after day 1.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q3">What channels do you support?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a3">Email, LinkedIn, WhatsApp and Instagram DMs natively. SMS and Telegram on request. We handle the channel-specific formatting, timing and anti-spam compliance on each.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q4">What languages do you support?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a4">Any language. Our live roster includes English, French, Spanish, German, Italian, Portuguese, Arabic, Hebrew, Turkish, Hindi, Mandarin, Japanese, Korean, Russian, and any other on client request. Pronunciation is tuned per client.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q5">Is this GDPR compliant?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a5">Yes. GDPR aligned by design: lawful basis, data minimization, DSR workflows, EU hosting on request. We never train third-party models on your data, ever. Full details on our <a href="trust.html">Trust page</a>.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q6">How do you measure reply rate?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a6">Volume-weighted mean reply rate, measured against the client’s own baseline on comparable campaigns. We provide a dashboard with cohort tracking per campaign, per channel and per segment. Numbers are inverse-propensity reweighted across 100+ campaigns and 16 industries (2024 to 2026).</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q7">What if a prospect realizes the video is AI generated?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a7">It rarely happens, because the personalization is high enough that most prospects assume it was recorded for them. When a prospect notices and asks, the honest answer is a competitive edge: “Yes, EXUP cloned my face to send you a video that is still mine, said the way I would say it, because I wanted to reach you specifically and I know you don’t open cold emails anymore.”</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q8">Who owns the avatar?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a8">You do. Your avatar, your voice and your likeness are your property, used only with your explicit consent, and deleted on request at any time. Our contracts include an explicit IP clause confirming you retain all rights over your digital twin.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q9">Can I cancel the service anytime?</span><i aria-hidden="true"></i></button><div class="a"><div><p data-i18n="a9">Yes. Monthly contracts are cancellable with 30 days’ notice. Annual contracts are cancellable at the end of the term. No lock-in, no clawback. If you cancel, your avatar files are destroyed within 30 days per our data retention policy.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false"><span data-i18n="q10">How do you price?</span><i aria-hidden="true"></i></button><div class="a"><div><div data-i18n="a10"><p>Three tiers:</p><ul class="tiers"><li><b>Starter</b><span>$1,500 / month</span><em>Single sender, single channel, up to 500 videos a month.</em></li><li><b>Growth</b><span>$3,000 – $4,000 / month</span><em>Multiple senders, multi-channel, up to 3,000 videos a month.</em></li><li><b>Scale</b><span>$6,000 – $10,000 / month</span><em>Unlimited senders and channels, dedicated account manager, custom integrations.</em></li></ul><p>Enterprise custom pricing for white label and multi-region. Book a call for a tailored quote.</p></div></div></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 09 · BOOK A CALL (boarding pass) ============ -->
-<section class="board-ch ch" id="book" data-theme-sec="terra" data-chapter="Book a call" data-chapter-fr="Réserver">
-  <div class="ghost" aria-hidden="true"><svg><use href="#logo"/></svg></div>
-  <div class="wrap">
-    <div class="ch-head">
-      <span class="eyebrow c" data-reveal data-i18n="b.k">Your boarding pass</span>
-      <h2 class="bf h-xl" data-split data-i18n="v2.t5">Book a call</h2>
-      <p class="lede" data-reveal data-i18n="v2.s5">We’ll create your AI clone and make your first personalized campaign.</p>
-    </div>
-    <div class="pass" id="pass" data-reveal="scale">
-      <div class="main">
-        <div class="top"><span class="logo"><svg><use href="#logo"/></svg></span><span class="caps" data-i18n="b.cls">Boarding pass · First class</span></div>
-        <div class="route">
-          <div><span class="caps" data-i18n="b.from">From</span><span class="bf" data-i18n="b.fromv">Cold email</span></div>
-          <div class="mid" aria-hidden="true"><i></i><svg><use href="#plane"/></svg><i></i></div>
-          <div class="to"><span class="caps" data-i18n="b.to">To</span><span class="bf" data-i18n="b.tov">Replies</span></div>
-        </div>
-        <div class="meta">
-          <div><span class="caps" data-i18n="b.f">Flight</span><b>EX 015</b></div>
-          <div><span class="caps" data-i18n="b.d">Duration</span><b data-i18n="b.dv">15 minutes</b></div>
-          <div><span class="caps" data-i18n="b.w">With</span><b data-i18n="b.wv">The founders</b></div>
-          <div><span class="caps" data-i18n="b.g">Gate</span><b>Calendly</b></div>
-        </div>
-        <form id="miniForm" novalidate>
-          <label class="sr" for="mfEmail">Email</label>
-          <input id="mfEmail" type="email" autocomplete="email" placeholder="you@company.com" data-i18n-ph="you@company.com" data-i18n-ph-fr="vous@entreprise.com">
-          <button class="btn btn-terra" type="submit"><span class="ic"><svg><use href="#i-cal"/></svg></span><span data-i18n="nav.cta">Book a call</span></button>
-        </form>
-        <p class="fine" data-i18n="mf.note">One click · Opens our calendar · No spam</p>
-        <span class="boarded" aria-hidden="true">BOARDED</span>
-      </div>
-      <div class="stub" id="stub" role="button" tabindex="0" data-cursor="Tear" data-cursor-fr="Déchirer" aria-label="Tear the stub to book a call">
-        <span class="caps" data-i18n="b.seat">Seat 1A</span>
-        <span class="qr" aria-hidden="true"></span>
-        <span class="bf" data-i18n="b.stub2">Your<br>first<br>reply</span>
-        <span class="tear"><span data-i18n="b.tear">Tear to board</span><i></i></span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 10 · CONTACT ============ -->
-<section class="contact ch" id="contact" data-theme-sec="night" data-chapter="Contact" data-chapter-fr="Contact">
-  <div class="wrap">
-    <h2 class="bf" data-split data-i18n="ct.t">Let’s talk.</h2>
-    <p class="sub" data-reveal data-i18n="ct.s">Two founders. One direct line. No gatekeepers.</p>
-    <div class="ct">
-      <div class="ct-l" data-reveal>
-        <div class="ct-row"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg></span>
-          <div><small data-i18n="ct.email">Email</small><a href="mailto:benchekroun@anfameridian.com">benchekroun@anfameridian.com</a><a href="mailto:zufriedendavid@gmail.com">zufriedendavid@gmail.com</a></div></div>
-        <div class="ct-row"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6.1 6.1l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg></span>
-          <div><small data-i18n="ct.phone">Phone · WhatsApp · Signal</small><a href="tel:+13108067650">+1 310 806 7650</a></div></div>
-        <div><a class="btn btn-terra cal" href="#" data-magnetic><span class="ic"><svg><use href="#i-cal"/></svg></span><span data-i18n="ct.cta">Book a 15-minute call</span></a></div>
-        <div class="social">
-          <a href="https://www.instagram.com/exup.world/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.9"/><circle class="fill" cx="17.2" cy="6.8" r=".9"/></svg></a>
-          <a href="https://wa.me/13108067650" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/></svg></a>
-          <a href="mailto:benchekroun@anfameridian.com" aria-label="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg></a>
-        </div>
-      </div>
-      <div class="fds" data-reveal data-d="2">
-        <a class="fd" href="https://linkedin.com/in/yanisbenchek" target="_blank" rel="noopener"><img src="assets/img/people/yanis.jpg" alt="Yanis Benchekroun" loading="lazy"><span><b>Yanis Benchekroun</b><i data-i18n="fd.r1">Co-Founder &amp; President</i><em><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16"/></svg>LinkedIn</em></span></a>
-        <a class="fd" href="https://www.linkedin.com/in/david-zufrieden/" target="_blank" rel="noopener"><img src="assets/img/people/david.jpg" alt="David Zufrieden" loading="lazy"><span><b>David Zufrieden</b><i data-i18n="fd.r2">Co-Founder &amp; CTO</i><em><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16"/></svg>LinkedIn</em></span></a>
-      </div>
-    </div>
-  </div>
-</section>
+<div id="after-pres" aria-hidden="true"></div>

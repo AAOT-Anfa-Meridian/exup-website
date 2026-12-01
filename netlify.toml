@@ -2,6 +2,12 @@
 [build]
   publish = "."
 
+# The film is now the entry page
+[[redirects]]
+  from = "/presenter.html"
+  to = "/"
+  status = 301
+
 # Security headers on every response
 [[headers]]
   for = "/*"
