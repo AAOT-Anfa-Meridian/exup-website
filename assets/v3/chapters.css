@@ -374,3 +374,35 @@ body.lab .bar,body.lab .rail{display:none}
 .pr-chan .tile.logo.app img{width:66%;height:66%;filter:none}
 .pr-chan .tile.logo b{top:-4px;right:-4px}
 @media (max-width:760px){html.boot-pre .arrival .b-hero>*,html.boot .arrival .b-hero>*{opacity:1}}   /* phones: the hero text paints at once */
+/* ---- headlines in the middle of the screen, lit as they land (Dec 2026) ---- */
+.pr-head{left:50%;top:50%;transform:translate(-50%,-56%);width:min(1120px,90vw);max-width:none;text-align:center;transition:top .9s var(--ease),transform .9s var(--ease)}
+.pr-line.out{left:0;right:0}
+.pr-line::after{margin:20px auto 0;background:linear-gradient(90deg,rgba(226,200,147,0),var(--gold-hi),rgba(226,200,147,0))}
+.pr-sub{margin:18px auto 0;text-shadow:0 1px 18px rgba(0,0,0,.65)}
+/* the dark pool behind the words */
+.pr-head::before{left:50%;top:50%;width:min(1500px,150vw);height:calc(100% + 56vh);transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(5,9,20,.6),rgba(5,9,20,.32) 52%,rgba(5,9,20,0) 100%)}
+.pres[data-beat="3"] .pr-head::before{background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(8,10,20,.85),rgba(8,10,20,.5) 50%,rgba(8,10,20,0) 100%)}
+/* the scene dims while a line lands, then comes back: the words light up, the world goes quiet */
+.pr-head::after{content:"";position:absolute;left:50%;top:50%;width:320vw;height:320vh;transform:translate(-50%,-50%);z-index:-2;background:#03060e;opacity:0;pointer-events:none}
+.pres.lit .pr-head::after{animation:prDim 3.6s cubic-bezier(.3,0,.2,1) both}
+.pres.lit[data-beat="0"] .pr-head::after{animation:prDim0 5.2s cubic-bezier(.3,0,.2,1) both}
+.pres.lit .pr-head::before{animation:prPool 3.6s cubic-bezier(.3,0,.2,1) both}
+@keyframes prDim{0%{opacity:0}22%{opacity:.42}100%{opacity:0}}
+@keyframes prDim0{0%{opacity:.25}20%{opacity:.6}62%{opacity:.5}100%{opacity:0}}
+@keyframes prPool{0%{opacity:.4}25%{opacity:1}100%{opacity:.75}}
+/* a warm light runs along the letters once they have landed */
+.pr-line.in .ch{animation:chIn 1.15s cubic-bezier(.2,.75,.25,1) var(--d) both,chShine 1.4s cubic-bezier(.3,0,.2,1) calc(var(--d) + .5s + var(--i) * 45ms) both}
+@keyframes chShine{
+  0%{text-shadow:0 2px 30px rgba(0,0,0,.35)}
+  32%{color:#FFF9EA;text-shadow:0 0 16px rgba(255,228,165,.95),0 0 44px rgba(240,196,110,.6),0 2px 30px rgba(0,0,0,.35)}
+  100%{color:var(--cream);text-shadow:0 0 24px rgba(255,226,160,.2),0 2px 26px rgba(0,0,0,.6)}}
+/* when a face fills the middle (Yanis speaking, the porthole, the phone) the words rise to the top, still centred */
+.pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:clamp(28px,7vh,80px);transform:translate(-50%,0)}
+@media (max-width:760px){
+  .pr-head{top:46%;width:92vw}
+  .pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:72px}
+  .pr-sub{max-width:24em}
+}
+.pres[data-beat="5"] .pr-line,.pres[data-beat="6"] .pr-line{font-size:clamp(28px,3.9vw,72px)}
+@media (max-width:760px){.pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:116px}}   /* clear of the Sound button */

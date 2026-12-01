@@ -264,7 +264,7 @@ async function boot() {
       const d = 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = (nL - i) * 14; lands.push(d + 1150 * .78);
       return `<span class="ch" style="--dx:${dx.toFixed(2)}em;--dy:${dy.toFixed(2)}em;--r:${r.toFixed(1)}deg;--ry:${ry.toFixed(0)}deg;--s:${sc};--j:${(-.1 - b * .16).toFixed(3)}em;--d:${d.toFixed(0)}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
     }).join('')}</span>`).join(' ')}</span>`).join('');
-    linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
+    linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in'); root.classList.remove('lit'); void root.offsetWidth; root.classList.add('lit');   // dim the scene, light the words
     if (started && !shot && soundOn) SFX.letters(lands);
     subEl.textContent = sub; subEl.classList.remove('in'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
