@@ -46,8 +46,8 @@ Derived files only: same source and licence as the original listed above; no new
 
 | Derived file | From | Optimisation |
 |---|---|---|
-| `assets/v3/presenter/{crane,laptop,descent,seal,pupil,dive}-m.mp4` | the matching HeyGen plates | 540p, H.264 CRF 26, no audio, faststart; served when the screen is small |
-| `assets/v3/presenter/yanis-gs-m.mp4` | `yanis-gs.mp4` | 540p, CRF 22, AAC 96 kbps |
+| `assets/v3/presenter/{arrival,crane,laptop,descent,seal,pupil,dive}-m.mp4` | the matching HeyGen plates | 720p (raised from 540p on 1 Dec 2026), H.264 CRF 23, no audio, faststart; served when the screen is small |
+| `assets/v3/presenter/yanis-gs-m.mp4` | `yanis-gs.mp4` | 720p, CRF 21, AAC 96 kbps |
 | `assets/v3/presenter/{desk,topdown}-m.jpg`, `assets/v3/vortex/{hublot,piscine,yanis,iris}-m.jpg` | the matching 1920 px stills | 1280 px, JPEG q80, progressive |
 | `assets/bg/{terrace,mosaic}-m.jpg`, `assets/v3/img/story-hero-m.jpg` | page hero backgrounds | 900 px, JPEG q74, progressive (built automatically by `v3/build.py`) |
 | `assets/fonts/{biffur,josefin,stix-italic}.woff2` | the fonts already embedded in `assets/fonts.css` (same licences as listed for each font) | extracted to files; Josefin and STIX subset to Latin + punctuation |
