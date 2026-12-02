@@ -406,3 +406,14 @@ body.lab .bar,body.lab .rail{display:none}
 }
 .pres[data-beat="5"] .pr-line,.pres[data-beat="6"] .pr-line{font-size:clamp(28px,3.9vw,72px)}
 @media (max-width:760px){.pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:116px}}   /* clear of the Sound button */
+/* ---- once read, the words leave and the picture gets its light back ---- */
+.pr-line.in.gone .ch,.pres[data-beat="3"] .pr-line.in.gone .ch{animation:chGone 1.1s cubic-bezier(.5,0,.75,0) calc(var(--i) * 16ms) both}
+.pres[data-beat="3"] .pr-line.in.gone .ch{color:rgba(250,246,236,0)}
+@keyframes chGone{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translate3d(0,-.2em,0) scale(.96);filter:blur(7px)}}
+.pr-line.in.gone::after{animation:prRuleOff .8s ease both}
+@keyframes prRuleOff{from{width:min(360px,42vw);opacity:1}to{width:0;opacity:0}}
+.pr-sub.gone{animation:prSubOff .9s ease both}
+@keyframes prSubOff{from{opacity:1;filter:none}to{opacity:0;transform:translateY(-6px);filter:blur(6px)}}
+.pres.quiet .pr-head::before{animation:prPoolOff 1.6s ease both}
+@keyframes prPoolOff{from{opacity:.75}to{opacity:0}}
+.pr-line .w{transform-origin:50% 80%}

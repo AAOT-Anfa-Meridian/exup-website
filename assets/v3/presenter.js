@@ -247,10 +247,11 @@ async function boot() {
      the chapter label decodes (tech) ---------- */
   const linesEl = stage.querySelector('.pr-lines'), kickEl = stage.querySelector('.pr-kick');
   let lineT0 = 0, lineDone = true, kickTxt = '', kick = 0;
+  let hideT = 0;
   function buildLine(k) {
     const [h, sub, label] = COPY[lang()][k];
     const old = linesEl.querySelector('.pr-line:not(.out)');
-    if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); }
+    if (old) { if (old.classList.contains('gone')) old.remove(); else { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); } }
     const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
     // kinetic letters: each one gets its own entry (drop, rise, side, spin), a jump height and a delay — seeded, so a beat always plays the same
     const rnd = n => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -266,7 +267,10 @@ async function boot() {
     }).join('')}</span>`).join(' ')}</span>`).join('');
     linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in'); root.classList.remove('lit'); void root.offsetWidth; root.classList.add('lit');   // dim the scene, light the words
     if (started && !shot && soundOn) SFX.letters(lands);
-    subEl.textContent = sub; subEl.classList.remove('in'); void subEl.offsetWidth; subEl.classList.add('in');
+    // the words leave once read, so the picture gets its light back (the last line, the invitation, stays)
+    clearTimeout(hideT); root.classList.remove('quiet');
+    if (!RM && !shot && k < N - 1) hideT = setTimeout(() => { el.classList.add('gone'); subEl.classList.add('gone'); root.classList.add('quiet'); }, Math.max(...lands) + 1500 + (k === 0 ? 3400 : 2500));
+    subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
     countEl.textContent = String(k + 1).padStart(2, '0');
     ticks.forEach((t, i) => t.classList.toggle('on', i === k));
@@ -286,6 +290,34 @@ async function boot() {
   function setLine(k, now) { if (k === shown) return; shown = k; buildLine(k); lineT0 = now; lineDone = false; }
   document.addEventListener('exup:lang', () => { const k = shown; shown = -1; setLine(k, performance.now()); });
   setLine(0, performance.now());
+  /* ---------- now and then, the letters answer the visitor's gesture: a wave, a spread or a lean ---------- */
+  if (!RM && !shot) {
+    let env = 0, mode = 0, dir = 1, tR = 0, raf = 0, prev = 0;
+    const kickIt = (amt, d) => {
+      const now = performance.now();
+      if (env < .05) { if (Math.random() > .6) return; mode = Math.floor(Math.random() * 3); tR = now; }   // not every time
+      if (d) dir = d; env = Math.min(1, env + amt);
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    function tick(now) {
+      raf = 0; const dt = Math.min(.05, (now - (prev || now)) / 1000); prev = now;
+      env *= Math.exp(-dt * 2.4);
+      const words = linesEl.querySelectorAll('.pr-line.in:not(.gone) .w'), n = words.length, t = (now - tR) / 1000, on = env > .004;
+      words.forEach((w, i) => {
+        if (!on) { w.style.transform = ''; return; }
+        const ph = t * 10 - i * .9;
+        w.style.transform = mode === 0 ? `translate3d(0,${(-.3 * env * Math.sin(ph)).toFixed(3)}em,0) rotate(${(5 * env * Math.sin(ph + 1)).toFixed(2)}deg)`    // a wave runs through the words
+          : mode === 1 ? `translate3d(${((i - (n - 1) / 2) * .24 * env).toFixed(3)}em,${(-.08 * env * Math.sin(t * 14 + i)).toFixed(3)}em,0) scale(${(1 + .08 * env).toFixed(3)})`   // they spread apart and snap back
+          : `translate3d(0,${(dir * .16 * env).toFixed(3)}em,0) skewX(${(-dir * 15 * env).toFixed(2)}deg)`;                                          // the line leans with the scroll
+      });
+      if (on) raf = requestAnimationFrame(tick); else prev = 0;
+    }
+    addEventListener('wheel', e => { if (started) kickIt(Math.min(.5, Math.abs(e.deltaY) / 900), Math.sign(e.deltaY)); }, { passive: true });
+    let ty = null;
+    addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', e => { if (ty == null || !started) return; const y = e.touches[0].clientY; kickIt(Math.min(.5, Math.abs(ty - y) / 300), Math.sign(ty - y)); ty = y; }, { passive: true });
+    addEventListener('pointerdown', () => { if (started) kickIt(.45, 1); }, { passive: true });
+  }
   if (RM) {
     root.classList.add('no-gl'); renderLine(1e6);
     addEventListener('scroll', () => { setLine(target, 0); renderLine(1e6); }, { passive: true });
