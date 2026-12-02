@@ -14,7 +14,7 @@ import { createVortex, vortexZoom } from './vortex.js';
 const root = document.getElementById('pres');
 
 const N = 7;
-const SEG = [5.2, 4.4, 3.4, 2.8, 2.8, 3.2];          // seconds for transition k → k+1
+const SEG = [5.2, 4.4, 2.4, 2.8, 2.8, 3.2];          // seconds for transition k → k+1
 let CE = .62;                                          // share of transition 01→02 used by the climb
 let LE = .3;                                           // share of transition 02→03 before the envelopes take over
 let DIVE_AT = 3.2;                                     // s into beat 06 when the pool plate takes over from the porthole
@@ -983,7 +983,7 @@ async function boot() {
         const al = Math.abs(tileU.uScroll.value - Math.round(tileU.uScroll.value / SP) * SP) < .002;
         tileU.uHeroOn.value = al && !(P === 2 && rest && !shot) ? 1 : 0;
         // the sun: it slides in front, sinks behind the horizon while the lights go down, and stays down once the gold takes over
-        if (P === 2 && (rest || shot)) sinkRest = easeS(lin(tIn, .3, 6.6));                 // a slow, visible sunset
+        if (P === 2 && (rest || shot)) sinkRest = easeS(lin(tIn, .15, 2.8));                // the sunset, brisk (was 6.6 s)
         if (P < 1.5) sinkRest = 0;
         const sR = shot && P > 2 ? 1 : sinkRest, elRest = mix(.14, -.075, sR);
         const el = P <= 2 ? (P < 2 ? .14 : elRest) : P < 3 ? mix(elRest, .07, ease(lin(s2, .02, .5))) : .07;   // 04: the sun wakes and climbs back
@@ -999,7 +999,7 @@ async function boot() {
       }
       { // lights: down while beat 03 rests, back on with the gold wave, spreading from David's letter
         vB.copy(cam.position).addScaledVector(skyU.uSun.value, 100).project(cam); compU.uLC.value.set(vB.x * .5 + .5, vB.y * .5 + .5);   // the light comes from the sun
-        if (P === 2 && (rest || shot)) dkRest = easeS(lin(tIn, 2.6, 6.9));                    // night falls as the sun goes under
+        if (P === 2 && (rest || shot)) dkRest = easeS(lin(tIn, 1.1, 3.0));                    // night falls as the sun goes under
         const dk = P < 2 ? 0 : P === 2 ? dkRest : P < 3 ? (shot ? 1 : dkRest) : 0;
         compU.uDark.value = dk; compU.uLR.value = P <= 2 ? -.2 : mix(-.2, 2.8, Math.pow(lin(s2, .12, .85), 1.15));
         compU.uSpark.value = dk * Math.sin(Math.PI * lin(s2, 0, .4)) * .6;          // the sun wakes: a swelling glow on the horizon
@@ -1072,7 +1072,7 @@ async function boot() {
         const done = kr === 0 ? arrEnded || tIn > 13
           : kr === 4 ? (yDone && now - yDoneT > 500) || tIn > 40
           : kr === 5 ? (vDive ? (vDive.ended || vDive.currentTime >= vDive.duration - .08) && tIn > DESC_AT + 1 : tIn > 4) || tIn > DIVE_AT + 16
-          : tIn > [0, 2.6, 7.6, 3][kr];
+          : tIn > [0, 2.6, 3.3, 3][kr];
         if (done) { autoAt = kr; go(kr + 1); }
       }
     }
