@@ -9,7 +9,7 @@
    Transition plates crane.mp4 / dive.mp4 are used when present, otherwise image-based fallbacks run.
    Original code (three.js MIT). Generated plates: HeyGen (owned by EXUP), see ASSETS.md. */
 import * as THREE from 'three';
-import { createVortex, vortexZoom } from './vortex.js';
+import { createVortex, vortexZoom } from './vortex.js?v=2';   // bump when vortex.js changes (old copies may sit in phone caches)
 
 const root = document.getElementById('pres');
 
@@ -330,7 +330,7 @@ async function boot() {
   const small = mobile || (matchMedia('(pointer: coarse)').matches && Math.max(screen.width, screen.height) <= 1180);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true });
   // resolution: capped, then tuned live to the machine (see the frame-time governor in frame())
-  const DPR_MAX = Math.min(devicePixelRatio, mobile ? 1.5 : 1.5), DPR_MIN = Math.min(devicePixelRatio, mobile ? .9 : 1);
+  const DPR_MAX = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5), DPR_MIN = Math.min(devicePixelRatio, mobile ? .75 : 1);   // phones: far fewer pixels
   let dprNow = DPR_MAX;
   renderer.setPixelRatio(dprNow);
   renderer.autoClear = false;
@@ -373,7 +373,7 @@ async function boot() {
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
   const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
   if (small) vcfg.layers.forEach(l => { if (/\/vortex\/[a-z]+\.jpg$/.test(l.src)) l.src = l.src.replace(/\.jpg$/, '-m.jpg'); });   // phones: 1280 px stills
-  const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.1 : 1.25, lazy: !shot });   // stills fetched later, not before the gate
+  const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? .9 : 1.25, lazy: !shot });   // stills fetched later, not before the gate
 
   const NIGHT = new THREE.Color(0x0A1730);
   const NIGHT_GL = `vec3(${NIGHT.r.toFixed(4)},${NIGHT.g.toFixed(4)},${NIGHT.b.toFixed(4)})`;
@@ -657,7 +657,7 @@ async function boot() {
   /* ---------- cinema finish: bloom on the highlights, chromatic edge, vignette, film grain ---------- */
   const POST = !params.has('nopost');
   const BLOOM = POST && !mobile;
-  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: 2, type: THREE.HalfFloatType });   // 2× MSAA: at 1.5× density 4× bought nothing visible
+  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 0 : 2, type: THREE.HalfFloatType });   // 2× MSAA on computers (4× bought nothing visible), none on phones
   const rtB1 = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB2 = rtB1.clone();
   const postScene = new THREE.Scene(), postQuad = new THREE.Mesh(quad, null); postQuad.frustumCulled = false; postScene.add(postQuad);
   const brightM = new THREE.ShaderMaterial({ uniforms: { tS: { value: null } }, vertexShader: QUAD_VS, depthTest: false,
@@ -670,7 +670,7 @@ async function boot() {
         c += (texture2D(tS, vUv + uDir * 3.231).rgb + texture2D(tS, vUv - uDir * 3.231).rgb) * .070;
         gl_FragColor = vec4(c, 1.); }` });
   const compU = { tS: { value: rtMain.texture }, tB: { value: rtB1.texture }, uRes: { value: buf }, uTime: { value: 0 }, uBloom: { value: BLOOM ? .3 : 0 }, uCA: { value: .0009 }, uKick: { value: 0 },
-    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: .28 }, uGlitch: { value: 0 }, uDark: { value: 0 }, uFilm: { value: 0 }, uRays: { value: 0 }, uLR: { value: 9 }, uLC: { value: new THREE.Vector2(.5, .5) }, uSpark: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
+    uShake: { value: new THREE.Vector2() }, uPunch: { value: 0 }, uRBlur: { value: 0 }, uSharp: { value: small ? 0 : .28 }, uGlitch: { value: 0 }, uDark: { value: 0 }, uFilm: { value: 0 }, uRays: { value: 0 }, uLR: { value: 9 }, uLC: { value: new THREE.Vector2(.5, .5) }, uSpark: { value: 0 }, uRaw: { value: params.has('raw') ? 1 : 0 } };
   const compM = new THREE.ShaderMaterial({ uniforms: compU, vertexShader: QUAD_VS, depthTest: false, transparent: false,
     fragmentShader: `uniform sampler2D tS, tB; uniform vec2 uRes, uShake; uniform float uTime, uBloom, uCA, uKick, uPunch, uRBlur, uSharp, uGlitch, uRaw, uDark, uLR, uSpark, uFilm, uRays; uniform vec2 uLC; varying vec2 vUv;
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -689,7 +689,7 @@ async function boot() {
         float ca = (uCA + uKick * .0045 + uRBlur * .02) * r2 * 4.;
         vec4 s = texture2D(tS, uv);
         vec3 c = vec3(texture2D(tS, uv - d * ca).r, s.g, texture2D(tS, uv + d * ca).b);
-        {                                                                  // light adaptive sharpening: video plates are upscaled 720p/1080p
+        if (uSharp > .001) {                                               // light adaptive sharpening (computers only): video plates are upscaled 720p/1080p
           vec2 px = 1.3 / uRes;
           vec3 n = texture2D(tS, uv + vec2(0., px.y)).rgb + texture2D(tS, uv - vec2(0., px.y)).rgb + texture2D(tS, uv + vec2(px.x, 0.)).rgb + texture2D(tS, uv - vec2(px.x, 0.)).rgb;
           vec3 mn = min(c, n * .25), mx = max(c, n * .25);
@@ -853,7 +853,7 @@ async function boot() {
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
     if (!shot && started) {              // fetch each plate a scene ahead of where the film is
       if (!warmed[0]) { warmed[0] = 1; warm(vCrane, vLap); }
-      if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); vx.load(); }
+      if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); if (vx.load) vx.load(); }
       if (!warmed[2] && Math.max(P, target) >= 2.5) { warmed[2] = 1; warm(vDesc, vDive); }
     }
     if (!shot && !started) { tIn = 0; }

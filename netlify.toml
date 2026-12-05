@@ -18,17 +18,37 @@
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
 
-# HTML: always revalidate so a new deploy shows at once
+# HTML, scripts and styles keep Netlify's default (revalidate on every visit, cheap with ETags),
+# so each deploy reaches returning visitors at once. Only heavy media is cached, for a day.
 [[headers]]
-  for = "/*.html"
+  for = "/assets/v3/presenter/*"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
-# Fonts, images, video, scripts, styles: cached a week, then revalidated
 [[headers]]
-  for = "/assets/*"
+  for = "/assets/v3/vortex/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/v3/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/video/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/bg/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/og/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 [[headers]]
   for = "/assets/fonts/*"

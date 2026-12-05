@@ -35,6 +35,13 @@ def lighten(body):
         return m.group(0)
     re.sub(r'class="bgimg" style="background-image:url\(([^)]+)\)"', hero, body)
     return body
+import hashlib
+def bust(html):
+    # ?v=<content hash> on local scripts and styles: a new deploy is fetched even where an old copy is cached
+    def v(m):
+        f = pathlib.Path(m.group(2))
+        return m.group(0) if not f.exists() else f'{m.group(1)}="{m.group(2)}?v={hashlib.md5(f.read_bytes()).hexdigest()[:8]}"'
+    return re.sub(r'(src|href)="(assets/[^"?#]+\.(?:js|css))"', v, html)
 def seo(name, meta, body):
     if name not in PUBLIC: return '<meta name="robots" content="noindex">'
     t, d, u = _h.escape(meta['TITLE']), _h.escape(meta.get('DESC', '')), url_of(name)
@@ -71,7 +78,7 @@ for page in sorted((V / 'pages').glob('*.html')):
             + '<main id="main">\n' + body + '\n</main>\n'
             + foot.replace('{{EXTRA_JS}}', extra))
     out = pathlib.Path(page.name)
-    out.write_text(html)
+    out.write_text(bust(html))
     print(out, len(html) // 1024, 'KB')
 
 # ---- sitemap, robots ---------------------------------------------------------------------------

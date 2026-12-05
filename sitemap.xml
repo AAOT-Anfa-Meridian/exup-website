@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://exup.world/</loc><lastmod>2026-12-02</lastmod><priority>1.0</priority></url>
-  <url><loc>https://exup.world/home.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
-  <url><loc>https://exup.world/story.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
-  <url><loc>https://exup.world/problem.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
-  <url><loc>https://exup.world/trust.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
-  <url><loc>https://exup.world/faq.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://exup.world/</loc><lastmod>2026-12-05</lastmod><priority>1.0</priority></url>
+  <url><loc>https://exup.world/home.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
+  <url><loc>https://exup.world/story.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
+  <url><loc>https://exup.world/problem.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
+  <url><loc>https://exup.world/trust.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
+  <url><loc>https://exup.world/faq.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
 </urlset>
