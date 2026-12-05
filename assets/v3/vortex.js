@@ -23,8 +23,13 @@ export async function createVortex(canvas, cfg) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.dpr || 1.75));
   const loader = new THREE.TextureLoader();
-  const texs = await Promise.all(L.map(l => loader.loadAsync(l.src)));
+  // cfg.lazy: start with a 1-pixel stand-in, fetch the real stills when load() is called (they are only seen late in the film)
+  const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new THREE.CanvasTexture(c); };
+  const texs = cfg.lazy ? L.map(blank) : await Promise.all(L.map(l => loader.loadAsync(l.src)));
   texs.forEach(t => { t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; });
+  let loading = null;
+  const load = () => loading || (loading = Promise.all(L.map((l, i) => loader.loadAsync(l.src).then(img => { texs[i].image = img.image; texs[i].needsUpdate = true; img.dispose(); }))));
+  if (!cfg.lazy) loading = Promise.resolve();
   const MAXL = 6;
   const U = {
     tL: { value: Array.from({ length: MAXL }, (_, i) => texs[i % N]) },
@@ -104,7 +109,7 @@ export async function createVortex(canvas, cfg) {
   const scene = new THREE.Scene(); scene.add(mesh); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); U.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); };
   addEventListener('resize', size); size();
-  return { U, size, render(now) { U.uTime.value = now / 1000; renderer.render(scene, cam); }, renderer };
+  return { U, size, load, render(now) { U.uTime.value = now / 1000; renderer.render(scene, cam); }, renderer };
 }
 
 async function init() {

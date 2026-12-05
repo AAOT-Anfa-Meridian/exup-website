@@ -329,7 +329,10 @@ async function boot() {
   // phones and small tablets get 540p plates (≈ 6 MB in all instead of ≈ 33 MB)
   const small = mobile || (matchMedia('(pointer: coarse)').matches && Math.max(screen.width, screen.height) <= 1180);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  // resolution: capped, then tuned live to the machine (see the frame-time governor in frame())
+  const DPR_MAX = Math.min(devicePixelRatio, mobile ? 1.5 : 1.5), DPR_MIN = Math.min(devicePixelRatio, mobile ? .9 : 1);
+  let dprNow = DPR_MAX;
+  renderer.setPixelRatio(dprNow);
   renderer.autoClear = false;
   const loader = new THREE.TextureLoader();
   const A = 'assets/v3/presenter/';
@@ -370,7 +373,7 @@ async function boot() {
   // with the dive plate the vortex starts on the pool (= the plate's last frame); otherwise porthole → pool
   const VL = vcfg.layers, POOL = VL.findIndex(l => l.name === 'pool'), PORT = VL.findIndex(l => l.name === 'porthole');
   if (small) vcfg.layers.forEach(l => { if (/\/vortex\/[a-z]+\.jpg$/.test(l.src)) l.src = l.src.replace(/\.jpg$/, '-m.jpg'); });   // phones: 1280 px stills
-  const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.25 : 1.75 });
+  const vx = await createVortex(vxc, { ...vcfg, dpr: mobile ? 1.1 : 1.25, lazy: !shot });   // stills fetched later, not before the gate
 
   const NIGHT = new THREE.Color(0x0A1730);
   const NIGHT_GL = `vec3(${NIGHT.r.toFixed(4)},${NIGHT.g.toFixed(4)},${NIGHT.b.toFixed(4)})`;
@@ -654,7 +657,7 @@ async function boot() {
   /* ---------- cinema finish: bloom on the highlights, chromatic edge, vignette, film grain ---------- */
   const POST = !params.has('nopost');
   const BLOOM = POST && !mobile;
-  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 2 : 4, type: THREE.HalfFloatType });
+  const rtMain = new THREE.WebGLRenderTarget(1, 1, { samples: 2, type: THREE.HalfFloatType });   // 2× MSAA: at 1.5× density 4× bought nothing visible
   const rtB1 = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), rtB2 = rtB1.clone();
   const postScene = new THREE.Scene(), postQuad = new THREE.Mesh(quad, null); postQuad.frustumCulled = false; postScene.add(postQuad);
   const brightM = new THREE.ShaderMaterial({ uniforms: { tS: { value: null } }, vertexShader: QUAD_VS, depthTest: false,
@@ -707,12 +710,13 @@ async function boot() {
         c += texture2D(tB, uv).rgb * uBloom * s.a;
         if (uRays > .001) {
           // light shafts: march toward the sun, gathering only what is brighter than the scene
-          vec2 dl = (uLC - uv) / 28.; vec2 su = uv; float decay = 1., acc = 0.;
-          for (int i = 0; i < 28; i++) { su += dl; vec3 t = texture2D(tS, su).rgb; acc += max(0., dot(t, vec3(.3, .55, .15)) - 1.02) * decay; decay *= .955; }
-          c += vec3(1., .72, .42) * acc * .05 * uRays;
+          vec2 dl = (uLC - uv) / 16.; vec2 su = uv + dl * (h(vUv * uRes) - .5); float decay = 1., acc = 0.;   // 16 jittered taps (was 28)
+          for (int i = 0; i < 16; i++) { su += dl; vec3 t = texture2D(tS, su).rgb; acc += max(0., dot(t, vec3(.3, .55, .15)) - 1.02) * decay; decay *= .923; }
+          c += vec3(1., .72, .42) * acc * .0875 * uRays;
           // anamorphic streak: the bloom smeared sideways across the sun's row
-          vec3 st = vec3(0.); for (int i = -7; i <= 7; i++) st += texture2D(tB, vec2(uv.x + float(i) * .028, uv.y)).rgb * exp(-abs(float(i)) * .28);
-          c += st * vec3(.55, .62, 1.) * .045 * uRays * exp(-pow((uv.y - uLC.y) * 10., 2.));
+          float sw = exp(-pow((uv.y - uLC.y) * 10., 2.));
+          if (sw > .01) { vec3 st = vec3(0.); for (int i = -7; i <= 7; i++) st += texture2D(tB, vec2(uv.x + float(i) * .028, uv.y)).rgb * exp(-abs(float(i)) * .28);
+            c += st * vec3(.55, .62, 1.) * .045 * uRays * sw; }   // only near the sun's row
         }
         if (uDark > .001) {                                                // 03: the lights go down; 04: the gold wave switches them back on from David's letter
           float ld = length((vUv - uLC) * vec2(uRes.x / uRes.y, 1.));
@@ -783,7 +787,7 @@ async function boot() {
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   window.__sfx = SFX;
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
-  window.__presDbg = () => ({ P, target, tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, dpr: dprNow, tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -830,13 +834,26 @@ async function boot() {
   const rate = (v, r) => { if (v && Math.abs(v.playbackRate - r) > .02) v.playbackRate = r; };
 
   let idle = 0;
+  // frame-time governor: when the machine can't keep up, draw fewer pixels; on fast screens with headroom, give them back
+  const ftS = []; let govT = 0;
+  function govern(now, ms) {
+    if (ms <= 0 || ms > 250) return;                                  // tab switch, stall
+    ftS.push(ms); if (ftS.length > 40) ftS.shift();
+    if (ftS.length < 40 || now - govT < 1500) return;
+    const m = [...ftS].sort((a, b) => a - b)[20];                     // median of the last 40 frames
+    let nd = dprNow;
+    if (m > 21 && dprNow > DPR_MIN) nd = Math.max(DPR_MIN, +(dprNow - .25).toFixed(3));
+    else if (m < 12 && dprNow < DPR_MAX && now - govT > 6000) nd = Math.min(DPR_MAX, +(dprNow + .125).toFixed(3));
+    if (nd !== dprNow) { dprNow = nd; renderer.setPixelRatio(dprNow); size(); govT = now; ftS.length = 0; }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     if (!shot && !started && ++idle > 4) { last = now; return; }   // behind the gate: draw the poster once, then rest (CPU, battery, first paint)
+    if (!shot && started) govern(now, now - last);
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
     if (!shot && started) {              // fetch each plate a scene ahead of where the film is
       if (!warmed[0]) { warmed[0] = 1; warm(vCrane, vLap); }
-      if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); }
+      if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); vx.load(); }
       if (!warmed[2] && Math.max(P, target) >= 2.5) { warmed[2] = 1; warm(vDesc, vDive); }
     }
     if (!shot && !started) { tIn = 0; }
