@@ -72,12 +72,24 @@ vec3 cardBg(vec2 uv, float ca, float t){
   return c;
 }`;
 const KEY = /* glsl */`
+// green-screen key for Yanis (1280×720 plate on a dark green): soft matte, choked by a pixel,
+// the dark green unmixed from the edge pixels (no dark outline), then the spill pulled out
+float gkA(vec3 v){ return 1. - smoothstep(.012, .055, v.g - max(v.r, v.b)); }
 vec4 keyed(sampler2D tv, vec2 vuv){
+  vec2 px = vec2(1.5 / 1280., 1.5 / 720.);
   vec3 v = texture2D(tv, vuv).rgb;
-  float gk = v.g - max(v.r, v.b);
-  float a = 1. - smoothstep(.028, .075, gk);
-  v.g = min(v.g, max(v.r, v.b) * 1.04 + .01);
-  return vec4(v, a);
+  float a = gkA(v);
+  if (a > .002) {                                   // choke: the matte pulled in by ~1.5 px, so no green rim survives
+    float mn = min(min(gkA(texture2D(tv, vuv + vec2(px.x, 0.)).rgb), gkA(texture2D(tv, vuv - vec2(px.x, 0.)).rgb)),
+                   min(gkA(texture2D(tv, vuv + vec2(0., px.y)).rgb), gkA(texture2D(tv, vuv - vec2(0., px.y)).rgb)));
+    a = min(a, mn + .08);
+  }
+  const vec3 K = vec3(.108, .254, .159);
+  float aa = max(a, .15);
+  vec3 f = clamp((v - (1. - aa) * K) / aa, 0., 1.);
+  f.g = min(f.g, (f.r + f.b) * .5 + .03 * a);       // spill out (all the way at the edge)
+  float l = dot(f, vec3(.3, .55, .15)); f = mix(vec3(l), f, mix(.55, 1., a));   // edge pixels lose their colour cast
+  return vec4(f, a * a * (3. - 2. * a));
 }`;
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2., 0., 1.); }';
 const RECT_VS = `uniform vec4 uRect; uniform vec2 uCss; uniform float uRot; varying vec2 vUv;
@@ -838,7 +850,7 @@ async function boot() {
     }
     return 0;
   }
-  const rate = (v, r) => { if (v && Math.abs(v.playbackRate - r) > .02) v.playbackRate = r; };
+  const rate = (v, r) => { r = Math.min(15, Math.max(.0625, r)); if (v && Math.abs(v.playbackRate - r) > .02) v.playbackRate = r; };
 
   let idle = 0;
   // frame-time governor: when the machine can't keep up, draw fewer pixels; on fast screens with headroom, give them back
@@ -888,7 +900,7 @@ async function boot() {
       } else if (warp && P !== 4) { warp = 0; warpA = 0; vMaq.pause(); try { vMaq.currentTime = 0; } catch (e) {} }
       if (P === 4 && warpA > 0) warpA = 0;
       if (SHORT && P > 1 && P <= 4 && target <= 1) { P = 1; lastP = 1; }
-      if (warping) {} else if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
+      if (warping) {} else if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1 - (SHORT && P < 2 && target >= 4 ? 2 : 0)) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       // on the runway (beat 03) a push mostly flies you forward; the sunset keeps its own, calmer pace
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * (P === 2 && !hold ? 1 + (ff - 1) * .3 : ff); else if (P !== prevP) tIn = 0;
