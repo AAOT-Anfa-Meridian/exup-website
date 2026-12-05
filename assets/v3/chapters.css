@@ -184,7 +184,7 @@ main{overflow-x:clip}
 body.lab .bar,body.lab .rail{display:none}
 
 /* ---------- PRESENTER (7 beats) ---------- */
-.pres{position:relative;height:700vh;background:var(--night)}
+.pres{position:relative;height:500vh;background:var(--night)}
 .pres.step{height:100vh;height:100svh}
 .pres.step .stage{touch-action:none}
 .pres .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--night)}

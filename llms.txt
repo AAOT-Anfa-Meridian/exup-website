@@ -6,7 +6,7 @@ EXUP is run by Yanis Benchekroun (Co-Founder & President) and David Zufrieden (C
 
 ## Pages
 
-- [Home: intro film](https://exup.world/): "I was never here", a seven-beat interactive film where every frame, including the founder, was generated.
+- [Home: intro film](https://exup.world/): "I was never here", a short interactive film where every frame, including the founder, was generated.
 - [How it works](https://exup.world/home.html): what EXUP does, how it works, results.
 - [Our story](https://exup.world/story.html): why the founders built EXUP and who they are.
 - [The problem](https://exup.world/problem.html): why cold email stopped working.

@@ -201,24 +201,28 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (!music) return; if (document.hidden) music.pause(); else if (soundOn) music.play().catch(() => {}); });
 
   /* ---------- navigation ---------- */
+  // the short film (default): tarmac → miniature → through a porthole of the little jet → the seal → Yanis → … (beats 03–04 left out); ?long plays all seven
+  const SHORT = !params.has('long');
+  const SEQ = SHORT ? [0, 1, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6];
+  const nb = (t, d) => { const i = SEQ.indexOf(t); const j = i < 0 ? SEQ.findIndex(x => x >= t) - (d < 0 ? 1 : 0) : i + d; return SEQ[clamp(j, 0, SEQ.length - 1)]; };
   let target = 0, shown = -1;
   const inView = () => { const r = root.getBoundingClientRect(); return r.top <= 2 && r.bottom >= innerHeight - 2; };
-  const beatTop = k => root.offsetTop + k * (root.offsetHeight - innerHeight) / (N - 1);
+  const beatTop = k => root.offsetTop + Math.max(0, SEQ.indexOf(k)) * (root.offsetHeight - innerHeight) / (SEQ.length - 1);
   // step mode: inside a frame (artifact preview, embeds) or with ?step, beats advance by wheel notch / swipe / key, not by page scroll
   let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
   const STEP = !shot && (embedded || params.has('step'));
   if (STEP) root.classList.add('step');
-  const go = k => { if (!started) { start(); return; } k = clamp(k, 0, N - 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
+  const go = k => { if (!started) { start(); return; } k = clamp(k, 0, N - 1); if (!SEQ.includes(k)) k = nb(k, 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
   const readScroll = () => {
     if (shot || STEP) return;
     const r = root.getBoundingClientRect(), room = r.height - innerHeight;
     if (!(room > 1)) return;
-    target = started ? Math.round(clamp(-r.top / room) * (N - 1)) : 0;
+    target = started ? SEQ[Math.round(clamp(-r.top / room) * (SEQ.length - 1))] : 0;
   };
   addEventListener('scroll', readScroll, { passive: true }); readScroll();
   if (STEP) {
     let acc = 0, lock = 0;
-    const step = d => { if (!started) return; const now = performance.now(); if (now < lock) return; lock = now + 750; go(target + d); };
+    const step = d => { if (!started) return; const now = performance.now(); if (now < lock) return; lock = now + 750; go(nb(target, d)); };
     // forward: the wheel drives the film's speed (see bump); backward: one beat back
     stage.addEventListener('wheel', e => {
       e.preventDefault(); if (e.deltaY > 0) { acc = 0; return; } acc += e.deltaY;
@@ -234,14 +238,14 @@ async function boot() {
   addEventListener('keydown', e => {
     if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
     if (!started && ['Enter', ' ', 'ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); start(); return; }
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); if (STEP) bump(1.2); else go(target + 1); }
-    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(target - 1); }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); if (STEP) bump(1.2); else go(nb(target, 1)); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(nb(target, -1)); }
   });
-  stage.querySelector('.pr-next').addEventListener('click', () => { if (STEP && target < N - 1) bump(1.2); else go(target + 1); });
+  stage.querySelector('.pr-next').addEventListener('click', () => { if (STEP && target < N - 1) bump(1.2); else go(nb(target, 1)); });
   // a click anywhere on the picture speeds the film up, at the rhythm of the clicks
   stage.addEventListener('click', e => { if (started && !e.target.closest('a,button,.pr-sheet')) bump(1.2); });
-  stage.querySelector('.pr-prev').addEventListener('click', () => go(target - 1));
-  ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
+  stage.querySelector('.pr-prev').addEventListener('click', () => go(nb(target, -1)));
+  ticks.forEach((t, i) => t.addEventListener('click', () => go(SEQ[i])));
 
   /* ---------- headline: lines rise from a mask out of blur while the tracking closes (luxe);
      the chapter label decodes (tech) ---------- */
@@ -273,7 +277,7 @@ async function boot() {
     subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
     countEl.textContent = String(k + 1).padStart(2, '0');
-    ticks.forEach((t, i) => t.classList.toggle('on', i === k));
+    ticks.forEach((t, i) => t.classList.toggle('on', SEQ[i] === k));
     root.dataset.beat = k; kick = 1;
   }
   function renderLine(age) {             // decodes the chapter label; age in ms since the line changed
@@ -349,13 +353,15 @@ async function boot() {
   // which generated plates are shipped: declared on the section (no network probe), otherwise probed
   const declared = root.dataset.plates != null ? root.dataset.plates.split(',').map(x => x.trim()) : null;
   const has = async n => declared ? declared.includes(n) : exists(A + n + '.mp4');
-  const [hasCrane, hasDive, hasLap, hasDesc, hasSeal, hasPup] = await Promise.all([has('crane'), has('dive'), has('laptop'), has('descent'), has('seal'), has('pupil')]);
+  const [hasCrane, hasDive, hasLap, hasDesc, hasSeal, hasPup] = await Promise.all([has('crane'), has('dive'), SHORT ? false : has('laptop'), has('descent'), has('seal'), has('pupil')]);
   const hasEye = hasSeal && hasPup;
   const vSeal = hasEye ? mkVid(M('seal'), false) : null, tSeal = vSeal ? new THREE.VideoTexture(vSeal) : null;
   const vPup = hasEye ? mkVid(M('pupil'), false) : null, tPup = vPup ? new THREE.VideoTexture(vPup) : null;
   if (vSeal) { vSeal.addEventListener('loadedmetadata', () => { try { vSeal.currentTime = SEAL_IN; } catch (e) {} }); vPup.addEventListener('loadedmetadata', () => { try { vPup.currentTime = PUP_IN; } catch (e) {} }); }
   const vCrane = hasCrane ? mkVid(M('crane'), false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
   const vDive = hasDive ? mkVid(M('dive'), false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
+  // the porthole dive (short film): the miniature at rest → into one window of the little jet → the seal plate's first frame
+  const vMaq = SHORT && declared && declared.includes('maqdive') ? mkVid(M('maqdive'), false) : null, tMaq = vMaq ? new THREE.VideoTexture(vMaq) : null;
   // drone descent plate: first frame = the porthole (hublot.jpg), last frame = the pool plate's first frame
   const vDesc = hasDesc && vDive ? mkVid(M('descent'), false) : null, tDesc = vDesc ? new THREE.VideoTexture(vDesc) : null;
   if (vDesc) { const fit = () => { if (vDesc.duration) DIVE_AT = DESC_AT + vDesc.duration; }; vDesc.addEventListener('loadedmetadata', fit); fit(); }
@@ -364,7 +370,7 @@ async function boot() {
   const vLap = hasLap ? mkVid(M('laptop'), false) : null, tLap = vLap ? new THREE.VideoTexture(vLap) : null;
   const tInbox = hasLap ? await loader.loadAsync(A + 'laptop-end.jpg') : null;
   if (vLap) { LE = .55; const fit = () => { if (vLap.duration) SEG[1] = vLap.duration / LE; }; vLap.addEventListener('loadedmetadata', fit); fit(); }
-  if (vCrane) { CE = .6; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
+  if (vCrane) { CE = SHORT ? .97 : .6; const fit = () => { if (vCrane.duration) SEG[0] = vCrane.duration / CE; }; vCrane.addEventListener('loadedmetadata', fit); fit(); }
   const vcfg = JSON.parse(root.querySelector('script.vx-cfg').textContent);
   // with the pool plate: the porthole opens straight onto the plate's first frame (David on the float, from above),
   // so the push through the glass lands exactly where the plate starts
@@ -818,6 +824,7 @@ async function boot() {
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
   let ff = 1, spd = 1, holdT = 0, tmS = 1; const warmed = [0, 0, 0];
+  let warp = 0, warpA = 0;                     // short film: the porthole dive between the miniature (02) and the seal (05)
   // while Yanis is still talking, the 05 → 06 move stops when his circle sits in the porthole; it goes on when his message ends
   const Y_CIRCLE = 4.74, yHold = () => !shot && yStarted && !yDone && P >= 4 && P <= Y_CIRCLE;
   const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
@@ -869,11 +876,20 @@ async function boot() {
       tmS += (tmT - tmS) * Math.min(1, dt * (tmT > tmS ? 7 : 3));
       ff = hold ? Math.max(tmS, 3) : tmS;                                            // a jump (nav tick) fast-forwards what's left of each beat
       spd = tmS;
-      if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
+      // short film: from the miniature, the porthole plate plays and lands on the seal; P jumps 1 → 4 behind it. Going back skips the cut beats too.
+      const warping = SHORT && vMaq && P === 1 && target >= 4;
+      if (warping) {
+        if (!warp) { warp = 1; try { vMaq.currentTime = 0; } catch (e) {} vMaq.play().catch(() => {}); if (soundOn) SFX.riser(1.1); }
+        rate(vMaq, Math.max(1, tmS)); warpA = Math.min(1, warpA + dt / .12);
+        if (vMaq.ended || (vMaq.duration && vMaq.currentTime >= vMaq.duration - .05)) { P = 4; lastP = 4; warp = 0; vMaq.pause(); }
+      } else if (warp && P !== 4) { warp = 0; warpA = 0; vMaq.pause(); try { vMaq.currentTime = 0; } catch (e) {} }
+      if (P === 4 && warpA > 0) warpA = 0;
+      if (SHORT && P > 1 && P <= 4 && target <= 1) { P = 1; lastP = 1; }
+      if (warping) {} else if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       // on the runway (beat 03) a push mostly flies you forward; the sunset keeps its own, calmer pace
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * (P === 2 && !hold ? 1 + (ff - 1) * .3 : ff); else if (P !== prevP) tIn = 0;
-      setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : target, now);
+      setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : warp && P < 4 ? 1 : target, now);
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
@@ -950,12 +966,16 @@ async function boot() {
         pullA = lin(s0, .2, .22); pullFlash = 1 - lin(s0, .22, .4);
         const e = ease(lin(s0, .22, CE)); topZ = Math.pow(4.2, 1 - e); topC.lerpVectors(FIGUV, VC, e);
       }
-      pullBack(easeS(lin(s0, CE + .02, 1)));
-      if (vCrane) {                                    // the pivot: a full turn as the camera leaves the miniature, settling square on the desk
+      pullBack(SHORT ? 0 : easeS(lin(s0, CE + .02, 1)));
+      if (SHORT) { rotP = 0; rotV = 0; }
+      else if (vCrane) {                                    // the pivot: a full turn as the camera leaves the miniature, settling square on the desk
         const a0 = CE + .004, a1 = CE + (1 - CE) * .78, w = lin(s0, a0, a1), sp = easeS(w);
         rotP = Math.PI * 2 * sp;
         rotV = w > 0 && w < 1 ? Math.PI * Math.PI * Math.sin(Math.PI * w) / ((a1 - a0) * SEG[0]) * .032 * spd : 0;   // ≈ angle swept in ~32 ms
       }
+    } else if (P < 2 && SHORT) {                       /* 02 (short film): the miniature at rest; then the dive through a porthole plays over it */
+      pullBack(0); pullA = 1; rotP = 0; rotV = 0;
+      if (vMaq && warpA > 0) { plateTex = tMaq; plateReady = vMaq.readyState >= 2; plateA = warpA; }
     } else if (P < 2) {
       if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
         pullBack(1); pullA = s1 > 0 ? 0 : 1;
@@ -1090,7 +1110,7 @@ async function boot() {
           : kr === 4 ? (yDone && now - yDoneT > 500) || tIn > 40
           : kr === 5 ? (vDive ? (vDive.ended || vDive.currentTime >= vDive.duration - .08) && tIn > DESC_AT + 1 : tIn > 4) || tIn > DIVE_AT + 16
           : tIn > [0, 2.6, 7.6, 3][kr];
-        if (done) { autoAt = kr; go(kr + 1); }
+        if (done) { autoAt = kr; go(nb(kr, 1)); }
       }
     }
 
