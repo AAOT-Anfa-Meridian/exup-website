@@ -52,3 +52,9 @@ Derived files only: same source and licence as the original listed above; no new
 | `assets/bg/{terrace,mosaic}-m.jpg`, `assets/v3/img/story-hero-m.jpg` | page hero backgrounds | 900 px, JPEG q74, progressive (built automatically by `v3/build.py`) |
 | `assets/fonts/{biffur,josefin,stix-italic}.woff2` | the fonts already embedded in `assets/fonts.css` (same licences as listed for each font) | extracted to files; Josefin and STIX subset to Latin + punctuation |
 | `assets/og/exup-share.jpg` (1200×630) | `assets/v3/presenter/arrival-poster.jpg` (EXUP-owned HeyGen frame) + Biffur/Josefin type | share image for LinkedIn, WhatsApp, X; no third-party marks |
+
+## Porthole dive plate (Dec 2026, short film)
+
+| File | Made from | Licence | Optimisation |
+|---|---|---|---|
+| `assets/v3/presenter/maqdive.mp4` (1920×1080, 1.3 s) / `maqdive-m.mp4` (1280×720) | `assets/v3/presenter/topdown.jpg` (EXUP-owned HeyGen still) and the first trimmed frame (0.6 s) of `seal.mp4` (EXUP-owned HeyGen plate); porthole frame drawn in code | EXUP-owned, no third-party material | rendered frame by frame with motion blur; H.264 CRF 17 (desktop) / CRF 22 (phones), no audio |
