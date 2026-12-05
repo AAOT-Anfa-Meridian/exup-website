@@ -793,7 +793,7 @@ async function boot() {
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   window.__sfx = SFX;
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
-  window.__presDbg = () => ({ P, target, dpr: dprNow, tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, dpr: dprNow, warp, warpA, maq: vMaq && [vMaq.currentTime, vMaq.readyState, vMaq.duration, vMaq.paused], tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -879,7 +879,10 @@ async function boot() {
       // short film: from the miniature, the porthole plate plays and lands on the seal; P jumps 1 → 4 behind it. Going back skips the cut beats too.
       const warping = SHORT && vMaq && P === 1 && target >= 4;
       if (warping) {
-        if (!warp) { warp = 1; try { vMaq.currentTime = 0; } catch (e) {} vMaq.play().catch(() => {}); if (soundOn) SFX.riser(1.1); }
+        if (!warp) {
+          warp = 1; try { vMaq.currentTime = 0; } catch (e) {} vMaq.play().catch(() => {}); if (soundOn) SFX.riser(1.1);
+          clearTimeout(hideT); const cur = linesEl.querySelector('.pr-line.in'); if (cur) cur.classList.add('gone'); subEl.classList.add('gone'); root.classList.add('quiet');   // the words step aside for the dive
+        }
         rate(vMaq, Math.max(1, tmS)); warpA = Math.min(1, warpA + dt / .12);
         if (vMaq.ended || (vMaq.duration && vMaq.currentTime >= vMaq.duration - .05)) { P = 4; lastP = 4; warp = 0; vMaq.pause(); }
       } else if (warp && P !== 4) { warp = 0; warpA = 0; vMaq.pause(); try { vMaq.currentTime = 0; } catch (e) {} }
@@ -975,7 +978,7 @@ async function boot() {
       }
     } else if (P < 2 && SHORT) {                       /* 02 (short film): the miniature at rest; then the dive through a porthole plays over it */
       pullBack(0); pullA = 1; rotP = 0; rotV = 0;
-      if (vMaq && warpA > 0) { plateTex = tMaq; plateReady = vMaq.readyState >= 2; plateA = warpA; }
+      if (vMaq && warpA > 0 && vMaq.readyState >= 2) { plateTex = tMaq; plateReady = true; plateA = 1; pullA = 1 - warpA; }   // the miniature (drawn above the plate) hands over to it
     } else if (P < 2) {
       if (vLap) {                                      /* 02 → 03: the miniature lifts, it is a laptop lid; into the inbox */
         pullBack(1); pullA = s1 > 0 ? 0 : 1;
