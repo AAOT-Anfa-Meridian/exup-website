@@ -31,7 +31,7 @@ const COPY = {                                          // [headline (\n = line 
     ['But my network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
     ['So I cloned\nmyself.', 'My AI clone talks to each of them. By name, in their language.', 'The clone'],
     ['Now I’m wherever\nthey are.', 'A video for them alone. WhatsApp, LinkedIn, email.', 'The delivery'],
-    ['Your turn.', '15 minutes with me. The real one.', 'The invitation']
+    ['Your turn.', 'Your clone. Your first campaign. 15 minutes to start.', 'The invitation']
   ],
   fr: [
     ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42. Une ville à la fois.', 'L’arrivée'],
@@ -40,7 +40,7 @@ const COPY = {                                          // [headline (\n = line 
     ['Mais mon réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
     ['Alors je me\nsuis cloné.', 'Mon clone IA parle à chacun. À son nom, dans sa langue.', 'Le clone'],
     ['Maintenant, je suis\nlà où ils sont.', 'Une vidéo rien que pour eux. WhatsApp, LinkedIn, email.', 'La livraison'],
-    ['À vous.', '15 minutes avec moi. Le vrai.', 'L’invitation']
+    ['À vous.', 'Votre clone. Votre première campagne. 15 minutes pour commencer.', 'L’invitation']
   ]
 };
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
@@ -72,11 +72,12 @@ vec3 cardBg(vec2 uv, float ca, float t){
   return c;
 }`;
 const KEY = /* glsl */`
-// green-screen key for Yanis (1280×720 plate on a dark green): soft matte, choked by a pixel,
-// the dark green unmixed from the edge pixels (no dark outline), then the spill pulled out
+// green-screen key for Yanis's plates (dark green): soft matte, choked by a pixel and a half,
+// the green (uKey) unmixed from the edge pixels (no dark outline), then the spill pulled out; uPx = 1 / plate size
+uniform vec3 uKey; uniform vec2 uPx;
 float gkA(vec3 v){ return 1. - smoothstep(.012, .055, v.g - max(v.r, v.b)); }
 vec4 keyed(sampler2D tv, vec2 vuv){
-  vec2 px = vec2(1.5 / 1280., 1.5 / 720.);
+  vec2 px = uPx * 1.5;
   vec3 v = texture2D(tv, vuv).rgb;
   float a = gkA(v);
   if (a > .002) {                                   // choke: the matte pulled in by ~1.5 px, so no green rim survives
@@ -84,7 +85,7 @@ vec4 keyed(sampler2D tv, vec2 vuv){
                    min(gkA(texture2D(tv, vuv + vec2(0., px.y)).rgb), gkA(texture2D(tv, vuv - vec2(0., px.y)).rgb)));
     a = min(a, mn + .08);
   }
-  const vec3 K = vec3(.108, .254, .159);
+  vec3 K = uKey;
   float aa = max(a, .15);
   vec3 f = clamp((v - (1. - aa) * K) / aa, 0., 1.);
   f.g = min(f.g, (f.r + f.b) * .5 + .03 * a);       // spill out (all the way at the edge)
@@ -377,6 +378,9 @@ async function boot() {
   const vPup = hasEye ? mkVid(M('pupil'), false) : null, tPup = vPup ? new THREE.VideoTexture(vPup) : null;
   if (vSeal) { vSeal.addEventListener('loadedmetadata', () => { try { vSeal.currentTime = SEAL_IN; } catch (e) {} }); vPup.addEventListener('loadedmetadata', () => { try { vPup.currentTime = PUP_IN; } catch (e) {} }); }
   const vCrane = hasCrane ? mkVid(M('crane'), false) : null, tCrane = vCrane ? new THREE.VideoTexture(vCrane) : null;
+  // "Your turn": Yanis's closing message (build your clone, first campaign), played once with his voice, then holding on his last frame
+  const vEnd = declared && declared.includes('yanis-end') ? mkVid(M('yanis-end'), false) : null, tEnd = vEnd ? new THREE.VideoTexture(vEnd) : null;
+  const KEY_Y = new THREE.Vector3(.108, .254, .159), KEY_END = new THREE.Vector3(.108, .275, .167);
   const vDive = hasDive ? mkVid(M('dive'), false) : null, tDive = vDive ? new THREE.VideoTexture(vDive) : null;
   // the porthole dive (short film): the miniature at rest → into one window of the little jet → the seal plate's first frame
   const vMaq = SHORT && declared && declared.includes('maqdive') ? mkVid(M('maqdive'), false) : null, tMaq = vMaq ? new THREE.VideoTexture(vMaq) : null;
@@ -652,7 +656,7 @@ async function boot() {
   pull.renderOrder = 2; pull.frustumCulled = false; over.add(pull);
 
   const makeCard = order => {
-  const cardU = { uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: .86 }, uVX: { value: .5 }, uVY: { value: .5 / .86 },
+  const cardU = { uKey: { value: new THREE.Vector3(.108, .254, .159) }, uPx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, uRect: { value: new THREE.Vector4() }, uCss: { value: new THREE.Vector2(1, 1) }, tV: { value: tY }, uVS: { value: .86 }, uVX: { value: .5 }, uVY: { value: .5 / .86 },
     uVidA: { value: 0 }, uA: { value: 0 }, uRad: { value: 0 }, uTime: { value: 0 }, uRot: { value: 0 } };
   const card = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     uniforms: cardU, transparent: true, depthTest: false, vertexShader: RECT_VS,
@@ -811,7 +815,7 @@ async function boot() {
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   window.__sfx = SFX;
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
-  window.__presDbg = () => ({ P, target, dpr: dprNow, warp, warpA, maq: vMaq && [vMaq.currentTime, vMaq.readyState, vMaq.duration, vMaq.paused], tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, dpr: dprNow, endv: vEnd && [+vEnd.currentTime.toFixed(2), vEnd.paused, vEnd.muted, vEnd.ended, vEnd.readyState], warp, warpA, maq: vMaq && [vMaq.currentTime, vMaq.readyState, vMaq.duration, vMaq.paused], tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -830,7 +834,7 @@ async function boot() {
 
   // replay: back to the first beat instantly, every plate rewound, the film restarts
   stage.querySelector('.pr-replay').addEventListener('click', () => {
-    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
+    for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY, vEnd]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
     if (vSeal) { vSeal.pause(); vPup.pause(); try { vSeal.currentTime = SEAL_IN; vPup.currentTime = PUP_IN; } catch (e) {} eyePh = 0; eyeMix = 0; }
     arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; tmS = 1; urg = 0; holdT = 0;
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vSeal, vPup]) rate(v, 1);
@@ -879,7 +883,7 @@ async function boot() {
     if (!shot && started) {              // fetch each plate a scene ahead of where the film is
       if (!warmed[0]) { warmed[0] = 1; warm(vCrane, vLap); }
       if (!warmed[1] && Math.max(P, target) >= 1) { warmed[1] = 1; warm(vSeal, vPup, vY); if (vx.load) vx.load(); }
-      if (!warmed[2] && Math.max(P, target) >= 2.5) { warmed[2] = 1; warm(vDesc, vDive); }
+      if (!warmed[2] && Math.max(P, target) >= 2.5) { warmed[2] = 1; warm(vDesc, vDive, vEnd); }
     }
     if (!shot && !started) { tIn = 0; }
     else if (!shot) {
@@ -960,13 +964,19 @@ async function boot() {
         if (yStarted && !yDone && (vY.currentTime >= (vY.duration || 10) - .25 || lastYt - vY.currentTime > 1)) { yDone = true; yDoneT = now; }
         lastYt = vY.currentTime;
       }
+      else if (P > 5.4 && vEnd) {
+        if (!endY) { endY = true; endDone = false; try { vEnd.currentTime = 0; } catch (e) {} rate(vEnd, 1); if (!vY.paused) vY.pause(); }
+        vEnd.muted = !soundOn; try { vEnd.volume = 1; } catch (e) {}
+        if (vEnd.ended) endDone = true;                                   // he holds on his last frame
+        else if (vEnd.paused && P >= 5.55) vEnd.play().catch(() => {});   // starts as he comes into view
+      }
       else if (P > 5.4) {
         if (!endY) { endY = true; endDone = false; vY.currentTime = 0; lastYt = 0; rate(vY, 1); }
         if (!endDone && lastYt - vY.currentTime > 1) endDone = true;      // one full play with his voice, then the music takes over again
         lastYt = vY.currentTime; vY.muted = !soundOn || endDone; try { vY.volume = 1; } catch (e) {}
         if (vY.paused) vY.play().catch(() => {});
       }
-      else { if (P < 5.3) endY = false; if (!vY.paused) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
+      else { if (P < 5.3) { endY = false; if (vEnd && !vEnd.paused) vEnd.pause(); } if (!vY.paused) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
     if (STEP) root.classList.toggle('free', atEnd());   // stories mode: on the last beat the page scrolls on to the rest of the site
@@ -1117,7 +1127,7 @@ async function boot() {
     soundBtn.style.pointerEvents = started && !shot ? 'auto' : 'none';
     // music: fades in after the start, dips under Yanis's voice
     if (music) {
-      const talk = soundOn && !vY.muted && !vY.paused && vY.volume > .2;
+      const talk = soundOn && ((!vY.muted && !vY.paused && vY.volume > .2) || (vEnd && !vEnd.muted && !vEnd.paused));
       const night = P === 2 ? compU.uDark.value : P > 2 && P < 3 ? compU.uDark.value * (1 - ease(lin(s2, .05, .6))) : 0;
       mVol += ((soundOn ? (talk ? .16 : .62) * (1 - .9 * night) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
       const mr = 1 + Math.min(.07, (tmS - 1) * .013); if (Math.abs(music.playbackRate - mr) > .003) music.playbackRate = mr;
@@ -1179,14 +1189,17 @@ async function boot() {
         phoneU.uRot.value = th * (1 - e2); phoneU.uRad.value = (L.round || .18) * L.pr * S * H * (1 - e2);
         phoneU.uVS.value = .9; phoneU.uVX.value = .5; phoneU.uVY.value = .5 / .9; phoneU.uVidA.value = 1; phoneU.uTime.value = time;
         phoneU.uA.value = lin(vT, base, base + .12) * (1 - lin(s5, .6, .85));
-        if (!shot && P <= 6 && vY.paused && !(P > 3.6 && P < 4.4)) vY.play().catch(() => {});
+        if (!shot && P <= 6 && vY.paused && !(P > 3.6 && P < 4.4) && !(vEnd && P > 5.4)) vY.play().catch(() => {});
       } else phoneU.uA.value = 0;
       if (vxOn) vx.render(now);
     }
     if (P > 5) {                                         // inside the screen: Yanis framed full screen behind the sheet
       cardU.uRect.value.set(0, 0, W, H); cardU.uRad.value = 0; cardU.uVS.value = .86; cardU.uVX.value = .5; cardU.uVY.value = .5 / .86; cardU.uRot.value = 0;
       cardU.uA.value = lin(s5, .55, .8); cardU.uVidA.value = 1;
-    }
+      const useEnd = vEnd && P > 5.4 && vEnd.readyState >= 2;
+      cardU.tV.value = useEnd ? tEnd : tY; cardU.uKey.value.copy(useEnd ? KEY_END : KEY_Y);
+      const vv = useEnd ? vEnd : vY; cardU.uPx.value.set(1 / (vv.videoWidth || 1280), 1 / (vv.videoHeight || 720));
+    } else if (cardU.tV.value !== tY) { cardU.tV.value = tY; cardU.uKey.value.copy(KEY_Y); cardU.uPx.value.set(1 / (vY.videoWidth || 1280), 1 / (vY.videoHeight || 720)); }
     /* ---- 07: into the phone: the booking sheet ---- */
     sheetEl.style.opacity = lin(s5, .55, 1);
     sheetEl.style.pointerEvents = s5 > .9 ? 'auto' : 'none';

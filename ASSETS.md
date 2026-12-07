@@ -58,3 +58,9 @@ Derived files only: same source and licence as the original listed above; no new
 | File | Made from | Licence | Optimisation |
 |---|---|---|---|
 | `assets/v3/presenter/maqdive.mp4` (1920×1080, 1.3 s) / `maqdive-m.mp4` (1280×720) | `assets/v3/presenter/topdown.jpg` (EXUP-owned HeyGen still) and the first trimmed frame (0.6 s) of `seal.mp4` (EXUP-owned HeyGen plate); porthole frame drawn in code | EXUP-owned, no third-party material | rendered frame by frame with motion blur; H.264 CRF 17 (desktop) / CRF 22 (phones), no audio |
+
+## Closing message (Dec 2026)
+
+| File | Source | Licence | Optimisation |
+|---|---|---|---|
+| `assets/v3/presenter/yanis-end.mp4` (1920×1080, 7.3 s, voice) / `yanis-end-m.mp4` (1280×720) | `build-your-ai-clone-and-campaign.mp4`, HeyGen video supplied by the EXUP team (Yanis's own avatar, green screen) | EXUP-owned | H.264 CRF 20 / 22, AAC 128 / 96 kbps, faststart; keyed in the shader (key colour 0.108, 0.275, 0.167) |
