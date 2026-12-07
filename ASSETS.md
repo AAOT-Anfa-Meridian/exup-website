@@ -30,7 +30,7 @@ Sketchfab, Poly Haven (direct), ambientCG, Freesound and Quaternius are blocked 
 
 | Asset | File | Source | License | Status |
 |---|---|---|---|---|
-| Background music “Survivor” — Mike Francis (HQ remaster) | `assets/v3/presenter/music.mp3` (kept out of git, `.gitignore`) | MP3 supplied by the EXUP team | Commercial recording, copyright held by the artist / label — **no sync or master license on file** | Private preview only. Must be licensed (sync + master, or a library licence covering web use) or replaced by a royalty-free track before any public deployment. Re-encoded to 128 kbps MP3, 4.0 MB, looped, ducked under Yanis's voice. |
+| Background music “Survivor” — Mike Francis (HQ remaster) | `assets/v3/presenter/music.mp3` (128 kbps MP3, 4 min 11 s) | MP3 supplied by the EXUP team | Commercial recording, copyright held by the artist / label — **no sync or master licence on file** | **Live on exup.world since 7 Dec 2026 at the team's explicit request (David), risk accepted by the team.** Still to license (sync + master, or a library licence covering web use) or to replace with a royalty-free track. |
 
 ## Third-party trademarks (channel logos, beat 06)
 

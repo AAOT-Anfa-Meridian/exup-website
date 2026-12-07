@@ -3,5 +3,3 @@ __pycache__/
 *.bak*
 _tmp/
 
-# background music: not licensed for the public site, preview only
-assets/v3/presenter/music.mp3
