@@ -417,3 +417,4 @@ body.lab .bar,body.lab .rail{display:none}
 .pres.quiet .pr-head::before{animation:prPoolOff 1.6s ease both}
 @keyframes prPoolOff{from{opacity:.75}to{opacity:0}}
 .pr-line .w{transform-origin:50% 80%}
+.pres.step.free .stage{touch-action:pan-y}   /* stories mode, last beat: the page scrolls on */

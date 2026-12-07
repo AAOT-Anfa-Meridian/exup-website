@@ -222,7 +222,13 @@ async function boot() {
   const beatTop = k => root.offsetTop + Math.max(0, SEQ.indexOf(k)) * (root.offsetHeight - innerHeight) / (SEQ.length - 1);
   // step mode: inside a frame (artifact preview, embeds) or with ?step, beats advance by wheel notch / swipe / key, not by page scroll
   let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
-  const STEP = !shot && (embedded || params.has('step'));
+  // phones get the "stories" mode: the film holds the screen (no page scroll, no fling, no address-bar jumps);
+  // swipe up speeds it up, swipe down goes back a beat, a tap nudges it; the page frees up on the last beat
+  const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600;
+  const STEP = !shot && (embedded || params.has('step') || (PHONE && params.has('stories')));   // stories mode on test: exup.world/?stories (phones)
+  const atEnd = () => target === N - 1 && Math.abs(P - (N - 1)) < 1e-6;
+  const pageBelow = () => scrollY > root.offsetTop + 4;
+  if (STEP && PHONE && hintEl) hintEl.innerHTML = 'Swipe <span>↑</span>';
   if (STEP) root.classList.add('step');
   const go = k => { if (!started) { start(); return; } k = clamp(k, 0, N - 1); if (!SEQ.includes(k)) k = nb(k, 1); if (STEP) { target = k; return; } scrollTo({ top: beatTop(k), behavior: RM ? 'auto' : 'smooth' }); };
   const readScroll = () => {
@@ -244,8 +250,8 @@ async function boot() {
     let tt0 = 0;
     stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tt0 = performance.now(); }, { passive: true });
     let tyL = null;
-    stage.addEventListener('touchmove', e => { e.preventDefault(); const y = e.touches[0].clientY; if (tyL != null && started && tyL - y > 0) bump(Math.min(.9, (tyL - y) / 180)); tyL = y; }, { passive: false });
-    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (dy < -36) step(-1); else if (Math.abs(dy) < 10) bump(1.1); ty = null; tyL = null; }, { passive: true });
+    stage.addEventListener('touchmove', e => { if (atEnd()) { tyL = null; return; } e.preventDefault(); const y = e.touches[0].clientY; if (tyL != null && started && tyL - y > 0) bump(Math.min(.9, (tyL - y) / 180)); tyL = y; }, { passive: false });
+    stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (!(atEnd() && pageBelow())) { if (dy < -36) step(-1); else if (Math.abs(dy) < 10 && !e.target.closest('a,button')) bump(1.1); } ty = null; tyL = null; }, { passive: true });
   }
   addEventListener('keydown', e => {
     if ((!STEP && !inView()) || e.target.closest('input,textarea,select')) return;
@@ -900,7 +906,7 @@ async function boot() {
       } else if (warp && P !== 4) { warp = 0; warpA = 0; vMaq.pause(); try { vMaq.currentTime = 0; } catch (e) {} }
       if (P === 4 && warpA > 0) warpA = 0;
       if (SHORT && P > 1 && P <= 4 && target <= 1) { P = 1; lastP = 1; }
-      if (warping) {} else if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = yHold() ? Y_CIRCLE : 9; spd = tmS * (1 + Math.max(0, target - P - 1 - (SHORT && P < 2 && target >= 4 ? 2 : 0)) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
+      if (warping) {} else if (P < target && !hold) { const k = Math.floor(P + 1e-6), cap = SHORT && P < 1 && target > 1 ? 1 : (yHold() ? Y_CIRCLE : 9); /* short film: always land on the miniature, so the porthole dive takes over */ spd = tmS * (1 + Math.max(0, target - P - 1 - (SHORT && P < 2 && target >= 4 ? 2 : 0)) * 1.5); P = Math.min(target, cap, Math.max(P, Math.min(cap, P + dt / SEG[Math.min(k, 5)] * spd))); }
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       // on the runway (beat 03) a push mostly flies you forward; the sunset keeps its own, calmer pace
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * (P === 2 && !hold ? 1 + (ff - 1) * .3 : ff); else if (P !== prevP) tIn = 0;
@@ -963,6 +969,7 @@ async function boot() {
       else { if (P < 5.3) endY = false; if (!vY.paused) vY.pause(); if ((yStarted && P >= 4.97) || (vSeal && P > 3.6 && P < 4.4 && !yStarted && vY.currentTime > .05)) { vY.currentTime = 0; } yStarted = false; vY.muted = true; rate(vY, 1); try { vY.volume = 1; } catch (e) {} }
     }
     hintEl.style.opacity = P === 0 && (arrEnded || tIn > 2.5) ? 1 : 0;
+    if (STEP) root.classList.toggle('free', atEnd());   // stories mode: on the last beat the page scrolls on to the rest of the site
 
     /* ---- 01 → 02: film → overhead miniature (crane plate or fallback) → pull back to the desk ---- */
     const Zb = Math.max(1 / BOARD.h, scrA / BOARD.w), Zd = Math.max(1, scrA / IA);
