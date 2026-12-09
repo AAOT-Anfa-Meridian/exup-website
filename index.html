@@ -20,7 +20,7 @@
 <link rel="preload" href="assets/fonts/biffur.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Biffur";src:url(assets/fonts/biffur.woff2) format("woff2");font-display:swap}@font-face{font-family:"Josefin";src:url(assets/fonts/josefin.woff2) format("woff2");font-weight:100 700;font-display:swap}@font-face{font-family:"STIX Italic";src:url(assets/fonts/stix-italic.woff2) format("woff2");font-style:italic;font-display:swap}</style>
 <link rel="stylesheet" href="assets/v3/exup.css?v=3f623c1a">
-<link rel="stylesheet" href="assets/v3/chapters.css?v=6e24714a">
+<link rel="stylesheet" href="assets/v3/chapters.css?v=dd268d61">
 <script>document.documentElement.className='js boot-pre';try{if(localStorage.getItem('exup-lang')==='fr')document.documentElement.lang='fr'}catch(e){}</script>
 </head>
 <body class="lab pres-page" data-theme="night" data-page="presenter">
@@ -141,10 +141,11 @@
       </div>
     </div>
     <div class="pr-hint caps" aria-hidden="true">Scroll <span>↓</span></div>
-    <nav class="pr-nav" aria-label="Beats">
-      <button class="pr-prev" aria-label="Previous beat">←</button>
-      <span class="pr-ticks"><i></i><i></i><i></i><i></i><i></i></span>
-      <button class="pr-next" aria-label="Next beat">→</button>
+    <nav class="pr-nav" aria-label="Film">
+      <div class="pr-scrub" role="slider" tabindex="0" aria-label="Film progress — drag to move through the film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="pr-rail"><i class="pr-fill"></i></span>
+        <span class="pr-knob"></span>
+      </div>
     </nav>
   </div>
 </section>
@@ -187,7 +188,7 @@
 <script src="assets/v3/fr.js?v=31595c85"></script>
 <script src="assets/v3/sfx.js?v=335dcf79"></script>
 <script src="assets/v3/exup.js?v=b2baf0af"></script>
-<script type="module" src="assets/v3/presenter.js?v=95c559e2"></script>
+<script type="module" src="assets/v3/presenter.js?v=fc2883a5"></script>
 
 </body>
 </html>

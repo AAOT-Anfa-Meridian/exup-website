@@ -257,7 +257,7 @@ async function boot() {
     }, { passive: false });
     let ty = null;
     let tt0 = 0;
-    stage.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tt0 = performance.now(); }, { passive: true });
+    stage.addEventListener('touchstart', e => { if (e.target.closest('.pr-nav')) { ty = null; return; } ty = e.touches[0].clientY; tt0 = performance.now(); }, { passive: true });
     let tyL = null;
     stage.addEventListener('touchmove', e => { if (atEnd()) { tyL = null; return; } e.preventDefault(); const y = e.touches[0].clientY; if (tyL != null && started && tyL - y > 0) bump(Math.min(.9, (tyL - y) / 180)); tyL = y; }, { passive: false });
     stage.addEventListener('touchend', e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; if (!(atEnd() && pageBelow())) { if (dy < -36) step(-1); else if (Math.abs(dy) < 10 && !e.target.closest('a,button')) bump(1.1); } ty = null; tyL = null; }, { passive: true });
@@ -268,11 +268,49 @@ async function boot() {
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); if (STEP) bump(1.2); else go(nb(target, 1)); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(nb(target, -1)); }
   });
-  stage.querySelector('.pr-next').addEventListener('click', () => { if (STEP && target < N - 1) bump(1.2); else go(nb(target, 1)); });
   // a click anywhere on the picture speeds the film up, at the rhythm of the clicks
-  stage.addEventListener('click', e => { if (started && !e.target.closest('a,button,.pr-sheet')) bump(1.2); });
-  stage.querySelector('.pr-prev').addEventListener('click', () => go(nb(target, -1)));
+  stage.addEventListener('click', e => { if (started && !e.target.closest('a,button,.pr-sheet,.pr-nav')) bump(1.2); });
   ticks.forEach((t, i) => t.addEventListener('click', () => go(SEQ[i])));
+  /* ---------- the scrub line: a point you drag; the film follows the finger, at the finger's speed ---------- */
+  const scrub = stage.querySelector('.pr-scrub');
+  let dragging = false, dragF = 0, scrubK = 0;
+  const NS = SEQ.length - 1;
+  function progIdx() {                     // where the film is, on the line (0 … SEQ.length − 1)
+    if (!started) return 0;
+    if (P <= 0) return .6 * Math.min(1, (vArr.currentTime || 0) / (vArr.duration || 10));
+    if (P < 1) return .6 + .4 * P;
+    if (SHORT && P < 4) return warp && vMaq && vMaq.duration ? 1 + Math.min(1, vMaq.currentTime / vMaq.duration) : 1;
+    for (let j = 0; j < NS; j++) if (P < SEQ[j + 1]) return j + (P - SEQ[j]) / (SEQ[j + 1] - SEQ[j]);
+    return NS;
+  }
+  if (scrub) {
+    const xToF = e => { const r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width); };
+    const aim = (f, dir) => { const idx = f * NS; if (!dir) dir = idx >= progIdx() ? 1 : -1; const j = dir > 0 ? Math.ceil(idx - .2) : Math.floor(idx + .2); const k = SEQ[clamp(j, 0, NS)]; if (k === target) return; target = k; if (!STEP) scrollTo({ top: beatTop(k), behavior: 'auto' }); };   // instant: the film itself does the moving, the page just agrees
+    scrub.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!started) { start(); return; }
+      dragging = true; scrub.classList.add('drag'); try { scrub.setPointerCapture(e.pointerId); } catch (x) {}
+      dragF = xToF(e); aim(dragF); bump(.8);
+    });
+    scrub.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const f = xToF(e), df = f - dragF; dragF = f;
+      if (Math.abs(df) < .002) return;
+      if (df > 0) bump(Math.min(2, df * 40));   // the faster you drag, the faster it plays
+      aim(f, df > 0 ? 1 : -1);
+    });
+    const end = () => { if (!dragging) return; dragging = false; scrub.classList.remove('drag'); };
+    scrub.addEventListener('pointerup', end); scrub.addEventListener('pointercancel', end); scrub.addEventListener('lostpointercapture', end);
+    ['touchstart', 'touchmove', 'touchend'].forEach(ev => scrub.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    scrub.addEventListener('keydown', e => { if (e.key === 'Home') { e.preventDefault(); go(SEQ[0]); } if (e.key === 'End') { e.preventDefault(); go(SEQ[NS]); } });
+  }
+  function drawScrub(dt) {
+    if (!scrub) return;
+    const p = clamp(progIdx() / NS), goal = dragging ? dragF : p;
+    scrubK += (goal - scrubK) * Math.min(1, dt * (dragging ? 24 : 8));
+    scrub.style.setProperty('--p', p.toFixed(4)); scrub.style.setProperty('--k', scrubK.toFixed(4));
+    const v = Math.round(p * 100); if (scrub._v !== v) { scrub._v = v; scrub.setAttribute('aria-valuenow', v); }
+  }
 
   /* ---------- headline: lines rise from a mask out of blur while the tracking closes (luxe);
      the chapter label decodes (tech) ---------- */
@@ -930,6 +968,7 @@ async function boot() {
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
+    if (!shot) drawScrub(dt);
     const k = Math.min(5, Math.floor(P)), u = P - k, rest = Math.abs(P - Math.round(P)) < 1e-6;
     const seg = i => P >= i + 1 ? 1 : (k === i ? u : 0);
     const s0 = seg(0), s1 = seg(1), s2 = seg(2), s3 = seg(3), s4 = seg(4), s5 = seg(5);
