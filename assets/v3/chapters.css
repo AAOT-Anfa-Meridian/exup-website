@@ -424,3 +424,10 @@ body.lab .bar,body.lab .rail{display:none}
 .pres.calm .pr-line.in.gone .ch{animation:chOutC .8s cubic-bezier(.4,0,.6,1) calc(var(--i) * 12ms) both}
 @keyframes chInC{0%{opacity:0;transform:translate3d(0,var(--dy),0);filter:blur(6px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
 @keyframes chOutC{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translate3d(0,-.18em,0);filter:blur(5px)}}
+/* the site header also sits on top of the film (the film's own booking pill and sound toggle step aside) */
+body.lab.pres-page .bar{display:flex}
+body.pres-page .bar .snd-toggle,body.pres-page .pr-book{display:none}
+.pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:clamp(88px,11vh,120px)}
+.pres:not(.started) ~ * .bar,body.pres-page:has(.pres:not(.started)) .bar{opacity:0;pointer-events:none}
+body.pres-page .bar{transition:opacity .6s,transform .5s}
+@media (max-width:760px){.pres[data-beat="4"] .pr-head,.pres[data-beat="5"] .pr-head,.pres[data-beat="6"] .pr-head{top:116px}}

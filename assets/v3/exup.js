@@ -122,7 +122,7 @@ addEventListener('scroll', onBar, { passive: true });
 /* ---------------- menu ---------------- */
 const burger = $('#burger'), menu = $('#menu');
 const page = document.body.dataset.page;
-$$('.menu nav a').forEach(a => { if (a.dataset.page === page) a.classList.add('cur-page'); });
+$$('.menu nav a, .bar-nav a').forEach(a => { if (a.dataset.page === page) a.classList.add('cur-page'); });
 function toggleMenu(open) {
   html.classList.toggle('menu-open', open); burger.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-hidden', String(!open));
   const v = $('video', menu);

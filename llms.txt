@@ -7,10 +7,10 @@ EXUP is run by Yanis Benchekroun (Co-Founder & President) and David Zufrieden (C
 ## Pages
 
 - [Home: intro film](https://exup.world/): "I was never here", a short interactive film where every frame, including the founder, was generated.
-- [How it works](https://exup.world/home.html): what EXUP does, how it works, results.
-- [Our story](https://exup.world/story.html): why the founders built EXUP and who they are.
-- [The problem](https://exup.world/problem.html): why cold email stopped working.
-- [Trust and security](https://exup.world/trust.html): consent, data handling, GDPR, client testimonials.
+- [Why EXUP](https://exup.world/why.html): why cold email stopped working, and the two founders behind EXUP.
+- [How it works](https://exup.world/how.html): four steps, live in 14 days, channels and languages.
+- [For who & for what](https://exup.world/for.html): to sell, to retain, to activate; clients in real estate, B2B services, data & tech, retail, entertainment.
+- [Trust & compliance](https://exup.world/trust.html): consent, data handling, GDPR, security frameworks, client testimonials.
 - [FAQ and contact](https://exup.world/faq.html): setup time, channels, languages, pricing, ownership, cancellation.
 
 ## Key facts

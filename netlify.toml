@@ -8,6 +8,25 @@
   to = "/"
   status = 301
 
+# Dec 2026 site structure: Why EXUP · How it works · For who & for what · Trust & compliance · FAQ
+[[redirects]]
+  from = "/story.html"
+  to = "/why.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/problem.html"
+  to = "/why.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/home.html"
+  to = "/how.html"
+  status = 301
+  force = true
+
 # Security headers on every response
 [[headers]]
   for = "/*"
