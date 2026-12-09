@@ -418,3 +418,9 @@ body.lab .bar,body.lab .rail{display:none}
 @keyframes prPoolOff{from{opacity:.75}to{opacity:0}}
 .pr-line .w{transform-origin:50% 80%}
 .pres.step.free .stage{touch-action:pan-y}   /* stories mode, last beat: the page scrolls on */
+/* ---- sober titles (Dec 2026): letters rise in and fade out, no bounce, no scatter ---- */
+.pres.calm .pr-line.in .ch{animation:chInC .9s cubic-bezier(.2,.7,.2,1) var(--d) both,chShine 1.4s cubic-bezier(.3,0,.2,1) calc(var(--d) + .45s + var(--i) * 30ms) both}
+.pres.calm .pr-line.out .ch{opacity:1;animation:chOutC .45s cubic-bezier(.4,0,.6,1) var(--o) both}
+.pres.calm .pr-line.in.gone .ch{animation:chOutC .8s cubic-bezier(.4,0,.6,1) calc(var(--i) * 12ms) both}
+@keyframes chInC{0%{opacity:0;transform:translate3d(0,var(--dy),0);filter:blur(6px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes chOutC{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translate3d(0,-.18em,0);filter:blur(5px)}}

@@ -43,6 +43,12 @@ const COPY = {                                          // [headline (\n = line 
     ['À vous.', 'Votre clone. Votre première campagne. 15 minutes pour commencer.', 'L’invitation']
   ]
 };
+// lines between "I can't be in every room" and "I was never here" (short film), shown on the arrival film and the crane
+const COPY_X = {
+  en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0b': ['I just needed\nmore of me.', '', 'The arrival'], '0c': ['So I scaled\nmy presence.', '', 'The arrival'] },
+  fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0b': ['Il me fallait juste\nplus de moi.', '', 'L’arrivée'], '0c': ['Alors j’ai démultiplié\nma présence.', '', 'L’arrivée'] }
+};
+const CALM = true;   // sober transitions: no shake, punch or glitch; letters rise in and fade out
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lin = (x, a, b) => clamp((x - a) / (b - a));
@@ -195,11 +201,13 @@ async function boot() {
   let urg = 0; const bump = a => { urg = Math.min(12, urg + a); };
   addEventListener('wheel', e => { if (started && e.deltaY > 0) bump(Math.min(.9, e.deltaY * (e.deltaMode ? 16 : 1) / 260)); }, { passive: true });
   if (shot) root.classList.add('shot', 'started');
+  if (CALM) root.classList.add('calm');
   const setSound = on => { soundOn = on; SFX.master(on); soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on)); if (music && on && music.paused) music.play().catch(() => {}); };
   function start() {
     if (started) return; started = true; root.classList.add('started');
     setTimeout(() => { shown = -1; setLine(0, performance.now()); }, 450);   // the first line flies in as the gate clears
     const src = root.dataset.music;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iPhone: music plays even with the silent switch on
     try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume(); SFX.boot(actx); } catch (e) { actx = null; }
     if (src) {
       music = new Audio(src); music.loop = true; music.preload = 'auto';
@@ -272,32 +280,33 @@ async function boot() {
   let lineT0 = 0, lineDone = true, kickTxt = '', kick = 0;
   let hideT = 0;
   function buildLine(k) {
-    const [h, sub, label] = COPY[lang()][k];
+    const xk = typeof k === 'string', b = xk ? parseInt(k, 10) : k;
+    const [h, sub, label] = xk ? COPY_X[lang()][k] : COPY[lang()][k];
     const old = linesEl.querySelector('.pr-line:not(.out)');
     if (old) { if (old.classList.contains('gone')) old.remove(); else { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); } }
     const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
     // kinetic letters: each one gets its own entry (drop, rise, side, spin), a jump height and a delay — seeded, so a beat always plays the same
-    const rnd = n => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const rnd = n => { const x = Math.sin(n * 127.1 + (b + (xk ? k.charCodeAt(1) : 0)) * 311.7) * 43758.5453; return x - Math.floor(x); };
     let gi = 0; const nL = h.replace(/\n| /g, '').length, lands = [];
     el.innerHTML = h.split('\n').map((t, li) => `<span class="ln" aria-hidden="true">${t.split(' ').map(w => `<span class="w">${[...w].map(ch => {
       const i = gi++, a = rnd(i), b = rnd(i + 50), c = rnd(i + 100), kind = Math.floor(rnd(i + 150) * 4);
-      const [dx, dy, r, ry, sc] = kind === 0 ? [(a - .5) * .8, -(1.4 + b * 1.6), (c - .5) * 50, 0, .8]          // drops from above
+      const [dx, dy, r, ry, sc] = CALM ? [0, .3, 0, 0, 1] : kind === 0 ? [(a - .5) * .8, -(1.4 + b * 1.6), (c - .5) * 50, 0, .8]          // drops from above
         : kind === 1 ? [(a - .5) * .6, 1.3 + b * 1.4, (c - .5) * 30, 0, .6]                                        // springs up from below
         : kind === 2 ? [(a < .5 ? -1 : 1) * (2 + b * 4), (c - .5) * 1.2, (a < .5 ? -1 : 1) * (30 + c * 50), 0, 1.3]  // slides in from the side, spinning
         : [(a - .5) * 1.2, (b - .5) * .8, 0, (c < .5 ? -1 : 1) * (100 + a * 80), .3];                                // flips in on its axis
-      const d = 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = (nL - i) * 14; lands.push(d + 1150 * .78);
-      return `<span class="ch" style="--dx:${dx.toFixed(2)}em;--dy:${dy.toFixed(2)}em;--r:${r.toFixed(1)}deg;--ry:${ry.toFixed(0)}deg;--s:${sc};--j:${(-.1 - b * .16).toFixed(3)}em;--d:${d.toFixed(0)}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
+      const d = CALM ? 60 + li * 120 + i * 20 : 60 + li * 140 + i * 26 + rnd(i + 200) * 110, o = CALM ? (nL - i) * 5 : (nL - i) * 14; lands.push(d + (CALM ? 900 : 1150 * .78));
+      return `<span class="ch" style="--dx:${dx.toFixed(2)}em;--dy:${dy.toFixed(2)}em;--r:${r.toFixed(1)}deg;--ry:${ry.toFixed(0)}deg;--s:${sc};--j:${CALM ? '-0.02' : (-.1 - b * .16).toFixed(3)}em;--d:${d.toFixed(0)}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
     }).join('')}</span>`).join(' ')}</span>`).join('');
     linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in'); root.classList.remove('lit'); void root.offsetWidth; root.classList.add('lit');   // dim the scene, light the words
     if (started && !shot && soundOn) SFX.letters(lands);
     // the words leave once read, so the picture gets its light back (the last line, the invitation, stays)
     clearTimeout(hideT); root.classList.remove('quiet');
-    if (!RM && !shot && k < N - 1) hideT = setTimeout(() => { el.classList.add('gone'); subEl.classList.add('gone'); root.classList.add('quiet'); }, Math.max(...lands) + 1500 + (k === 0 ? 3400 : 2500));
+    if (!RM && !shot && b < N - 1) hideT = setTimeout(() => { el.classList.add('gone'); subEl.classList.add('gone'); root.classList.add('quiet'); }, Math.max(...lands) + 1500 + (xk ? 1600 : k === 0 ? (CALM ? 2400 : 3400) : 2500));
     subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in');
     kickTxt = label.toUpperCase();
-    countEl.textContent = String(k + 1).padStart(2, '0');
-    ticks.forEach((t, i) => t.classList.toggle('on', SEQ[i] === k));
-    root.dataset.beat = k; kick = 1;
+    countEl.textContent = String(b + 1).padStart(2, '0');
+    ticks.forEach((t, i) => t.classList.toggle('on', SEQ[i] === b));
+    root.dataset.beat = b; kick = 1;
   }
   function renderLine(age) {             // decodes the chapter label; age in ms since the line changed
     let out = '', done = true;
@@ -314,7 +323,7 @@ async function boot() {
   document.addEventListener('exup:lang', () => { const k = shown; shown = -1; setLine(k, performance.now()); });
   setLine(0, performance.now());
   /* ---------- now and then, the letters answer the visitor's gesture: a wave, a spread or a lean ---------- */
-  if (!RM && !shot) {
+  if (!RM && !shot && !CALM) {
     let env = 0, mode = 0, dir = 1, tR = 0, raf = 0, prev = 0;
     const kickIt = (amt, d) => {
       const now = performance.now();
@@ -794,8 +803,8 @@ async function boot() {
 
   /* ---------- state ---------- */
   let popEye = false, dkRest = 0, sinkRest = 0, rotP = 0, rotV = 0, lastP = -1, lastTIn = 0, hitA = 0, hitT = -1e9, cardVid = 0, eyePh = 0, eyeMix = 0, eyeDoneT = 0, yDone = false, yDoneT = 0, lastYt = 0, autoAt = -1, endY = false, endDone = false;
-  const hit = a => { const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
-  let glT = -1e9, glA = 0; const glitch = (a = 1) => { glA = a; glT = performance.now(); };
+  const hit = a => { if (CALM) return; const now = performance.now(), cur = hitA * Math.exp(-(now - hitT) / 1000 * 6.5); hitA = Math.max(cur, a); hitT = now; };
+  let glT = -1e9, glA = 0, dipT = -1e9; const glitch = (a = 1) => { if (CALM) { dipT = performance.now(); return; } glA = a; glT = performance.now(); };
   let arrShot = false, P = 0, tIn = 0, last = performance.now(), vStart = 0, vT = 0, prevP = -1, arrEnded = false, yStarted = false, lineAgeShot = null;
   vArr.addEventListener('ended', () => { arrEnded = true; });
   const camTmp = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), up: new THREE.Vector3() };
@@ -815,7 +824,7 @@ async function boot() {
   const seekTex = (v, t, tex) => new Promise(r => { if (!v) return r(); const d = () => { v.removeEventListener('seeked', d); tex.needsUpdate = true; r(); }; v.addEventListener('seeked', d); v.currentTime = t; setTimeout(r, 1500); });
   window.__sfx = SFX;
   window.__yv = () => [vY.muted, +vY.volume.toFixed(2), vY.playbackRate, endY, endDone];
-  window.__presDbg = () => ({ P, target, dpr: dprNow, endv: vEnd && [+vEnd.currentTime.toFixed(2), vEnd.paused, vEnd.muted, vEnd.ended, vEnd.readyState], warp, warpA, maq: vMaq && [vMaq.currentTime, vMaq.readyState, vMaq.duration, vMaq.paused], tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
+  window.__presDbg = () => ({ P, target, dpr: dprNow, introT, line: shown, mus: music && [music.paused, +music.currentTime.toFixed(1), music.readyState, actx && actx.state, +mVol.toFixed(2), music.error && music.error.code], endv: vEnd && [+vEnd.currentTime.toFixed(2), vEnd.paused, vEnd.muted, vEnd.ended, vEnd.readyState], warp, warpA, maq: vMaq && [vMaq.currentTime, vMaq.readyState, vMaq.duration, vMaq.paused], tIn, vT, DIVE_AT, ff, urg, scr: tileU.uScroll.value, hon: tileU.uHeroOn.value, hold: holdT, arr: [vArr.currentTime, vArr.paused, vArr.playbackRate, arrEnded], eyePh, eyeMix, seal: vSeal && vSeal.currentTime, pup: vPup && vPup.currentTime, y: vY.currentTime, yP: vY.paused, Z: pullU.uZ.value, topA: pullU.uTopA.value, pullA: pullU.uA.value, plateA: plateU.uA.value, desc: vDesc && [vDesc.currentTime, vDesc.readyState, vDesc.paused, vDesc.duration], dive: vDive && [vDive.currentTime, vDive.readyState, vDive.paused] });
   if (shot) window.__pres = {
     set(p, t = 0, vt) { P = p; tIn = t; const jobs = [];
       if (vDesc && p >= 5) jobs.push(seekTex(vDesc, p > 5 ? vDesc.duration - .05 : Math.min(vDesc.duration - .05, Math.max(0, t - DESC_AT)), tDesc));
@@ -836,7 +845,7 @@ async function boot() {
   stage.querySelector('.pr-replay').addEventListener('click', () => {
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vY, vEnd]) if (v) { v.pause(); v.playbackRate = 1; try { v.currentTime = 0; } catch (e) {} }
     if (vSeal) { vSeal.pause(); vPup.pause(); try { vSeal.currentTime = SEAL_IN; vPup.currentTime = PUP_IN; } catch (e) {} eyePh = 0; eyeMix = 0; }
-    arrEnded = false; yStarted = false; vStart = 0; vT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; tmS = 1; urg = 0; holdT = 0;
+    arrEnded = false; yStarted = false; vStart = 0; vT = 0; introT = 0; P = 0; tIn = 0; prevP = -1; ff = 1; tmS = 1; urg = 0; holdT = 0;
     for (const v of [vArr, vCrane, vLap, vDesc, vDive, vSeal, vPup]) rate(v, 1);
     if (STEP) target = 0; else { scrollTo({ top: beatTop(0), behavior: 'auto' }); target = 0; }
   });
@@ -846,7 +855,7 @@ async function boot() {
 
   // seconds of a beat's own animation still to play (film, seal → eye → Yanis, drone descent → pool plate)
   let ff = 1, spd = 1, holdT = 0, tmS = 1; const warmed = [0, 0, 0];
-  let warp = 0, warpA = 0;                     // short film: the porthole dive between the miniature (02) and the seal (05)
+  let warp = 0, warpA = 0, introT = 0;                     // short film: the porthole dive between the miniature (02) and the seal (05)
   // while Yanis is still talking, the 05 → 06 move stops when his circle sits in the porthole; it goes on when his message ends
   const Y_CIRCLE = 4.74, yHold = () => !shot && yStarted && !yDone && P >= 4 && P <= Y_CIRCLE;
   const vRem = v => v && v.duration ? Math.max(0, v.duration - v.currentTime) : 0;
@@ -879,6 +888,7 @@ async function boot() {
     requestAnimationFrame(frame);
     if (!shot && !started && ++idle > 4) { last = now; return; }   // behind the gate: draw the poster once, then rest (CPU, battery, first paint)
     if (!shot && started) govern(now, now - last);
+    if (started && !shot && P < 1) introT = P === 0 ? vArr.currentTime : (vArr.duration || 10) + P * SEG[0];   // the film's own clock: arrival, then the crane
     const dt = Math.min(.1, (now - last) / 1000); last = now; const time = now / 1000;
     if (!shot && started) {              // fetch each plate a scene ahead of where the film is
       if (!warmed[0]) { warmed[0] = 1; warm(vCrane, vLap); }
@@ -914,7 +924,9 @@ async function boot() {
       else if (P > target) { const k = Math.max(0, Math.ceil(P - 1e-6) - 1); P = Math.max(target, P - dt / SEG[k] * 2.4 * (1 + Math.max(0, P - target - 1))); }
       // on the runway (beat 03) a push mostly flies you forward; the sunset keeps its own, calmer pace
       if (P === prevP && Math.abs(P - Math.round(P)) < 1e-6) tIn += dt * (P === 2 && !hold ? 1 + (ff - 1) * .3 : ff); else if (P !== prevP) tIn = 0;
-      setLine(hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : warp && P < 4 ? 1 : target, now);
+      let lk = hold ? Math.round(P) : target === 1 && P < 1 && P - Math.floor(P) < CE ? 0 : warp && P < 4 ? 1 : target;
+      if (SHORT && lk === 0 && started && !shot) lk = introT < 5.4 ? 0 : introT < 8.9 ? '0a' : introT < 12.4 ? '0b' : '0c';
+      setLine(lk, now);
     } else { const lt = Math.min(N - 1, Math.ceil(P - 1e-6)); setLine(lt === 1 && P < 1 && P < CE ? 0 : lt, now); }
     if (!lineDone || shot) lineDone = renderLine(shot && lineAgeShot != null ? lineAgeShot : now - lineT0);
     prevP = P;
@@ -1229,7 +1241,8 @@ async function boot() {
         + (k === 5 ? Math.sin(Math.PI * lin(s5, .2, .75)) * .06 : 0)
         + (k === 4 ? Math.sin(Math.PI * lin(s4, .05, .7)) * .03 : 0)
         + (P === 2 && rest ? Math.min(.05, (tmS - 1) * .008) : 0);           // the runway at speed
-      compU.uRBlur.value = Math.min(.12, rb + A * .07);
+      compU.uRBlur.value = Math.min(.12, (CALM ? rb * .4 : rb) + A * .07);
+      if (CALM) { const da = (now - dipT) / 1000; if (da < .5) compU.uDark.value = Math.max(compU.uDark.value, .5 * Math.sin(Math.PI * da / .5)); }   // a soft dip of light instead of the glitch
       if (!shot) SFX.frame({ rotV: pullU.uRotV.value * 10, rotP: pullU.uRot.value, sink: skyU.uSet.value,
         drone: P >= 1.8 && P <= 2.3 ? ease(lin(P, 1.8, 2)) * (1 - compU.uDark.value) * (P > 2 ? 1 - lin(P, 2, 2.15) : 1) : 0 });
       { const ga = (now - glT) / 1000, flick = Math.sin(now * .09) > -.3 ? 1 : .2;
