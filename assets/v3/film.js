@@ -1,0 +1,223 @@
+/* EXUP intro film — the baked player.
+   The whole film is one pre-rendered video (every effect inside it); the words stay real text on top,
+   timed by a cue sheet recorded from the live engine. One clock (the video's), two ways to move it:
+   the scrub line (drag the point) and the wheel / a swipe. Nothing else can make it skip a scene. */
+(() => {
+  const root = document.getElementById('pres');
+  if (!root) return;
+  const stage = root.querySelector('.stage');
+  const $ = s => stage.querySelector(s);
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const lang = () => document.documentElement.lang === 'fr' ? 'fr' : 'en';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const COPY = {
+    en: [
+      ['I can’t be\nin every room.', 'Monaco, 19:42. One city at a time.', 'The arrival'],
+      ['I was\nnever here.', 'Every frame you just watched was generated. Even me.', 'The reveal'],
+      ['And cold emails\nall look the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
+      ['But my network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
+      ['So I cloned\nmyself.', 'My AI clone talks to each of them. By name, in their language.', 'The clone'],
+      ['Now I’m wherever\nthey are.', 'A video for them alone. WhatsApp, LinkedIn, email.', 'The delivery'],
+      ['Your turn.', 'Your clone. Your first campaign. 15 minutes to start.', 'The invitation']
+    ],
+    fr: [
+      ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42. Une ville à la fois.', 'L’arrivée'],
+      ['Je n’étais\npas là.', 'Chaque image que vous venez de voir a été générée. Moi aussi.', 'La révélation'],
+      ['Et les cold emails\nse ressemblent tous.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
+      ['Mais mon réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
+      ['Alors je me\nsuis cloné.', 'Mon clone IA parle à chacun. À son nom, dans sa langue.', 'Le clone'],
+      ['Maintenant, je suis\nlà où ils sont.', 'Une vidéo rien que pour eux. WhatsApp, LinkedIn, email.', 'La livraison'],
+      ['À vous.', 'Votre clone. Votre première campagne. 15 minutes pour commencer.', 'L’invitation']
+    ]
+  };
+  const COPY_X = {
+    en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0b': ['I just needed\nmore of me.', '', 'The arrival'], '0c': ['So I scaled\nmy presence.', '', 'The arrival'] },
+    fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0b': ['Il me fallait juste\nplus de moi.', '', 'L’arrivée'], '0c': ['Alors j’ai démultiplié\nma présence.', '', 'L’arrivée'] }
+  };
+  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
+
+  // portrait screens get the portrait cut of the film
+  const PORTRAIT = innerWidth / innerHeight < .85;
+  const base = root.dataset.film || 'assets/v3/film/film';
+  const v = $('video.fv');
+  const src = base + (PORTRAIT ? '-m' : '') + '.mp4';
+  v.poster = base + (PORTRAIT ? '-m' : '') + '.jpg';
+  v.src = src + (root.dataset.v ? '?v=' + root.dataset.v : '');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  root.classList.add('calm', 'baked');
+
+  let cues = null, started = false, soundOn = false, music = null, mGain = null, actx = null, mVol = 0;
+  fetch(base + (PORTRAIT ? '-m' : '') + '.json').then(r => r.json()).then(j => { cues = j; }).catch(() => { cues = { lines: [], voice: [], sheet: null }; });
+
+  /* ---------- the words ---------- */
+  const linesEl = $('.pr-lines'), subEl = $('.pr-sub'), kickEl = $('.pr-kick'), countEl = $('.pr-count b'), sheetEl = $('.pr-sheet');
+  let shownI = -2, shownLang = '', goneOn = false, kickTxt = '', lineT0 = 0;
+  function buildLine(k) {
+    const xk = typeof k === 'string', b = xk ? parseInt(k, 10) : k;
+    const [h, sub, label] = xk ? COPY_X[lang()][k] : COPY[lang()][k];
+    const old = linesEl.querySelector('.pr-line:not(.out)');
+    if (old) { if (old.classList.contains('gone')) old.remove(); else { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); } }
+    const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
+    let gi = 0; const nL = h.replace(/\n| /g, '').length;
+    el.innerHTML = h.split('\n').map((t, li) => `<span class="ln" aria-hidden="true">${t.split(' ').map(w => `<span class="w">${[...w].map(ch => {
+      const i = gi++, d = 60 + li * 120 + i * 20, o = (nL - i) * 5;
+      return `<span class="ch" style="--dx:0em;--dy:.3em;--r:0deg;--ry:0deg;--s:1;--j:-0.02em;--d:${d}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
+    }).join('')}</span>`).join(' ')}</span>`).join('');
+    linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
+    root.classList.remove('lit', 'quiet'); void root.offsetWidth; root.classList.add('lit');
+    subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in');
+    kickTxt = label.toUpperCase(); lineT0 = performance.now();
+    countEl.textContent = String(b + 1).padStart(2, '0');
+    root.dataset.beat = b;
+  }
+  function goneLine() {
+    const cur = linesEl.querySelector('.pr-line.in:not(.out)'); if (cur) cur.classList.add('gone');
+    subEl.classList.add('gone'); root.classList.add('quiet');
+  }
+  function renderKick() {
+    const age = performance.now() - lineT0; let out = '';
+    for (let i = 0; i < kickTxt.length; i++) {
+      const ch = kickTxt[i], settle = 420 + i * 38;
+      if (age < 200 + i * 20) out += ' ';
+      else if (age >= settle || ch === ' ') out += ch;
+      else out += GLYPHS[(Math.floor(age / 50) * 7 + i * 13) % GLYPHS.length];
+    }
+    if (kickEl.textContent !== out) kickEl.textContent = out;
+  }
+  function syncWords(t) {
+    if (!cues || !started) return;
+    const L = cues.lines; let i = -1;
+    for (let j = 0; j < L.length; j++) if (L[j].t <= t + 1e-3) i = j; else break;
+    if (i < 0) return;
+    const c = L[i], gone = c.gone != null && t >= c.gone;
+    if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) { shownI = i; shownLang = lang(); goneOn = false; buildLine(c.k); }
+    if (gone && !goneOn) { goneOn = true; goneLine(); }
+    // the booking sheet slides up at the end, as in the live film
+    const s = cues.sheet;
+    if (s) {
+      const a = clamp((t - s.t0) / (s.t1 - s.t0));
+      sheetEl.style.opacity = a.toFixed(3); sheetEl.style.pointerEvents = a > .9 ? 'auto' : 'none';
+      sheetEl.style.setProperty('--sy', `${(48 * (1 - ease(clamp((t - s.t0) / (s.t1 - s.t0) * 1.0)))).toFixed(1)}px`);
+    }
+  }
+  document.addEventListener('exup:lang', () => { shownLang = ''; });
+
+  /* ---------- sound: the voice is in the film; the music runs beside it and dips under the voice ---------- */
+  const soundBtn = $('.pr-sound');
+  function setSound(on) {
+    soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on));
+    v.muted = !on || scrubbing;
+    if (music && on && music.paused) music.play().catch(() => {});
+  }
+  soundBtn.addEventListener('click', () => setSound(!soundOn));
+  const talking = t => cues && cues.voice.some(([a, b]) => t >= a - .15 && t <= b + .3);
+
+  /* ---------- start (behind the gate the film is already loading) ---------- */
+  const gateEl = $('.pr-gate');
+  function start() {
+    if (started) return; started = true; root.classList.add('started');
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const ms = root.dataset.music;
+    if (ms) {
+      music = new Audio(ms); music.loop = true; music.preload = 'auto';
+      try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume(); mGain = actx.createGain(); mGain.gain.value = 0; actx.createMediaElementSource(music).connect(mGain).connect(actx.destination); }
+      catch (e) { mGain = null; music.volume = 0; }
+      music.play().catch(() => {});
+    }
+    setSound(true);
+    v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  }
+  if (gateEl) gateEl.addEventListener('click', start);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (music) music.pause(); } else if (started && !ended()) { v.play().catch(() => {}); if (music && soundOn) music.play().catch(() => {}); } });
+
+  /* ---------- one clock, two ways to move it ---------- */
+  const dur = () => v.duration || (cues && cues.dur) || 60;
+  const ended = () => v.ended || v.currentTime >= dur() - .06;
+  let scrubbing = false, wantT = null, resumeT = 0, wasPlaying = true;
+  // seeks are chained: the next one waits for the last to land, so dragging never piles up work (no stutter)
+  function seek(t) {
+    wantT = clamp(t, 0, dur() - .04);
+    if (!v.seeking) { v.currentTime = wantT; wantT = null; }
+  }
+  v.addEventListener('seeked', () => { if (wantT != null) { const t = wantT; wantT = null; v.currentTime = t; } });
+  function beginScrub() { if (!scrubbing) { wasPlaying = !v.paused || resumeT > 0; scrubbing = true; v.pause(); v.muted = true; } clearTimeout(resumeT); resumeT = 0; }
+  function endScrub(delay = 0) {
+    clearTimeout(resumeT);
+    resumeT = setTimeout(() => { resumeT = 0; scrubbing = false; v.muted = !soundOn; if (wasPlaying && !ended()) v.play().catch(() => {}); }, delay);
+  }
+
+  // the scrub line: drag the point, the film follows the finger frame by frame
+  const scrub = $('.pr-scrub');
+  let dragging = false, dragF = 0, knobF = 0;
+  const xToF = e => { const r = scrub.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width); };
+  scrub.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!started) { start(); return; }
+    dragging = true; scrub.classList.add('drag'); try { scrub.setPointerCapture(e.pointerId); } catch (x) {}
+    beginScrub(); dragF = xToF(e); seek(dragF * dur());
+  });
+  scrub.addEventListener('pointermove', e => { if (!dragging) return; dragF = xToF(e); seek(dragF * dur()); });
+  const dragEnd = () => { if (!dragging) return; dragging = false; scrub.classList.remove('drag'); endScrub(0); };
+  scrub.addEventListener('pointerup', dragEnd); scrub.addEventListener('pointercancel', dragEnd); scrub.addEventListener('lostpointercapture', dragEnd);
+  scrub.addEventListener('keydown', e => {
+    if (!started) return;
+    const d = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3, PageUp: 10, PageDown: -10 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); beginScrub(); seek(v.currentTime + d); endScrub(500); }
+    if (e.key === 'Home') { e.preventDefault(); seek(0); } if (e.key === 'End') { e.preventDefault(); seek(dur()); }
+  });
+
+  // the wheel (and a vertical swipe on phones) moves the film; once it has ended, the page scrolls on
+  const inView = () => { const r = root.getBoundingClientRect(); return r.top <= 2 && r.bottom >= innerHeight * .6; };
+  const SEC_PER_PX = .008;
+  addEventListener('wheel', e => {
+    if (!started || !inView() || dragging) return;
+    const dy = e.deltaY * (e.deltaMode ? 16 : 1);
+    if (dy > 0 && ended()) return;                          // the end: let the page go
+    if (dy < 0 && v.currentTime < .05) return;
+    e.preventDefault();
+    beginScrub(); seek(v.currentTime + clamp(dy, -240, 240) * SEC_PER_PX); endScrub(320);
+  }, { passive: false });
+  let ty = null, tStart = 0;
+  stage.addEventListener('touchstart', e => { if (!started || e.target.closest('.pr-nav,a,button,.pr-sheet')) { ty = null; return; } ty = e.touches[0].clientY; tStart = v.currentTime; }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (ty == null) return;
+    const dy = ty - e.touches[0].clientY;
+    if (dy > 0 && ended()) { ty = null; return; }          // the end: let the page go
+    e.preventDefault(); beginScrub(); seek(tStart + dy * SEC_PER_PX * 2.2);
+  }, { passive: false });
+  stage.addEventListener('touchend', () => { if (ty == null) return; ty = null; endScrub(250); }, { passive: true });
+  addEventListener('keydown', e => {
+    if (!inView() || e.target.closest('input,textarea,select,.pr-scrub')) return;
+    if (!started && ['Enter', ' '].includes(e.key)) { e.preventDefault(); start(); return; }
+    if (!started) return;
+    if (e.key === ' ') { e.preventDefault(); if (v.paused) v.play().catch(() => {}); else v.pause(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); beginScrub(); seek(v.currentTime + 3); endScrub(500); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); beginScrub(); seek(v.currentTime - 3); endScrub(500); }
+  });
+  // replay
+  $('.pr-replay').addEventListener('click', () => { seek(0); scrubbing = false; v.muted = !soundOn; v.play().catch(() => {}); });
+
+  /* ---------- the frame loop: words, scrub line, music ---------- */
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const t = wantT != null ? wantT : v.currentTime;
+    syncWords(t);
+    if (kickTxt) renderKick();
+    const p = clamp(t / dur()), goal = dragging ? dragF : p;
+    knobF += (goal - knobF) * Math.min(1, dt * (dragging ? 30 : 12));
+    scrub.style.setProperty('--p', p.toFixed(4)); scrub.style.setProperty('--k', knobF.toFixed(4));
+    const pv = Math.round(p * 100); if (scrub._v !== pv) { scrub._v = pv; scrub.setAttribute('aria-valuenow', pv); }
+    root.classList.toggle('at-end', started && ended());
+    if (music) {
+      const talk = soundOn && !scrubbing && !v.paused && talking(t);
+      mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
+      if (mGain) mGain.gain.value = mVol; else music.volume = Math.min(1, mVol);
+    }
+  }
+  requestAnimationFrame(frame);
+  window.__filmDbg = () => ({ t: v.currentTime, dur: v.duration, paused: v.paused, muted: v.muted, rs: v.readyState, scrubbing, shownI, src: v.currentSrc });
+})();

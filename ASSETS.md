@@ -64,3 +64,12 @@ Derived files only: same source and licence as the original listed above; no new
 | File | Source | Licence | Optimisation |
 |---|---|---|---|
 | `assets/v3/presenter/yanis-end.mp4` (1920×1080, 7.3 s, voice) / `yanis-end-m.mp4` (1280×720) | `build-your-ai-clone-and-campaign.mp4`, HeyGen video supplied by the EXUP team (Yanis's own avatar, green screen) | EXUP-owned | H.264 CRF 20 / 22, AAC 128 / 96 kbps, faststart; keyed in the shader (key colour 0.108, 0.275, 0.167) |
+
+## Baked intro film (Dec 2026, branch v3-baked)
+| File | Source | Licence | Optimisation |
+|---|---|---|---|
+| `assets/v3/film/film.mp4` (18.6 MB, 1920×1080, 68 s) | Frame-exact capture of EXUP's own live film engine (`presenter.js`), titles and UI hidden; voice track rebuilt from `yanis-gs.mp4` / `yanis-end.mp4` | Same as the source plates (EXUP-generated / commissioned) | hqdn3d denoise, H.264 CRF 29, keyframe every 15 frames (smooth scrubbing), AAC 96k, faststart |
+| `assets/v3/film/film-m.mp4` (9 MB, 720×1480) | Same, portrait phone render | Same | Same |
+| `assets/v3/film/film(-m).jpg` | First frame of each film | Same | JPEG q4 |
+| `assets/v3/film/film(-m).json` | Cue sheet (titles, voice, booking sheet) recorded from the engine | — | — |
+Music stays separate (`presenter/music.mp3`, see the music note above).

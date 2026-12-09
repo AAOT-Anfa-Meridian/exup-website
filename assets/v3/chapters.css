@@ -442,3 +442,8 @@ body.pres-page .bar{transition:opacity .6s,transform .5s}
 .pr-scrub.drag .pr-knob{transform:scale(1.45);box-shadow:0 0 0 8px rgba(232,200,120,.22),0 2px 14px rgba(0,0,0,.5)}
 @media (max-width:760px){.pr-scrub{width:64vw;height:40px}.pr-knob{width:16px;height:16px;margin:-8px 0 0 -8px}}
 .pr-rail{box-shadow:0 0 0 .5px rgba(10,23,48,.25),0 1px 8px rgba(0,0,0,.35)}
+/* baked film: one pre-rendered video, words on top */
+.pres.baked{height:100vh;height:100svh}
+.pres.baked .stage::after{display:none}      /* the vignette is in the picture already */
+.pres .fv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--night);pointer-events:none}
+.pres.baked.started .pr-sound{opacity:1;pointer-events:auto}
