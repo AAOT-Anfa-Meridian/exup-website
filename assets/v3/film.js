@@ -48,6 +48,9 @@
   v.muted = true; v.playsInline = true; v.preload = 'auto';
   root.classList.add('calm', 'baked');
 
+  let musicBytes = null;
+  const loadMusic = () => musicBytes || (musicBytes = root.dataset.music ? fetch(root.dataset.music).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }) : Promise.reject());
+  setTimeout(() => loadMusic().catch(() => { musicBytes = null; }), 2500);
   let cues = null, started = false, soundOn = false, music = null, mGain = null, actx = null, mVol = 0;
   fetch(base + (PORTRAIT ? '-m' : '') + '.json').then(r => r.json()).then(j => { cues = j; }).catch(() => { cues = { lines: [], voice: [], sheet: null }; });
 
@@ -109,7 +112,7 @@
   function setSound(on) {
     soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on));
     v.muted = !on || scrubbing;
-    if (music && on && music.paused) music.play().catch(() => {});
+    if (actx && on && actx.state !== 'running') actx.resume().catch(() => {});
   }
   soundBtn.addEventListener('click', () => setSound(!soundOn));
   const talking = t => cues && cues.voice.some(([a, b]) => t >= a - .15 && t <= b + .3);
@@ -119,18 +122,21 @@
   function start() {
     if (started) return; started = true; root.classList.add('started');
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    const ms = root.dataset.music;
-    if (ms) {
-      music = new Audio(ms); music.loop = true; music.preload = 'auto';
-      try { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume(); mGain = actx.createGain(); mGain.gain.value = 0; actx.createMediaElementSource(music).connect(mGain).connect(actx.destination); }
-      catch (e) { mGain = null; music.volume = 0; }
-      music.play().catch(() => {});
-    }
+    // the music is pure Web Audio (a decoded buffer, not a media element): an iPhone only lets one media element
+    // make sound at a time, and the film's video (Yanis's voice) is that one
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume();
+      mGain = actx.createGain(); mGain.gain.value = 0; mGain.connect(actx.destination);
+      const sil = actx.createBufferSource(); sil.buffer = actx.createBuffer(1, 1, 22050); sil.connect(actx.destination); sil.start(0);   // unlocks audio on iOS, inside the tap
+      loadMusic().then(ab => new Promise((ok, ko) => actx.decodeAudioData(ab.slice(0), ok, ko))).then(buf => {
+        const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(mGain); s.start(0); music = s;
+      }).catch(() => {});
+    } catch (e) { actx = null; mGain = null; }
     setSound(true);
     v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
   }
   if (gateEl) gateEl.addEventListener('click', start);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (music) music.pause(); } else if (started && !ended()) { v.play().catch(() => {}); if (music && soundOn) music.play().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (actx) actx.suspend().catch(() => {}); } else if (started) { if (actx) actx.resume().catch(() => {}); if (!ended()) v.play().catch(() => {}); } });
 
   /* ---------- one clock, two ways to move it ---------- */
   const dur = () => v.duration || (cues && cues.dur) || 60;
@@ -212,12 +218,12 @@
     scrub.style.setProperty('--p', p.toFixed(4)); scrub.style.setProperty('--k', knobF.toFixed(4));
     const pv = Math.round(p * 100); if (scrub._v !== pv) { scrub._v = pv; scrub.setAttribute('aria-valuenow', pv); }
     root.classList.toggle('at-end', started && ended());
-    if (music) {
+    if (mGain) {
       const talk = soundOn && !scrubbing && !v.paused && talking(t);
       mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));
-      if (mGain) mGain.gain.value = mVol; else music.volume = Math.min(1, mVol);
+      mGain.gain.value = music ? mVol : 0;
     }
   }
   requestAnimationFrame(frame);
-  window.__filmDbg = () => ({ t: v.currentTime, dur: v.duration, paused: v.paused, muted: v.muted, rs: v.readyState, scrubbing, shownI, src: v.currentSrc });
+  window.__filmDbg = () => ({ music: !!music, actx: actx && actx.state, mVol: +mVol.toFixed(2), t: v.currentTime, dur: v.duration, paused: v.paused, muted: v.muted, rs: v.readyState, scrubbing, shownI, src: v.currentSrc });
 })();
