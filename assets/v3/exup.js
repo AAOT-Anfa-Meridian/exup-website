@@ -6,7 +6,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const html = document.documentElement;
-const CALENDLY_URL = 'https://calendly.com/benchekroun-anfameridian/15min';
+const CALENDLY_URL = 'https://calendly.com/benchekroun-anfameridian';
 window.EXUP = { $, $$, clamp, RM, FINE, CALENDLY_URL };
 
 /* ---------------- language ---------------- */
