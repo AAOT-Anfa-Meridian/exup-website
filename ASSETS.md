@@ -73,3 +73,4 @@ Derived files only: same source and licence as the original listed above; no new
 | `assets/v3/film/film(-m).jpg` | First frame of each film | Same | JPEG q4 |
 | `assets/v3/film/film(-m).json` | Cue sheet (titles, voice, booking sheet) recorded from the engine | — | — |
 Music stays separate (`presenter/music.mp3`, see the music note above).
+| `assets/img/people/david.jpg` (Dec 2026) | Portrait supplied by David Zufrieden (DavidCEO.png) | EXUP's own, supplied by the subject | Square crop on the face, 720×720, JPEG q84 progressive |
