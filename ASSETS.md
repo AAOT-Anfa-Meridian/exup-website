@@ -74,3 +74,4 @@ Derived files only: same source and licence as the original listed above; no new
 | `assets/v3/film/film(-m).json` | Cue sheet (titles, voice, booking sheet) recorded from the engine | — | — |
 Music stays separate (`presenter/music.mp3`, see the music note above).
 | `assets/img/people/david.jpg` (Dec 2026) | Portrait supplied by David Zufrieden (smiling version, replaces DavidCEO.png) | EXUP's own, supplied by the subject | Square crop on the face, 720×720, JPEG q84 progressive |
+| `assets/fonts/biffur.woff2` (patched Dec 2026) | Original Biffur file already in the repo | Unchanged from the original font's licence | Its accented capitals were empty or wrong (É blank, Ù/Û garbled, À/È/Ê/Î/Ô missing). Added drawn acute/grave/circumflex/dieresis marks composed on the existing letters for É È Ê Ë À Â Î Ï Ô Ù Û (and lowercase) |

@@ -765,3 +765,6 @@ html.booted .page-hero .bgimg{transform:scale(1)}
 .stat-big b{font-family:var(--display);font-size:clamp(64px,8vw,120px);letter-spacing:0;color:var(--accent);line-height:1}
 .note{font-size:12px;color:var(--mute);margin-top:12px;line-height:1.6}
 [data-theme-sec="night"] .comp,[data-theme-sec="navy"] .comp{background:rgba(250,246,236,.04)}
+/* step cards carry their process video */
+.comp .cv{position:relative;aspect-ratio:16/10;margin:0 0 24px;border-radius:8px;overflow:hidden;background:var(--paper-2)}
+.comp .cv video{width:100%;height:100%;object-fit:cover;display:block}
