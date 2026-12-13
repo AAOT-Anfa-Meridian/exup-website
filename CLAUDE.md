@@ -1,0 +1,83 @@
+# EXUP website — guide for Claude Code
+
+Static site for EXUP (ANFA Meridian): founder-led outreach with a personal AI video. English, with a French toggle.
+Live at **https://exup.world**. The team speaks French: reply in French unless asked otherwise.
+
+## Branches and deploy
+
+- **`v3-reimagined` is production.** Netlify (project `exup-world`, team "benchekroun's team", Yanis's account) deploys every push to it on exup.world, in about a minute. There is no build step on Netlify: the committed HTML is what ships.
+- Never push to `main`. Never touch the other Netlify projects in that team.
+- Big or risky changes: work on a separate branch first and show the team before merging into `v3-reimagined`.
+- `backup-live-engine-film` keeps the previous home page (the live WebGL film engine).
+- Netlify settings (domain, DNS, badge) are changed by the team in the Netlify UI. Never type their credentials.
+
+## How the pages are built
+
+The `.html` files at the repo root are **generated**. Do not edit them.
+
+1. Edit the sources:
+   - `v3/pages/<page>.html`: one file per page, starting with meta comments (`TITLE`, `DESC`, `BODY`, `PAGE`, `THEME`, `FROM`, `JS`, `MODULE`).
+   - `v3/head.html`, `v3/chrome.html` (header and menu), `v3/foot.html` (footer): shared by every page.
+2. Rebuild from the repo root: `python3 v3/build.py`. It also writes `sitemap.xml` and `robots.txt`, injects SEO (meta, Open Graph, JSON-LD), and adds `?v=<hash>` to local JS and CSS so browsers drop stale copies.
+3. Commit the sources and the rebuilt pages together.
+
+Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `for.html` (For who & for what), `trust.html` (Trust & compliance), `faq.html` (FAQ). Then the orange **Book a call** button, which opens `CALENDLY_URL` in `assets/v3/exup.js` (`https://calendly.com/benchekroun-anfameridian`).
+`PUBLIC` in `v3/build.py` lists the pages in the sitemap. The old `home.html`, `story.html` and `problem.html` still build but are 301-redirected in `netlify.toml` (home → how, story/problem → why).
+
+### Text and translations
+
+- Text that changes with EN / FR has a `data-i18n="key"`. The English is in the HTML; the French is in `assets/v3/fr.js`. Add both for any new text.
+- Titles use the display font `assets/fonts/biffur.woff2`. Its French accents were rebuilt by hand (É È Ê Ë À Â Î Ï Ô Ù Û). If you replace the font, check French titles. Bump `?v=` on the font in `v3/head.html` when it changes.
+
+### Styles and scripts
+
+- `assets/v3/exup.css` (site), `assets/v3/chapters.css` (the film page), `assets/v3/exup.js` (site behaviour: menu, language, lazy videos with `data-src` + `data-inview`, Calendly).
+- Media under `assets/` is cached for a day by browsers (`netlify.toml`). When you replace a media file, change its URL (`?v=2`, `?v=3` …).
+
+## The home page: the intro film
+
+`index.html` (source `v3/pages/index.html`) plays **one pre-rendered video** with live text on top: `assets/v3/film.js`.
+
+- Videos: `assets/v3/film/film.mp4` (1920×1080, desktop) and `film-m.mp4` (720×1480, portrait phones). Each has a poster `.jpg` and a cue sheet `.json` (when each title appears and leaves, when Yanis speaks, when the booking card slides up).
+- The titles are real text (`COPY` / `COPY_X` in `film.js`, EN + FR), animated by `chapters.css`.
+- One clock, the video's. The film moves with the scrub line (drag the point), the wheel, or a vertical swipe. At the end the page scrolls on.
+- Yanis's voice is inside the video. The music (`assets/v3/presenter/music.mp3`) plays through a Web Audio buffer, never a media element: an iPhone lets only one media element make sound, and the video holds it. It dips while Yanis speaks.
+- After replacing the films, bump `data-v` on `#pres` in `v3/pages/index.html`.
+
+### Re-baking the intro film
+
+The film is captured from the old live engine (`assets/v3/presenter.js` + the plates in `assets/v3/presenter/`). Tools are in `tools/film/`. They need Playwright with Chromium, ffmpeg and numpy.
+
+1. Bring back the engine page for the capture only (do not commit it):
+   `git show backup-live-engine-film:v3/pages/index.html > v3/pages/engine.html && python3 v3/build.py`
+2. Serve the repo with Range support: `python3 tools/film/serve.py . 8777`
+3. Capture (about 0.7 s per frame on 2 CPUs, so roughly 25 min for desktop):
+   `python3 tools/film/record.py 1920 1080 30 150 /tmp/bake_d`
+   `python3 tools/film/record.py 720 1480 30 150 /tmp/bake_m m`
+4. Encode: `python3 tools/film/bake.py /tmp/bake_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/bake_m assets/v3/film/film-m 29`
+5. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
+
+## Rules the team set
+
+- Only legally sourced, commercially permitted assets. Do not bypass sign-ins or download restrictions. No paid purchase without the team's approval.
+- Record every asset in `ASSETS.md`: source, licence, attribution, optimisation.
+- Exception the team chose knowingly: the music track has no licence (noted in `ASSETS.md`).
+- Ask before major changes. Keep changes on target and business-focused.
+
+## Checking your work
+
+- Serve locally (`python3 tools/film/serve.py . 8766`, any port) and open the pages, desktop and phone width (390×844).
+- The film: it starts after the gate, the titles appear, dragging and the wheel move it, and the booking card and Replay appear at the end.
+- No console errors. French: switch FR and check the titles show their accents.
+
+## To do (decided, not built yet)
+
+- **Client journey on the site.** Four steps to show (where and in what order still to decide):
+  1. Audit of the client's niche for a successful outreach, plus the regulation of their sector.
+  2. The cloning session.
+  3. Validation of the avatar and of the client's connections project.
+  4. Analysis of the niche: which videos work there.
+  Open questions: replace the four steps on How it works, add a section, or make a new page; and whether the niche video analysis belongs at the start, with the audit.
+- **Blog linked to LinkedIn, for SEO.** Built from the founders' LinkedIn posts, each turned into a fuller article on exup.world (likely `/blog/`), linking back to the post. Starts once the posts are shared.
+- Pages for the footer's legal links (privacy, terms, cookies, DPA) if not yet done.
+- Content check: one place says a 2-minute recording, the FAQ says a 30-minute session. Pick one.

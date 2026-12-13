@@ -1,3 +1,5 @@
+> **This README describes the old v2 site.** For the current site (v3, live on exup.world), read `CLAUDE.md`.
+
 # EXUP website
 
 **Speak to anyone.** Static website for EXUP by ANFA Meridian. English with a French toggle.
