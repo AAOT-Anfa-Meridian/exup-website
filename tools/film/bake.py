@@ -55,7 +55,7 @@ if lines and lines[0]['k'] == 0: lines[0]['t'] = 2.3
 lines = [c for c in lines if c['k'] not in ('0b', 1)]   # "I was never here" (1) was cut too
 for c in lines:
     if c['k'] == '0a': c['t'] = 6.0
-    if c['k'] == '0c': c['t'] = 10.6; c['gone'] = 15.7
+    if c['k'] == '0c': c['t'] = 10.6; c['gone'] = 14.8   # leaves as the dive starts (timeline after cut.py 450 552)
 sheet = None
 on = [i for i in range(n) if L[i]['sheet'] > .001]
 if on:

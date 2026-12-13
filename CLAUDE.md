@@ -49,13 +49,17 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 The film is captured from the old live engine (`assets/v3/presenter.js` + the plates in `assets/v3/presenter/`). Tools are in `tools/film/`. They need Playwright with Chromium, ffmpeg and numpy.
 
 1. Bring back the engine page for the capture only (do not commit it):
-   `git show backup-live-engine-film:v3/pages/index.html > v3/pages/engine.html && python3 v3/build.py`
+   `git fetch origin backup-live-engine-film:backup-live-engine-film; git show backup-live-engine-film:v3/pages/index.html > v3/pages/engine.html && python3 v3/build.py`
 2. Serve the repo with Range support: `python3 tools/film/serve.py . 8777`
 3. Capture (about 0.7 s per frame on 2 CPUs, so roughly 25 min for desktop):
    `python3 tools/film/record.py 1920 1080 30 150 /tmp/bake_d`
    `python3 tools/film/record.py 720 1480 30 150 /tmp/bake_m m`
-4. Encode: `python3 tools/film/bake.py /tmp/bake_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/bake_m assets/v3/film/film-m 29`
-5. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
+4. The dive from the cabin porthole to the pool (39.6–47.6 s, original timeline): the picture ripples and the three channel icons swirl. Re-shoot that stretch without the icons, then composite:
+   `FROM=1180 TO=1440 HIDE_EXTRA='.pr-chan .ch' python3 tools/film/record.py 1920 1080 30 50 /tmp/re_d` (and `720 1480 … /tmp/re_m m`)
+   `python3 tools/film/swirl.py /tmp/bake_d /tmp/re_d /tmp/sw_d` (and the `_m` set)
+5. Cut the 3.4 s where the overhead plane holds still before the dive: `python3 tools/film/cut.py /tmp/sw_d /tmp/cut_d 450 552 10` (and `_m`)
+6. Encode: `python3 tools/film/bake.py /tmp/cut_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/cut_m assets/v3/film/film-m 29`. The hand timings of the opening lines live in `bake.py`.
+7. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
 
 ## Rules the team set
 

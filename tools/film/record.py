@@ -5,6 +5,9 @@ import asyncio, sys, json, os, time
 from playwright.async_api import async_playwright
 W,H,FPS = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]); MAXS=float(sys.argv[4]); OUT=sys.argv[5]
 MOBILE = len(sys.argv) > 6 and sys.argv[6] == 'm'
+# optional, for re-shooting one stretch: FROM / TO = frame range to save (earlier frames are ticked but not shot),
+# HIDE_EXTRA = more CSS selectors to hide (visibility, so their boxes are still logged as 'chan')
+FROM = int(os.environ.get('FROM', 0)); TO = int(os.environ.get('TO', 10**9)); HIDE_EXTRA = os.environ.get('HIDE_EXTRA', '')
 os.makedirs(OUT, exist_ok=True)
 HIDE = '.cur,.cur-ring,.pr-hint,.pr-head,.pr-sheet,.pr-book,.pr-skip,.pr-replay,.pr-sound,.pr-nav,.bar,.menu,.pr-gate,#cookie,.cookie,.ck{display:none!important}'
 async def main():
@@ -20,13 +23,19 @@ async def main():
             await pg.evaluate('__tick(50)'); await pg.evaluate('__render()'); await asyncio.sleep(.05)
         await pg.evaluate("document.querySelector('.pr-gate').click()")
         await pg.add_style_tag(content=HIDE)
+        if HIDE_EXTRA: await pg.add_style_tag(content=HIDE_EXTRA + '{visibility:hidden!important}')
         dt = 1000 / FPS; n = 0; t0 = time.time(); endAt = None; log = []
         while n < MAXS * FPS:
             await pg.evaluate(f'__tick({dt})'); await pg.evaluate('__sync()'); await pg.evaluate('__render()')
+            if n < FROM:
+                n += 1; log.append(None)
+                if n % 150 == 0: print(n, 'skipped', f'{(time.time()-t0)/n:.2f}s/frame', flush=True)
+                continue
+            if n > TO: break
             await pg.screenshot(path=f'{OUT}/f{n:05d}.jpg', type='jpeg', quality=93)
             st = await pg.evaluate("""(()=>{const d=__presDbg(), r=document.querySelector('#pres'), l=r.querySelector('.pr-line:not(.out)'), sh=r.querySelector('.pr-sheet');
               return {P:+d.P.toFixed(4), line:d.line, gone:l?l.classList.contains('gone'):null, lit:r.classList.contains('lit'), quiet:r.classList.contains('quiet'), beat:r.dataset.beat,
-                sheet:+(+sh.style.opacity||0).toFixed(3), sy:sh.style.getPropertyValue('--sy'), sub:r.querySelector('.pr-sub').textContent, media:__media(), end:d.endv}})()""")
+                sheet:+(+sh.style.opacity||0).toFixed(3), sy:sh.style.getPropertyValue('--sy'), sub:r.querySelector('.pr-sub').textContent, media:__media(), end:d.endv, chan:[...r.querySelectorAll('.pr-chan .ch')].map(c=>{const t=c.querySelector('.tile')||c, b=t.getBoundingClientRect(); return [b.x,b.y,b.width,b.height,+getComputedStyle(c).opacity]})}})()""")
             log.append(st); n += 1
             if n % 30 == 0: print(n, f'{n/FPS:.1f}s', st['P'], st['line'], st['endv'] if 'endv' in st else st['end'], f'{(time.time()-t0)/n:.2f}s/frame', flush=True)
             if endAt is None and st['P'] >= 6 and st['end'] and st['end'][3]: endAt = n + int(2.0 * FPS)
