@@ -57,7 +57,7 @@
   /* ---------- the words ---------- */
   const linesEl = $('.pr-lines'), subEl = $('.pr-sub'), kickEl = $('.pr-kick'), countEl = $('.pr-count b'), sheetEl = $('.pr-sheet');
   let shownI = -2, shownLang = '', goneOn = false, kickTxt = '', lineT0 = 0;
-  function buildLine(k) {
+  function buildLine(k, hold) {   // hold: lay the line out invisibly, so what is already on screen keeps its place
     const xk = typeof k === 'string', b = xk ? parseInt(k, 10) : k;
     const [h, sub, label] = xk ? COPY_X[lang()][k] : COPY[lang()][k];
     const old = linesEl.querySelector('.pr-line:not(.out)');
@@ -68,13 +68,19 @@
       const i = gi++, d = 60 + li * 120 + i * 20, o = (nL - i) * 5;
       return `<span class="ch" style="--dx:0em;--dy:.3em;--r:0deg;--ry:0deg;--s:1;--j:-0.02em;--d:${d}ms;--o:${o}ms;--i:${i}">${ch}</span>`;
     }).join('')}</span>`).join(' ')}</span>`).join('');
-    linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
-    root.classList.remove('lit', 'quiet'); void root.offsetWidth; root.classList.add('lit');
+    linesEl.appendChild(el);
+    if (hold) el.dataset.held = '1'; else revealLine(el);
     const keepSub = subEl.classList.contains('in') && !subEl.classList.contains('gone') && subEl.textContent === sub;   // already on screen (the opening place line)
     if (!keepSub) { subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in'); }
-    kickTxt = label.toUpperCase(); lineT0 = performance.now();
+    if (!hold) { kickTxt = label.toUpperCase(); lineT0 = performance.now(); }
+    el.dataset.kick = label.toUpperCase();
     countEl.textContent = String(b + 1).padStart(2, '0');
     root.dataset.beat = b;
+  }
+  function revealLine(el) {
+    delete el.dataset.held; void el.offsetWidth; el.classList.add('in');
+    root.classList.remove('lit', 'quiet'); void root.offsetWidth; root.classList.add('lit');
+    kickTxt = el.dataset.kick || kickTxt; lineT0 = performance.now();
   }
   function goneLine() {
     const cur = linesEl.querySelector('.pr-line.in:not(.out)'); if (cur) cur.classList.add('gone');
@@ -96,12 +102,17 @@
     for (let j = 0; j < L.length; j++) if (L[j].t <= t + 1e-3) i = j; else break;
     if (i < 0) {                 // before the first title: the place line alone ("Monaco, 19:42 …") over the clear picture
       const pre = cues.pre, on = pre && t >= pre.t;
-      if (on && (shownI !== -1 || shownLang !== lang())) { shownI = -1; shownLang = lang(); subEl.textContent = COPY[lang()][0][1]; subEl.classList.remove('gone'); subEl.classList.add('in'); }
-      if (!on && shownI === -1) { shownI = -2; subEl.classList.remove('in'); }
+      if (on && (shownI !== -1 || shownLang !== lang())) { shownI = -1; shownLang = lang(); goneOn = false; buildLine(0, true); }   // "Monaco" now, the title's room already kept
+      if (!on && shownI === -1) { shownI = -2; subEl.classList.remove('in'); const h = linesEl.querySelector('.pr-line[data-held]'); if (h) h.remove(); }
       return;
     }
     const c = L[i], gone = c.gone != null && t >= c.gone;
-    if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) { shownI = i; shownLang = lang(); goneOn = false; buildLine(c.k); }
+    if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) {
+      const held = linesEl.querySelector('.pr-line[data-held]');
+      if (held && shownI === -1 && c.k === 0 && shownLang === lang()) revealLine(held);   // the title lands above a "Monaco" that does not move
+      else buildLine(c.k);
+      shownI = i; shownLang = lang(); goneOn = false;
+    }
     if (gone && !goneOn) { goneOn = true; goneLine(); }
     // the booking sheet slides up at the end, as in the live film
     const s = cues.sheet;
