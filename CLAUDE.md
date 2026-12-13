@@ -38,6 +38,7 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 
 `index.html` (source `v3/pages/index.html`) plays **one pre-rendered video** with live text on top: `assets/v3/film.js`.
 
+- The booking card at the end (`.pr-sheet`) is an invitation sealed in red wax, like the envelope earlier in the film: "Pick your 15 minutes.", three facts, the Calendly button, Yanis's signature (`assets/img/people/yanis-film.jpg`).
 - Videos: `assets/v3/film/film.mp4` (1920×1080, desktop) and `film-m.mp4` (720×1480, portrait phones). Each has a poster `.jpg` and a cue sheet `.json` (when each title appears and leaves, when Yanis speaks, when the booking card slides up).
 - The titles are real text (`COPY` / `COPY_X` in `film.js`, EN + FR), animated by `chapters.css`.
 - One clock, the video's. The film moves with the scrub line (drag the point), the wheel, or a vertical swipe. At the end the page scrolls on.
@@ -59,7 +60,8 @@ The film is captured from the old live engine (`assets/v3/presenter.js` + the pl
    `python3 tools/film/swirl.py /tmp/bake_d /tmp/re_d /tmp/sw_d` (and the `_m` set)
 5. Cut the 3.4 s where the overhead plane holds still before the dive: `python3 tools/film/cut.py /tmp/sw_d /tmp/cut_d 450 552 10` (and `_m`)
 6. Encode: `python3 tools/film/bake.py /tmp/cut_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/cut_m assets/v3/film/film-m 29`. The hand timings of the opening lines live in `bake.py`.
-7. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
+7. Clouds (13.6–16.6 s): they arrive just before the climb ends, hide the jump where the still overhead plane cuts to the porthole dive (15.13 s) and are gone before the seal (16.4 s). Serve the repo on :8766, then `python3 tools/film/clouds.py assets/v3/film/film.mp4 /tmp/film.mp4 13.6 16.6` (and `film-m.mp4`), and copy the results back. The cloud bank itself is `tools/film/clouds.html` (three.js, drawn on a transparent background). Run it on films without clouds only, never twice on the same file. Length and cues do not change.
+8. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
 
 ## Rules the team set
 
