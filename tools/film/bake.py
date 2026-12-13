@@ -49,12 +49,14 @@ for i in range(n):
     pg = bool(st['gone'])
     if st['gone'] and lines and lines[-1]['gone'] is None: lines[-1]['gone'] = round(i / fps, 3)
 lines = [c for c in lines if c['gone'] != c['t']]
+# hand timing kept across re-bakes: the first title lands as the car door shuts (2.3 s); the place line comes first
+if lines and lines[0]['k'] == 0: lines[0]['t'] = 2.3
 sheet = None
 on = [i for i in range(n) if L[i]['sheet'] > .001]
 if on:
     full = [i for i in on if L[i]['sheet'] >= .995]
     sheet = {'t0': round(on[0] / fps, 3), 't1': round((full[0] if full else on[-1]) / fps, 3)}
-json.dump({'dur': round(n / fps, 3), 'fps': fps, 'lines': lines, 'voice': voice, 'sheet': sheet}, open(OUT + '.json', 'w'), separators=(',', ':'))
+json.dump({'dur': round(n / fps, 3), 'fps': fps, 'pre': {'t': .5}, 'lines': lines, 'voice': voice, 'sheet': sheet}, open(OUT + '.json', 'w'), separators=(',', ':'))
 
 # ---- video: denoised (the renderer's grain is noise to the encoder: cleaned, the file is 8x smaller),
 #      a keyframe every 15 frames so dragging the scrub point lands on any frame quickly

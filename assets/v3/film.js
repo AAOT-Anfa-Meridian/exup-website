@@ -52,7 +52,7 @@
   const loadMusic = () => musicBytes || (musicBytes = root.dataset.music ? fetch(root.dataset.music).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }) : Promise.reject());
   setTimeout(() => loadMusic().catch(() => { musicBytes = null; }), 2500);
   let cues = null, started = false, soundOn = false, music = null, mGain = null, actx = null, mVol = 0;
-  fetch(base + (PORTRAIT ? '-m' : '') + '.json').then(r => r.json()).then(j => { cues = j; }).catch(() => { cues = { lines: [], voice: [], sheet: null }; });
+  fetch(base + (PORTRAIT ? '-m' : '') + '.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { cues = j; }).catch(() => { cues = { lines: [], voice: [], sheet: null }; });
 
   /* ---------- the words ---------- */
   const linesEl = $('.pr-lines'), subEl = $('.pr-sub'), kickEl = $('.pr-kick'), countEl = $('.pr-count b'), sheetEl = $('.pr-sheet');
@@ -70,7 +70,8 @@
     }).join('')}</span>`).join(' ')}</span>`).join('');
     linesEl.appendChild(el); void el.offsetWidth; el.classList.add('in');
     root.classList.remove('lit', 'quiet'); void root.offsetWidth; root.classList.add('lit');
-    subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in');
+    const keepSub = subEl.classList.contains('in') && !subEl.classList.contains('gone') && subEl.textContent === sub;   // already on screen (the opening place line)
+    if (!keepSub) { subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in'); }
     kickTxt = label.toUpperCase(); lineT0 = performance.now();
     countEl.textContent = String(b + 1).padStart(2, '0');
     root.dataset.beat = b;
@@ -93,7 +94,12 @@
     if (!cues || !started) return;
     const L = cues.lines; let i = -1;
     for (let j = 0; j < L.length; j++) if (L[j].t <= t + 1e-3) i = j; else break;
-    if (i < 0) return;
+    if (i < 0) {                 // before the first title: the place line alone ("Monaco, 19:42 …") over the clear picture
+      const pre = cues.pre, on = pre && t >= pre.t;
+      if (on && (shownI !== -1 || shownLang !== lang())) { shownI = -1; shownLang = lang(); subEl.textContent = COPY[lang()][0][1]; subEl.classList.remove('gone'); subEl.classList.add('in'); }
+      if (!on && shownI === -1) { shownI = -2; subEl.classList.remove('in'); }
+      return;
+    }
     const c = L[i], gone = c.gone != null && t >= c.gone;
     if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) { shownI = i; shownLang = lang(); goneOn = false; buildLine(c.k); }
     if (gone && !goneOn) { goneOn = true; goneLine(); }
