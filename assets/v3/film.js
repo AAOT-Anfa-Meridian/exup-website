@@ -112,6 +112,7 @@
   function setSound(on) {
     soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on));
     v.muted = !on || scrubbing;
+    if (on) root.classList.remove('snd-hint');
     if (actx && on && actx.state !== 'running') actx.resume().catch(() => {});
   }
   soundBtn.addEventListener('click', () => setSound(!soundOn));
@@ -119,23 +120,47 @@
 
   /* ---------- start (behind the gate the film is already loading) ---------- */
   const gateEl = $('.pr-gate');
-  function start() {
-    if (started) return; started = true; root.classList.add('started');
+  // the audio graph is built once; a browser keeps it silent (suspended) until the visitor's first tap or key
+  function audioUp() {
+    if (actx) { actx.resume().catch(() => {}); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     // the music is pure Web Audio (a decoded buffer, not a media element): an iPhone only lets one media element
     // make sound at a time, and the film's video (Yanis's voice) is that one
     try {
-      const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume();
+      const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); actx.resume().catch(() => {});
       mGain = actx.createGain(); mGain.gain.value = 0; mGain.connect(actx.destination);
-      const sil = actx.createBufferSource(); sil.buffer = actx.createBuffer(1, 1, 22050); sil.connect(actx.destination); sil.start(0);   // unlocks audio on iOS, inside the tap
+      const sil = actx.createBufferSource(); sil.buffer = actx.createBuffer(1, 1, 22050); sil.connect(actx.destination); sil.start(0);   // unlocks audio on iOS when inside a tap
       loadMusic().then(ab => new Promise((ok, ko) => actx.decodeAudioData(ab.slice(0), ok, ko))).then(buf => {
         const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(mGain); s.start(0); music = s;
       }).catch(() => {});
     } catch (e) { actx = null; mGain = null; }
-    setSound(true);
-    v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
   }
-  if (gateEl) gateEl.addEventListener('click', start);
+  // the film starts by itself once the logo has landed. Browsers only allow sound after a tap, so it tries with sound,
+  // falls back to silent, and the first tap or key anywhere turns the sound on. If even silent playback is refused
+  // (an iPhone in low-power mode), the gate asks for a tap.
+  function start(fromTap) {
+    if (started) return; started = true; root.classList.add('started'); root.classList.remove('needtap');
+    audioUp();
+    v.currentTime = 0; v.muted = false;
+    v.play().then(() => { setSound(true); }).catch(() => {
+      v.muted = true;
+      v.play().then(() => { setSound(false); root.classList.add('snd-hint'); }).catch(() => {
+        started = false; root.classList.remove('started'); root.classList.add('needtap');
+      });
+    });
+    if (fromTap === true) setSound(true);
+  }
+  if (gateEl) gateEl.addEventListener('click', () => start(true));
+  let unlocked = false;
+  const unlock = e => {
+    if (unlocked || !started) return;
+    unlocked = true; root.classList.remove('snd-hint'); audioUp();
+    if (!e.target.closest('.pr-sound')) setSound(true);   // the Sound button does its own toggling
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+  const LOGO_MS = RM ? 300 : 2100;
+  const ready = new Promise(ok => { if (v.readyState >= 3) ok(); else { v.addEventListener('canplay', ok, { once: true }); setTimeout(ok, 9000); } });
+  Promise.all([ready, new Promise(ok => setTimeout(ok, LOGO_MS))]).then(() => { if (!document.hidden) start(false); else document.addEventListener('visibilitychange', () => start(false), { once: true }); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (actx) actx.suspend().catch(() => {}); } else if (started) { if (actx) actx.resume().catch(() => {}); if (!ended()) v.play().catch(() => {}); } });
 
   /* ---------- one clock, two ways to move it ---------- */
