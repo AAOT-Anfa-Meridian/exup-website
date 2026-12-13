@@ -51,6 +51,11 @@ for i in range(n):
 lines = [c for c in lines if c['gone'] != c['t']]
 # hand timing kept across re-bakes: the first title lands as the car door shuts (2.3 s); the place line comes first
 if lines and lines[0]['k'] == 0: lines[0]['t'] = 2.3
+# the opening monologue (Dec 2026): 0 → 0a → 0c; '0b' ("I just needed more of me") was cut
+lines = [c for c in lines if c['k'] != '0b']
+for c in lines:
+    if c['k'] == '0a': c['t'] = 6.0
+    if c['k'] == '0c': c['t'] = 10.6
 sheet = None
 on = [i for i in range(n) if L[i]['sheet'] > .001]
 if on:

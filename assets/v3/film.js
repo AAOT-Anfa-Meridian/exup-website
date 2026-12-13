@@ -14,7 +14,7 @@
 
   const COPY = {
     en: [
-      ['I can’t be\nin every room.', 'Monaco, 19:42. One city at a time.', 'The arrival'],
+      ['I can’t be\nin every room.', 'Monaco, 19:42.', 'The arrival'],
       ['I was\nnever here.', 'Every frame you just watched was generated. Even me.', 'The reveal'],
       ['And cold emails\nall look the same.', '10,000 messages. Same size. Same silence.', 'The noise'],
       ['But my network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
@@ -23,7 +23,7 @@
       ['Your turn.', 'Your clone. Your first campaign. 15 minutes to start.', 'The invitation']
     ],
     fr: [
-      ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42. Une ville à la fois.', 'L’arrivée'],
+      ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42.', 'L’arrivée'],
       ['Je n’étais\npas là.', 'Chaque image que vous venez de voir a été générée. Moi aussi.', 'La révélation'],
       ['Et les cold emails\nse ressemblent tous.', '10 000 messages. Même taille. Même silence.', 'Le bruit'],
       ['Mais mon réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
@@ -33,8 +33,8 @@
     ]
   };
   const COPY_X = {
-    en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0b': ['I just needed\nmore of me.', '', 'The arrival'], '0c': ['So I scaled\nmy presence.', '', 'The arrival'] },
-    fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0b': ['Il me fallait juste\nplus de moi.', '', 'L’arrivée'], '0c': ['Alors j’ai démultiplié\nma présence.', '', 'L’arrivée'] }
+    en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0c': ['My clients deserve\nthe best service.', '', 'The arrival'] },
+    fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0c': ['Mes clients méritent\nle meilleur service.', '', 'L’arrivée'] }
   };
   const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
 
