@@ -269,6 +269,195 @@
     if (navigator.vibrate) navigator.vibrate(12);
   }, { passive: true });
 
+  /* ---------- the digital look: the film seen as code (from the /demo/ page) ----------
+     Mouse: press and hold on the film shows a lens of code under the cursor. Finger: a trail of code follows it
+     (the page still scrolls). Three quick clicks or taps switch the whole film to code, and back; while switched,
+     pressing shows the real picture again. A WebGL canvas over the video, drawn only while something shows. */
+  const code = (() => {
+    const cv = document.createElement('canvas'); cv.className = 'fv fv-code'; cv.setAttribute('aria-hidden', 'true');
+    let gl = null, U = null, tV = null, dead = false;
+    function init() {
+      if (gl || dead) return !!gl;
+      gl = cv.getContext('webgl2', { antialias: false, premultipliedAlpha: false });
+      if (!gl) { dead = true; return false; }
+      try {
+        const GL_CHARS = '01<>{}/=;:+*#アカサ';
+        const atlas = document.createElement('canvas'); atlas.width = 16 * 32; atlas.height = 48;
+        { const g = atlas.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, atlas.width, atlas.height);
+          g.fillStyle = '#fff'; g.font = 'bold 36px Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          [...GL_CHARS].forEach((ch, i) => g.fillText(ch, i * 32 + 16, 25)); }
+        const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+        const FS = `#version 300 es
+        precision highp float;
+        uniform sampler2D uV, uG;
+        uniform vec2 uRes, uVid, uM;
+        uniform float uT, uCell, uDpr;
+        uniform vec3 uP[24];   // pressed spots: x, y, radius (lens / finger trail)
+        uniform int uN;
+        uniform vec3 uF;       // full switch: centre, radius
+        out vec4 o;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        vec2 cover(vec2 p){
+          float s = max(uRes.x / uVid.x, uRes.y / uVid.y);
+          vec2 sz = uVid * s, of = (uRes - sz) * .5;
+          vec2 uv = (p - of) / sz; uv.y = 1. - uv.y; return uv;
+        }
+        float lum(vec2 uv){ return dot(texture(uV, uv).rgb, vec3(.299, .587, .114)); }
+        void main(){
+          vec2 p = gl_FragCoord.xy;
+          vec2 uv = cover(p);
+          vec3 orig = texture(uV, uv).rgb;
+          float r = (uRes.y - p.y) / uRes.y;           // 0 top, 1 bottom
+        
+          // --- code rain: each cell is a glyph lit by the picture under it
+          vec2 cs = vec2(uCell * .62, uCell);
+          vec2 cell = floor(p / cs), lp = fract(p / cs);
+          float cl = lum(cover((cell + .5) * cs));
+          float sp = .5 + hash(vec2(cell.x, 1.)) * 1.5;
+          float head = fract(hash(vec2(cell.x, 7.)) + uT * sp * .13);
+          float d = head - (uRes.y - (cell.y + .5) * cs.y) / uRes.y; d = d < 0. ? d + 1. : d;
+          float trail = exp(-d * 7.);
+          float idx = floor(hash(cell + floor(uT * (1.5 + sp * 3.))) * 16.);
+          float glyph = texture(uG, vec2((idx + lp.x) / 16., 1. - lp.y)).r;
+          float b = cl * cl * (.3 + 1.2 * trail) + trail * .07;
+          vec3 code = mix(vec3(0., .33, .42), vec3(.6, 1., .95), trail * trail) * glyph * b * 1.7;
+        
+          // --- contours of what is in the picture (Sobel)
+          vec2 px = 1.3 / uVid;
+          float tl = lum(uv + px * vec2(-1, -1)), tc = lum(uv + px * vec2(0, -1)), tr = lum(uv + px * vec2(1, -1));
+          float ml = lum(uv + px * vec2(-1, 0)),                                     mr = lum(uv + px * vec2(1, 0));
+          float bl = lum(uv + px * vec2(-1, 1)),  bc = lum(uv + px * vec2(0, 1)),  br = lum(uv + px * vec2(1, 1));
+          float gx = tr + 2. * mr + br - tl - 2. * ml - bl, gy = bl + 2. * bc + br - tl - 2. * tc - tr;
+          float edge = smoothstep(.1, .38, length(vec2(gx, gy)));
+        
+          // --- relief lines: iso-brightness contours drift like a topographic scan
+          float L = lum(uv), f = fract(L * 7. - uT * .06), dl = min(f, 1. - f);
+          float iso = (1. - smoothstep(0., .045, dl)) * smoothstep(.08, .45, L);
+        
+          // --- sweep line + grid
+          float sq = (r - fract(uT * .16)) * 38.; float sw = exp(-sq * sq);
+          float gs = 56. * uDpr; vec2 gm = mod(p, gs);
+          float grid = (min(gm.x, gm.y) < uDpr) ? 1. : 0.;
+        
+          vec3 dig = vec3(0., .018, .03) + code
+                   + vec3(.35, .95, 1.) * edge * (.75 + .9 * sw)
+                   + vec3(0., .55, .75) * iso * .35
+                   + vec3(0., .25, .3) * grid * .14
+                   + vec3(.2, .8, 1.) * sw * .07;
+          dig *= .86 + .14 * sin(p.y * 1.5708 / uDpr);
+        
+          // --- reveal mask. f: signed distance to the union of pressed spots (inside > 0).
+          float sd = -1e5;
+          for (int i = 0; i < 24; i++) { if (i >= uN) break; sd = max(sd, uP[i].z - length(p - uP[i].xy)); }
+          float fF = uF.z - length(p - uF.xy);
+          float w = 1.5 * uDpr;
+          float a = smoothstep(-w, w, sd), bF = smoothstep(-w, w, fF);
+          float m = a + bF - 2. * a * bF;                // switched on: pressing shows the real picture again
+          float q1 = sd / (2.5 * uDpr), q2 = fF / (2.5 * uDpr), q3 = (sd - 10. * uDpr) / (8. * uDpr);
+          float ring = (uN > 0 ? exp(-q1 * q1) : 0.) + (uF.z > 1. ? exp(-q2 * q2) : 0.);
+          float ab = uN > 0 ? exp(-q3 * q3) : 0.;
+          dig.r += ab * .25; dig.b += ab * .35;
+          float A = clamp(max(m, min(ring, 1.) * .85), 0., 1.);
+          o = vec4(mix(orig, dig, m) + vec3(.45, 1., 1.) * min(ring, 1.) * .85, A);
+        }`;
+        const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x);
+          if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+        const pr = gl.createProgram();
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+        gl.linkProgram(pr); gl.useProgram(pr);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        U = n => gl.getUniformLocation(pr, n);
+        const tex = unit => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return x; };
+        tV = tex(0); tex(1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+        gl.uniform1i(U('uV'), 0); gl.uniform1i(U('uG'), 1);
+        gl.clearColor(0, 0, 0, 0);
+      } catch (e) { dead = true; gl = null; return false; }
+      v.after(cv);
+      return true;
+    }
+    let dpr = 1, W = 0, H = 0;
+    function size() {
+      const r = stage.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5);
+      if (r.width === W && r.height === H && cv.width) return; W = r.width; H = r.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
+    }
+
+    const LENS = 170, FING = 62, LIFE = .8;
+    let mx = 0, my = 0, down = false, touch = false, lensR = 0, trail = [];
+    let full = false, fx = 0, fy = 0, FR = 0, taps = 0, lastT = 0, lx = 0, ly = 0, shown = false, running = false;
+    const now_ = () => performance.now() / 1000;
+    const local = (x, y) => { const r = stage.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+    const skip = e => !started || e.target.closest('a,button,input,.pr-scrub,.pr-sheet,.pr-gate,.pr-replay,.pr-sound,.pr-nav');
+    function begin(cx, cy, isTouch) {
+      if (!init()) return;
+      const [x, y] = local(cx, cy);
+      mx = x; my = y; down = true; touch = isTouch;
+      const t = now_();
+      taps = (t - lastT < .5 && Math.hypot(x - lx, y - ly) < 80) ? taps + 1 : 1;
+      lastT = t; lx = x; ly = y;
+      if (taps === 3) { taps = 0; full = !full; fx = x; fy = y; }
+      if (touch) trail.push({ x, y, t });
+      wake();
+    }
+    function move(cx, cy) {
+      const [x, y] = local(cx, cy); mx = x; my = y;
+      if (down && touch) { const l = trail[trail.length - 1];
+        if (!l || Math.hypot(x - l.x, y - l.y) > 14) { trail.push({ x, y, t: now_() }); if (trail.length > 22) trail.shift(); } }
+    }
+    function end() { if (down && touch) trail.push({ x: mx, y: my, t: now_() }); down = false; }
+    // fingers: touch events, passive, so a swipe still scrolls the page
+    const P_ = { passive: true };
+    root.addEventListener('touchstart', e => { if (skip(e) || e.touches.length > 1) return; const p = e.touches[0]; begin(p.clientX, p.clientY, true); }, P_);
+    root.addEventListener('touchmove', e => { if (down && touch) { const p = e.touches[0]; move(p.clientX, p.clientY); } }, P_);
+    root.addEventListener('touchend', e => { if (!e.touches.length) end(); }, P_);
+    root.addEventListener('touchcancel', () => end(), P_);
+    // mouse and pen
+    root.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button || skip(e)) return; begin(e.clientX, e.clientY, false); });
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch' && down) move(e.clientX, e.clientY); });
+    addEventListener('pointerup', e => { if (e.pointerType !== 'touch') end(); });
+    root.addEventListener('mousedown', e => { if (e.detail > 1 && !skip(e)) e.preventDefault(); });   // no text selection on a triple click
+
+    const P = new Float32Array(72);
+    let last = 0;
+    function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(draw); } }
+    function draw(now) {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      size();
+      const diag = Math.hypot(W, H), ts = now_();
+      FR += ((full ? diag * 1.05 : 0) - FR) * (1 - Math.exp(-dt * 3.2));
+      lensR += ((down && !touch ? LENS : 0) - lensR) * (1 - Math.exp(-dt * 12));
+      trail = trail.filter(p => ts - p.t < LIFE);
+      let n = 0;
+      const put = (x, y, r) => { if (r > .5 && n < 24) { P[n*3] = x * dpr; P[n*3+1] = (H - y) * dpr; P[n*3+2] = r * dpr; n++; } };
+      if (lensR > .5) put(mx, my, lensR);
+      if (down && touch) put(mx, my, FING);
+      for (const p of trail) { const k = 1 - (ts - p.t) / LIFE; put(p.x, p.y, FING * Math.sqrt(k) * (down ? 1 : k)); }
+      const on = n > 0 || FR > .5 || full;
+      if (on && v.readyState >= 2 && v.videoWidth) {
+        if (!shown) { shown = true; cv.classList.add('on'); }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tV);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+        gl.uniform2f(U('uVid'), v.videoWidth, v.videoHeight);
+        gl.uniform2f(U('uRes'), cv.width, cv.height);
+        gl.uniform3fv(U('uP'), P); gl.uniform1i(U('uN'), n);
+        gl.uniform3f(U('uF'), fx * dpr, (H - fy) * dpr, FR * dpr);
+        gl.uniform1f(U('uT'), now / 1000);
+        gl.uniform1f(U('uCell'), 14 * dpr);
+        gl.uniform1f(U('uDpr'), dpr);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (!on) { if (shown) { shown = false; cv.classList.remove('on'); gl.clear(gl.COLOR_BUFFER_BIT); } running = false; return; }   // nothing to show: rest
+      requestAnimationFrame(draw);
+    }
+    return { get full() { return full; } };
+  })();
+
   /* ---------- the frame loop: words, scrub line, music ---------- */
   let last = performance.now();
   function frame(now) {

@@ -482,6 +482,11 @@ body.pres-page .intro{display:none}
 /* a tap on the film (phone): the boost. The picture leans in, a ring bursts from the finger */
 .pres video.fv{transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s}
 .pres.boost video.fv{transform:scale(1.035);filter:saturate(1.2) contrast(1.06)}
+/* the digital look (film.js): a WebGL canvas over the video, shown only while it draws */
+.pres canvas.fv-code{background:transparent;opacity:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.pres canvas.fv-code.on{opacity:1}
+.pres.boost canvas.fv-code{transform:scale(1.035)}
+.pres .stage{-webkit-tap-highlight-color:transparent}
 .pr-boost{position:absolute;z-index:25;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;
   border:2px solid rgba(255,224,160,.95);box-shadow:0 0 18px rgba(255,200,120,.7),inset 0 0 10px rgba(255,220,150,.6);animation:prBoost .8s cubic-bezier(.15,.7,.3,1) forwards}
 .pr-boost::after{content:"»";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font:700 13px/1 var(--sans);color:#FFE3A8;letter-spacing:-.1em;opacity:.95}
