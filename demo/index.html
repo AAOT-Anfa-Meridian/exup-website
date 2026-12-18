@@ -17,6 +17,7 @@
 <video id="v" src="clip.mp4" muted loop playsinline preload="auto"></video>
 <canvas id="c"></canvas>
 <button class="snd" id="snd">SON : NON</button>
+<pre id="dbg" style="position:fixed;left:8px;bottom:8px;margin:0;font-size:11px;color:#9ff;background:#000a;padding:4px 6px;pointer-events:none;z-index:3"></pre>
 <div class="gate" id="gate">▶ LANCER LA DÉMO</div>
 <script>
 const v = document.getElementById('v'), cv = document.getElementById('c');
@@ -80,7 +81,7 @@ void main(){
   float iso = (1. - smoothstep(0., .045, dl)) * smoothstep(.08, .45, L);
 
   // --- sweep line + grid
-  float sw = exp(-pow((r - fract(uT * .16)) * 38., 2.));
+  float sq = (r - fract(uT * .16)) * 38.; float sw = exp(-sq * sq);
   float gs = 56. * uDpr; vec2 gm = mod(p, gs);
   float grid = (min(gm.x, gm.y) < uDpr) ? 1. : 0.;
 
@@ -98,8 +99,9 @@ void main(){
   float w = 1.5 * uDpr;
   float a = smoothstep(-w, w, sd), bF = smoothstep(-w, w, fF);
   float m = a + bF - 2. * a * bF;                // switched on: pressing shows the real picture again
-  float ring = (uN > 0 ? exp(-pow(sd / (2.5 * uDpr), 2.)) : 0.) + (uF.z > 1. ? exp(-pow(fF / (2.5 * uDpr), 2.)) : 0.);
-  float ab = uN > 0 ? exp(-pow((sd - 10. * uDpr) / (8. * uDpr), 2.)) : 0.;
+  float q1 = sd / (2.5 * uDpr), q2 = fF / (2.5 * uDpr), q3 = (sd - 10. * uDpr) / (8. * uDpr);
+  float ring = (uN > 0 ? exp(-q1 * q1) : 0.) + (uF.z > 1. ? exp(-q2 * q2) : 0.);
+  float ab = uN > 0 ? exp(-q3 * q3) : 0.;
   dig.r += ab * .25; dig.b += ab * .35;
   o = vec4(mix(orig, dig, m) + vec3(.45, 1., 1.) * min(ring, 1.) * .85, 1.);
 }`;
@@ -129,23 +131,36 @@ size(); addEventListener('resize', size);
 const LENS = 170, FING = 62, LIFE = .8;
 let mx = 0, my = 0, down = false, touch = false, lensR = 0, trail = [];
 let full = false, fx = 0, fy = 0, FR = 0, taps = 0, lastT = 0, lx = 0, ly = 0;
-cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  mx = e.clientX; my = e.clientY; down = true; touch = e.pointerType !== 'mouse';
-  const t = performance.now();
-  taps = (t - lastT < 420 && Math.hypot(mx - lx, my - ly) < 60) ? taps + 1 : 1;
-  lastT = t; lx = mx; ly = my;
-  if (taps === 3) { taps = 0; full = !full; fx = mx; fy = my; }
-  if (touch) trail.push({ x: mx, y: my, t: t / 1000 });
-});
-cv.addEventListener('pointermove', e => {
-  mx = e.clientX; my = e.clientY;
+const now_ = () => performance.now() / 1000;
+const dbg = /debug/.test(location.search) ? document.getElementById('dbg') : null;
+let nEv = { start: 0, move: 0, end: 0, tap3: 0 };
+function start(x, y, isTouch) {
+  mx = x; my = y; down = true; touch = isTouch; nEv.start++;
+  const t = now_();
+  taps = (t - lastT < .5 && Math.hypot(x - lx, y - ly) < 80) ? taps + 1 : 1;
+  lastT = t; lx = x; ly = y;
+  if (taps === 3) { taps = 0; full = !full; fx = x; fy = y; nEv.tap3++; }
+  if (touch) trail.push({ x, y, t });
+}
+function move(x, y) {
+  mx = x; my = y; nEv.move++;
   if (down && touch) { const l = trail[trail.length - 1];
-    if (!l || Math.hypot(mx - l.x, my - l.y) > 14) { trail.push({ x: mx, y: my, t: performance.now() / 1000 }); if (trail.length > 23) trail.shift(); } }
-});
-const up = () => { if (down && touch) trail.push({ x: mx, y: my, t: performance.now() / 1000 }); down = false; };
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    if (!l || Math.hypot(x - l.x, y - l.y) > 14) { trail.push({ x, y, t: now_() }); if (trail.length > 22) trail.shift(); } }
+}
+function end() { if (down && touch) trail.push({ x: mx, y: my, t: now_() }); down = false; nEv.end++; }
+// Fingers: touch events (most reliable on iPhone Safari), page gestures blocked
+const opt = { passive: false };
+cv.addEventListener('touchstart', e => { e.preventDefault(); const p = e.touches[0]; start(p.clientX, p.clientY, true); }, opt);
+cv.addEventListener('touchmove', e => { e.preventDefault(); const p = e.touches[0]; move(p.clientX, p.clientY); }, opt);
+cv.addEventListener('touchend', e => { e.preventDefault(); if (!e.touches.length) end(); }, opt);
+cv.addEventListener('touchcancel', () => end());
+// Mouse (and pen): pointer events; touch pointers are left to the touch events above
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} start(e.clientX, e.clientY, false); });
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); });
+cv.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') end(); });
+cv.addEventListener('pointercancel', e => { if (e.pointerType !== 'touch') end(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
 const P = new Float32Array(72);
 
 document.getElementById('gate').onclick = e => { v.play(); e.currentTarget.remove(); };
@@ -155,7 +170,7 @@ snd.onclick = () => { v.muted = !v.muted; snd.textContent = 'SON : ' + (v.muted 
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  const diag = Math.hypot(innerWidth, innerHeight), ts = now / 1000;
+  const diag = Math.hypot(innerWidth, innerHeight), ts = now_();
   FR += ((full ? diag * 1.05 : 0) - FR) * (1 - Math.exp(-dt * 3.2));
   lensR += ((down && !touch ? LENS : 0) - lensR) * (1 - Math.exp(-dt * 12));
   trail = trail.filter(p => ts - p.t < LIFE);
@@ -176,6 +191,7 @@ function frame(now) {
     gl.uniform1f(U('uDpr'), dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  if (dbg) dbg.textContent = `webgl2 ${!!gl} · start ${nEv.start} move ${nEv.move} end ${nEv.end} · x3 ${nEv.tap3} · spots ${n} · video ${v.readyState}`;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
