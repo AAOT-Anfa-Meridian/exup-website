@@ -86,6 +86,12 @@
   [headers.values]
     X-Robots-Tag = "noindex"
 
+# Demo of the digital (code) look on an extract of the film: not linked, out of search results
+[[headers]]
+  for = "/demo/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 # Repo files that are not part of the site
 [[redirects]]
   from = "/CLAUDE.md"
