@@ -1,7 +1,7 @@
 /* EXUP intro film — the baked player.
    The whole film is one pre-rendered video (every effect inside it); the words stay real text on top,
    timed by a cue sheet recorded from the live engine. One clock (the video's), two ways to move it:
-   the scrub line (drag the point) and the wheel / a swipe. Nothing else can make it skip a scene. */
+   the scrub line (drag the point) and the wheel. On a phone a swipe scrolls the page. Nothing else can make it skip a scene. */
 (() => {
   const root = document.getElementById('pres');
   if (!root) return;
@@ -178,18 +178,23 @@
   const LOGO_MS = RM ? 300 : 2100;
   const ready = new Promise(ok => { if (v.readyState >= 3) ok(); else { v.addEventListener('canplay', ok, { once: true }); setTimeout(ok, 9000); } });
   Promise.all([ready, new Promise(ok => setTimeout(ok, LOGO_MS))]).then(() => { if (!document.hidden) start(false); else document.addEventListener('visibilitychange', () => start(false), { once: true }); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (actx) actx.suspend().catch(() => {}); } else if (started) { if (actx) actx.resume().catch(() => {}); if (!ended()) v.play().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (actx) actx.suspend().catch(() => {}); } else if (started && !away) { if (actx) actx.resume().catch(() => {}); if (!ended()) v.play().catch(() => {}); } });
 
   /* ---------- one clock, two ways to move it ---------- */
   const dur = () => v.duration || (cues && cues.dur) || 60;
   const ended = () => v.ended || v.currentTime >= dur() - .06;
   let scrubbing = false, wantT = null, resumeT = 0, wasPlaying = true;
-  // seeks are chained: the next one waits for the last to land, so dragging never piles up work (no stutter)
-  function seek(t) {
-    wantT = clamp(t, 0, dur() - .04);
-    if (!v.seeking) { v.currentTime = wantT; wantT = null; }
+  // seeks are chained: the next one waits for the last to land, so dragging never piles up work (no stutter).
+  // While a finger drags on a phone, Safari jumps to the nearest keyframe (fastSeek, every 0.5 s): an exact seek
+  // decodes from the keyframe each time and lags behind the finger. The exact frame is set when the finger lifts.
+  const FAST = typeof v.fastSeek === 'function';
+  const to = (t, fast) => { if (fast && FAST) v.fastSeek(t); else v.currentTime = t; };
+  let wantFast = false;
+  function seek(t, fast) {
+    wantT = clamp(t, 0, dur() - .04); wantFast = !!fast;
+    if (!v.seeking) { to(wantT, wantFast); wantT = null; }
   }
-  v.addEventListener('seeked', () => { if (wantT != null) { const t = wantT; wantT = null; v.currentTime = t; } });
+  v.addEventListener('seeked', () => { if (wantT != null) { const t = wantT; wantT = null; to(t, wantFast); } });
   function beginScrub() { if (!scrubbing) { wasPlaying = !v.paused || resumeT > 0; scrubbing = true; v.pause(); v.muted = true; } clearTimeout(resumeT); resumeT = 0; }
   function endScrub(delay = 0) {
     clearTimeout(resumeT);
@@ -204,10 +209,10 @@
     e.preventDefault(); e.stopPropagation();
     if (!started) { start(); return; }
     dragging = true; scrub.classList.add('drag'); try { scrub.setPointerCapture(e.pointerId); } catch (x) {}
-    beginScrub(); dragF = xToF(e); seek(dragF * dur());
+    beginScrub(); dragF = xToF(e); seek(dragF * dur(), e.pointerType === 'touch');
   });
-  scrub.addEventListener('pointermove', e => { if (!dragging) return; dragF = xToF(e); seek(dragF * dur()); });
-  const dragEnd = () => { if (!dragging) return; dragging = false; scrub.classList.remove('drag'); endScrub(0); };
+  scrub.addEventListener('pointermove', e => { if (!dragging) return; dragF = xToF(e); seek(dragF * dur(), e.pointerType === 'touch'); });
+  const dragEnd = () => { if (!dragging) return; dragging = false; scrub.classList.remove('drag'); seek(dragF * dur()); endScrub(0); };
   scrub.addEventListener('pointerup', dragEnd); scrub.addEventListener('pointercancel', dragEnd); scrub.addEventListener('lostpointercapture', dragEnd);
   scrub.addEventListener('keydown', e => {
     if (!started) return;
@@ -216,7 +221,8 @@
     if (e.key === 'Home') { e.preventDefault(); seek(0); } if (e.key === 'End') { e.preventDefault(); seek(dur()); }
   });
 
-  // the wheel (and a vertical swipe on phones) moves the film; once it has ended, the page scrolls on
+  // the wheel moves the film; once it has ended, the page scrolls on. On a phone a swipe just scrolls the page
+  // (seeking on every finger move made Safari stop and jump): the film plays on by itself, the scrub line moves it.
   const inView = () => { const r = root.getBoundingClientRect(); return r.top <= 2 && r.bottom >= innerHeight * .6; };
   const SEC_PER_PX = .008;
   addEventListener('wheel', e => {
@@ -227,15 +233,13 @@
     e.preventDefault();
     beginScrub(); seek(v.currentTime + clamp(dy, -240, 240) * SEC_PER_PX); endScrub(320);
   }, { passive: false });
-  let ty = null, tStart = 0;
-  stage.addEventListener('touchstart', e => { if (!started || e.target.closest('.pr-nav,a,button,.pr-sheet')) { ty = null; return; } ty = e.touches[0].clientY; tStart = v.currentTime; }, { passive: true });
-  stage.addEventListener('touchmove', e => {
-    if (ty == null) return;
-    const dy = ty - e.touches[0].clientY;
-    if (dy > 0 && ended()) { ty = null; return; }          // the end: let the page go
-    e.preventDefault(); beginScrub(); seek(tStart + dy * SEC_PER_PX * 2.2);
-  }, { passive: false });
-  stage.addEventListener('touchend', () => { if (ty == null) return; ty = null; endScrub(250); }, { passive: true });
+  // off screen (scrolled down the page) the film and its music rest; back in view they go on where they were
+  let away = false;
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
+    const vis = en.intersectionRatio >= .35;
+    if (!vis && !away && started && !v.paused) { away = true; v.pause(); if (actx) actx.suspend().catch(() => {}); }
+    else if (vis && away) { away = false; if (actx) actx.resume().catch(() => {}); if (!ended() && !scrubbing) v.play().catch(() => {}); }
+  }, { threshold: [0, .35, .6] }).observe(root);
   addEventListener('keydown', e => {
     if (!inView() || e.target.closest('input,textarea,select,.pr-scrub')) return;
     if (!started && ['Enter', ' '].includes(e.key)) { e.preventDefault(); start(); return; }

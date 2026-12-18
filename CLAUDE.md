@@ -41,7 +41,7 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 - The booking card at the end (`.pr-sheet`) is an invitation sealed in red wax, like the envelope earlier in the film: "Pick your 15 minutes.", three facts, the Calendly button, Yanis's signature (`assets/img/people/yanis-film.jpg`).
 - Videos: `assets/v3/film/film.mp4` (1920×1080, desktop) and `film-m.mp4` (720×1480, portrait phones). Each has a poster `.jpg` and a cue sheet `.json` (when each title appears and leaves, when Yanis speaks, when the booking card slides up).
 - The titles are real text (`COPY` / `COPY_X` in `film.js`, EN + FR), animated by `chapters.css`.
-- One clock, the video's. The film moves with the scrub line (drag the point), the wheel, or a vertical swipe. At the end the page scrolls on.
+- One clock, the video's. The film moves with the scrub line (drag the point) or the wheel; at the end the wheel scrolls the page on. On a phone a swipe only scrolls the page (seeking on every finger move made Safari stop and jump); the film plays on by itself, rests while scrolled out of view and goes on when back. While a finger drags the scrub line, Safari uses `fastSeek` (keyframes), and the exact frame is set on release.
 - Yanis's voice is inside the video. The music (`assets/v3/presenter/music.mp3`) plays through a Web Audio buffer, never a media element: an iPhone lets only one media element make sound, and the video holds it. It dips while Yanis speaks.
 - After replacing the films, bump `data-v` on `#pres` in `v3/pages/index.html`.
 
