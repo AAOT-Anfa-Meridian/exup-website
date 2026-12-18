@@ -316,8 +316,16 @@ body.lab .bar,body.lab .rail{display:none}
   .pr-sub{font-size:15px}
   .pr-mail{bottom:150px;font-size:9.5px}
   .pr-sound{bottom:auto;top:74px;right:16px;padding:9px 13px}
-  .pr-sheet{right:auto;left:50%;top:auto;bottom:84px;padding:40px 22px 18px;transform:translate(-50%,var(--sy,0px))}
-  .pr-sheet h3{font-size:30px}.pr-sheet .sh-cta{margin-top:16px;padding:14px 16px}.pr-sheet .sh-sign{margin-top:14px}
+  /* phone: a compact card low on the frame, so it leaves Yanis' face clear */
+  .pr-sheet{right:auto;left:50%;top:auto;bottom:70px;width:min(330px,88vw);padding:26px 18px 13px;transform:translate(-50%,var(--sy,0px))}
+  .pr-sheet::before{inset:6px}
+  .pr-sheet .sh-seal{top:-20px;width:40px;height:40px;margin-left:-20px}.pr-sheet .sh-seal i{font-size:17px}
+  .pr-sheet .sh-k{font-size:8.5px}
+  .pr-sheet h3{margin-top:8px;font-size:21px}
+  .pr-sheet .sh-facts{margin-top:9px;padding-top:8px;font-size:12px}
+  .pr-sheet .sh-cta{margin-top:11px;padding:11px 14px;font-size:10.5px}
+  .pr-sheet .sh-sign{margin-top:9px;gap:9px;justify-content:center}.pr-sheet .sh-sign img{width:28px;height:28px}
+  .pr-sheet .sh-sign span{flex-direction:row;align-items:baseline;gap:7px;font-size:12px}.pr-sheet .sh-sign em{font-size:12px}
   .pr-ticks i{width:12px}.pr-ticks i.on{width:26px}
 }
 
@@ -470,3 +478,12 @@ body.pres-page .bar{transition:opacity .6s,transform .5s}
 @keyframes sndHint{0%,100%{box-shadow:0 0 0 0 rgba(232,200,120,0)}50%{box-shadow:0 0 0 8px rgba(232,200,120,.22)}}
 /* home: no letterbox and gold line at load, the logo is the first thing you see */
 body.pres-page .intro{display:none}
+
+/* a tap on the film (phone): the boost. The picture leans in, a ring bursts from the finger */
+.pres video.fv{transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s}
+.pres.boost video.fv{transform:scale(1.035);filter:saturate(1.2) contrast(1.06)}
+.pr-boost{position:absolute;z-index:25;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(255,224,160,.95);box-shadow:0 0 18px rgba(255,200,120,.7),inset 0 0 10px rgba(255,220,150,.6);animation:prBoost .8s cubic-bezier(.15,.7,.3,1) forwards}
+.pr-boost::after{content:"»";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font:700 13px/1 var(--sans);color:#FFE3A8;letter-spacing:-.1em;opacity:.95}
+@keyframes prBoost{0%{transform:scale(.6);opacity:1}70%{opacity:.85}100%{transform:scale(7);opacity:0;border-width:1px}}
+@media (prefers-reduced-motion:reduce){.pres.boost video.fv{transform:none}.pr-boost{animation-duration:.3s}}

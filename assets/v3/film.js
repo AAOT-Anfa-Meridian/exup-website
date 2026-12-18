@@ -251,6 +251,24 @@
   // replay
   $('.pr-replay').addEventListener('click', () => { seek(0); scrubbing = false; v.muted = !soundOn; v.play().catch(() => {}); });
 
+  // a tap on the film (phone): a boost, the film races ahead for a moment then eases back to its own pace
+  const BOOST_RATE = 2.6, BOOST_HOLD = 1.1, BOOST_EASE = .6;
+  let boostLeft = 0, rate = 1, tapAt = null;
+  root.addEventListener('pointerdown', e => { tapAt = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, { passive: true });
+  root.addEventListener('pointercancel', () => { tapAt = null; }, { passive: true });
+  root.addEventListener('pointerup', e => {
+    const a = tapAt; tapAt = null;
+    if (!a || !started || scrubbing || dragging || ended() || v.paused) return;
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 12 || performance.now() - a.t > 400) return;   // a swipe, not a tap
+    if (e.target.closest('a,button,input,.pr-scrub,.pr-sheet,.pr-gate,.pr-replay,.pr-sound,.pr-nav')) return;
+    boostLeft = BOOST_HOLD + BOOST_EASE;
+    const fx = document.createElement('span'); fx.className = 'pr-boost'; fx.setAttribute('aria-hidden', 'true');
+    const r = root.getBoundingClientRect(); fx.style.left = (e.clientX - r.left) + 'px'; fx.style.top = (e.clientY - r.top) + 'px';
+    root.appendChild(fx); setTimeout(() => fx.remove(), 900);
+    root.classList.remove('boost'); void root.offsetWidth; root.classList.add('boost');
+    if (navigator.vibrate) navigator.vibrate(12);
+  }, { passive: true });
+
   /* ---------- the frame loop: words, scrub line, music ---------- */
   let last = performance.now();
   function frame(now) {
@@ -264,6 +282,12 @@
     scrub.style.setProperty('--p', p.toFixed(4)); scrub.style.setProperty('--k', knobF.toFixed(4));
     const pv = Math.round(p * 100); if (scrub._v !== pv) { scrub._v = pv; scrub.setAttribute('aria-valuenow', pv); }
     root.classList.toggle('at-end', started && ended());
+    // the boost: full speed for BOOST_HOLD, then back to 1 over BOOST_EASE (stops short of the end card)
+    if (boostLeft > 0) boostLeft = scrubbing || v.paused ? 0 : Math.max(0, boostLeft - dt);
+    const near = cues && cues.sheet ? t > cues.sheet.t0 - 1.2 : t > dur() - 3;
+    const want = near ? 1 : 1 + (BOOST_RATE - 1) * Math.min(1, boostLeft / BOOST_EASE);
+    if (Math.abs(want - rate) > .04 || (want === 1 && rate !== 1)) { rate = want; v.playbackRate = rate; }
+    if (!boostLeft && root.classList.contains('boost')) root.classList.remove('boost');
     if (mGain) {
       const talk = soundOn && !scrubbing && !v.paused && talking(t);
       mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));

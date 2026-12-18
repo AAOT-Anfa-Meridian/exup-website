@@ -9,7 +9,7 @@ window.EXUP_FR = {
 "ps.dur": "Embarquement",
 "ps.cta": "Voir les créneaux",
 "ps.k": "Votre invitation",
-"ps.h": "Choisissez vos<br>15 minutes.",
+"ps.h": "Choisissez vos <br>15 minutes.",
 "ps.f1": "Visio",
 "ps.f2": "Gratuit",
 "ps.f3": "Sans engagement",
