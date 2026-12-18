@@ -40,6 +40,7 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 
 - The booking card at the end (`.pr-sheet`) is an invitation sealed in red wax, like the envelope earlier in the film: "Pick your 15 minutes.", three facts, the Calendly button, Yanis's signature (`assets/img/people/yanis-film.jpg`).
 - Videos: `assets/v3/film/film.mp4` (1920×1080, desktop) and `film-m.mp4` (720×1480, portrait phones). Each has a poster `.jpg` and a cue sheet `.json` (when each title appears and leaves, when Yanis speaks, when the booking card slides up).
+- The story runs back after Yanis' intro (63.7 s): "… Let me show you how." (to 34.2 s), a crossfade onto the phone in the pool, that shot played in reverse up the dive to the cabin porthole, whose frame opens back onto Yanis, then his ending "Hey you …" and the booking card (from 54.9 s).
 - The titles are real text (`COPY` / `COPY_X` in `film.js`, EN + FR), animated by `chapters.css`.
 - One clock, the video's. The film moves with the scrub line (drag the point) or the wheel; at the end the wheel scrolls the page on. On a phone a swipe only scrolls the page (seeking on every finger move made Safari stop and jump); the film plays on by itself, rests while scrolled out of view and goes on when back. While a finger drags the scrub line, Safari uses `fastSeek` (keyframes), and the exact frame is set on release.
 - Yanis's voice is inside the video. The music (`assets/v3/presenter/music.mp3`) plays through a Web Audio buffer, never a media element: an iPhone lets only one media element make sound, and the video holds it. It dips while Yanis speaks.
@@ -61,7 +62,8 @@ The film is captured from the old live engine (`assets/v3/presenter.js` + the pl
 5. Cut the 3.4 s where the overhead plane holds still before the dive: `python3 tools/film/cut.py /tmp/sw_d /tmp/cut_d 450 552 10` (and `_m`)
 6. Encode: `python3 tools/film/bake.py /tmp/cut_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/cut_m assets/v3/film/film-m 29`. The hand timings of the opening lines live in `bake.py`.
 7. Clouds (11.9–16.4 s): they build up slowly from the start of the climb, cover the whole frame from about 14.2 s, hide the jump where the still overhead plane cuts to the porthole dive (15.13 s), and open onto the porthole before the seal (16.4 s). Serve the repo on :8766, then `python3 tools/film/clouds.py assets/v3/film/film.mp4 /tmp/film.mp4 11.9 16.4 14.4 15.3 15.13` (start, end, fully covered, starts clearing, cut to hide; same for `film-m.mp4`) and copy the results back. The cloud bank is `tools/film/clouds.html` (three.js, transparent background, coverage curve set in its URL). Run it on films without clouds only, never twice on the same file. Length and cues do not change.
-8. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
+8. Re-cut so the story runs back: `python3 tools/film/reverse.py /tmp/film.mp4 /tmp/film-r` and the same for `film-m` (needs the forward film's own `.json` next to it: copy `film.json` to `/tmp/film.json` first). Copy the `.mp4` and `.json` back. Run it on the forward film only, never on a film already re-cut; the forward v4 film is in git at c6d688b.
+9. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
 
 ## Rules the team set
 

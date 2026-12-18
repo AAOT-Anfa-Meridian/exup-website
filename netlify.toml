@@ -22,6 +22,12 @@
   force = true
 
 [[redirects]]
+  from = "/reverse"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/home.html"
   to = "/how.html"
   status = 301
