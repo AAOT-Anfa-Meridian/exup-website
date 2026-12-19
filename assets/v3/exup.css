@@ -1175,3 +1175,12 @@ body.pres-page .in-logo{display:none}
 .fv-snd{top:auto;bottom:26px;transform:translateX(-50%)}.fv-ic{width:60px;height:60px}
 /* footer (the invitation + Yanis' video): the dice photo behind, darkened so the card and the video stand out; it fades into the legal lines */
 .foot,body.da .foot{background:linear-gradient(180deg,rgba(20,18,16,.55) 0%,rgba(20,18,16,.62) 55%,#141210 92%),url(../img/da/dice.jpg) center 35%/cover no-repeat,#141210}
+/* footer video: one big play button in the middle of Yanis' (muted) video; a click plays it from the start with his voice */
+.foot-vid::after{content:"";position:absolute;inset:0;border-radius:6px;background:rgba(20,18,16,.28);pointer-events:none;transition:opacity .5s}
+.foot-vid.on::after{opacity:0}
+.fv-play{position:absolute;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:2;width:92px;height:92px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:rgba(241,232,214,.94);color:#141210;border:0;backdrop-filter:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.65);cursor:pointer;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .4s}
+.fv-play svg{width:36px;height:36px;margin-left:5px;fill:currentColor}
+.fv-play:hover{transform:translate(-50%,-50%) scale(1.08)}
+.foot-vid.on .fv-play{opacity:0;pointer-events:none}
+@media (max-width:760px){.fv-play{width:76px;height:76px}.fv-play svg{width:30px;height:30px}}
