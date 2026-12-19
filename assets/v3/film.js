@@ -33,8 +33,10 @@
     ]
   };
   const COPY_X = {
-    en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0c': ['My clients deserve\nthe best service.', '', 'The arrival'] },
-    fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0c': ['Mes clients méritent\nle meilleur service.', '', 'L’arrivée'] }
+    en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0c': ['My clients deserve\nthe best service.', '', 'The arrival'],
+          '6z': ['I stopped dancing.\nNow book a call.', 'Your clone. Your first campaign.', 'The invitation'] },
+    fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0c': ['Mes clients méritent\nle meilleur service.', '', 'L’arrivée'],
+          '6z': ['J’ai fini de danser.\nRéservez un appel.', 'Votre clone. Votre première campagne.', 'L’invitation'] }
   };
   // subtitles for Yanis' intro (times on the film, from a whisper transcript of its sound)
   const CAPS = [[23.45, 26.05, 0], [26.1, 27.6, 1], [27.65, 29.7, 2], [29.72, 31.2, 3], [31.55, 33.4, 4]];
@@ -61,14 +63,14 @@
   fetch(base + (PORTRAIT ? '-m' : '') + '.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { cues = j; }).catch(() => { cues = { lines: [], voice: [], sheet: null }; });
 
   /* ---------- the words ---------- */
-  const linesEl = $('.pr-lines'), subEl = $('.pr-sub'), kickEl = $('.pr-kick'), countEl = $('.pr-count b'), sheetEl = $('.pr-sheet');
+  const linesEl = $('.pr-lines'), subEl = $('.pr-sub'), kickEl = $('.pr-kick'), countEl = $('.pr-count b'), sheetEl = $('.pr-sheet'), nextEl = $('.pr-next');
   let shownI = -2, shownLang = '', goneOn = false, kickTxt = '', lineT0 = 0;
   function buildLine(k, hold) {   // hold: lay the line out invisibly, so what is already on screen keeps its place
     const xk = typeof k === 'string', b = xk ? parseInt(k, 10) : k;
     const [h, sub, label] = xk ? COPY_X[lang()][k] : COPY[lang()][k];
     const old = linesEl.querySelector('.pr-line:not(.out)');
     if (old) { if (old.classList.contains('gone')) old.remove(); else { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1400); } }
-    const el = document.createElement('h2'); el.className = 'pr-line'; el.setAttribute('aria-label', h.replace('\n', ' '));
+    const el = document.createElement('h2'); el.className = 'pr-line'; el.dataset.k = k; el.setAttribute('aria-label', h.replace('\n', ' '));
     let gi = 0; const nL = h.replace(/\n| /g, '').length;
     el.innerHTML = h.split('\n').map((t, li) => `<span class="ln" aria-hidden="true">${t.split(' ').map(w => `<span class="w">${[...w].map(ch => {
       const i = gi++, d = 60 + li * 120 + i * 20, o = (nL - i) * 5;
@@ -113,7 +115,9 @@
       if (!on && shownI === -1) { shownI = -2; subEl.classList.remove('in'); const h = linesEl.querySelector('.pr-line[data-held]'); if (h) h.remove(); }
       return;
     }
-    const c = L[i], gone = c.gone != null && t >= c.gone;
+    // the film has stopped (his dance is over): the last title changes
+    if (i === L.length - 1 && t >= dur() - .12) i = L.length;
+    const c = L[i] || { k: '6z', gone: null }, gone = c.gone != null && t >= c.gone;
     if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) {
       const held = linesEl.querySelector('.pr-line[data-held]');
       if (held && shownI === -1 && c.k === 0 && shownLang === lang()) revealLine(held);   // the title lands above a "Monaco" that does not move
@@ -126,6 +130,7 @@
     if (s) {
       const a = clamp((t - s.t0) / (s.t1 - s.t0));
       sheetEl.style.opacity = a.toFixed(3); sheetEl.style.pointerEvents = a > .9 ? 'auto' : 'none';
+      nextEl.classList.toggle('on', t >= s.t0);
       sheetEl.style.setProperty('--sy', `${(48 * (1 - ease(clamp((t - s.t0) / (s.t1 - s.t0) * 1.0)))).toFixed(1)}px`);
     }
   }

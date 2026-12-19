@@ -506,3 +506,24 @@ body.pres-page .intro{display:none}
 
 /* no rule under the film titles (it ran across faces) */
 .pres .pr-line::after{display:none}
+
+/* end card, desktop: the left side answers what happens after the call (the card on the right books it) */
+.pr-next{position:absolute;left:clamp(24px,6vw,110px);top:54%;transform:translateY(-50%);width:min(380px,28vw);z-index:4;pointer-events:none;color:var(--cream)}
+.pr-next h3{margin:0 0 26px;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(28px,2.6vw,44px);line-height:1;letter-spacing:.02em;
+  text-shadow:0 2px 22px rgba(0,0,0,.45);opacity:0;transform:translateY(18px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.pr-next ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.pr-next li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:baseline;padding-top:14px;border-top:1px solid rgba(250,246,236,.22);
+  opacity:0;transform:translateY(14px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+.pr-next .n{font-family:var(--sans);font-size:11px;letter-spacing:.3em;color:var(--gold-hi)}
+.pr-next li>span:last-child{display:flex;flex-direction:column;gap:3px}
+.pr-next b{font-family:var(--serif);font-weight:400;font-size:clamp(17px,1.25vw,21px);line-height:1.2}
+.pr-next em{font-family:var(--serif);font-style:italic;font-size:clamp(14px,1vw,16px);line-height:1.35;color:rgba(250,246,236,.75)}
+.pr-next.on h3{opacity:1;transform:none;transition-delay:.15s}
+.pr-next.on li{opacity:1;transform:none}
+.pr-next.on li:nth-child(1){transition-delay:.55s}.pr-next.on li:nth-child(2){transition-delay:.75s}.pr-next.on li:nth-child(3){transition-delay:.95s}
+.pr-next::before{content:"";position:absolute;left:-14vw;top:-30%;width:calc(100% + 24vw);height:160%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(10,23,48,.42),rgba(10,23,48,0));opacity:0;transition:opacity 1s}
+.pr-next.on::before{opacity:1}
+@media (min-width:761px){.pres[data-beat="6"] .pr-sub{display:none}}
+@media (max-width:760px){.pr-next{display:none}}
+@media (max-width:760px){.pres[data-beat="6"] .pr-line[data-k="6z"]{font-size:clamp(17px,5.3vw,24px);white-space:nowrap}}
