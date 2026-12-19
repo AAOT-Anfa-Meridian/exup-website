@@ -18,12 +18,8 @@
   }
   const noiseBuf = (sec = 2) => { const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
   function ambient() {
-    // sea + wind: two filtered noise beds with slow swells
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf(4); src.loop = true;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
-    const g = ctx.createGain(); g.gain.value = 0.0;
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 0.035; lfo.connect(lg); lg.connect(g.gain);
-    src.connect(lp); lp.connect(g); g.connect(master); src.start(); lfo.start();
+    // (the sea + wind noise bed that used to run under every page is gone: it stayed on after the music was cut)
+    const g = ctx.createGain(); g.gain.value = 0;
     // engine: low sawtooth pair through a lowpass, driven by the arrival scene
     const e1 = ctx.createOscillator(), e2 = ctx.createOscillator(); e1.type = e2.type = 'sawtooth';
     e1.frequency.value = 38; e2.frequency.value = 38.6;
