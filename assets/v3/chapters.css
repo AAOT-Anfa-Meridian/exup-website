@@ -552,3 +552,5 @@ body.pres-page .intro{display:none}
 /* "Click to begin" fades in under the signature once it has written itself */
 .pres.baked.needtap .pr-gate .g-cta{display:block;animation:gateCta .9s cubic-bezier(.2,.7,.2,1) both,gatePulse 2.4s ease-in-out .9s infinite}
 @keyframes gateCta{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* no flash of "Click to begin" before the film script runs: it shows only when the gate asks for the click */
+.pres:not(.needtap) .pr-gate .g-cta{display:none}
