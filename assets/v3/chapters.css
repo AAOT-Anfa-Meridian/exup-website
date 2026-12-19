@@ -554,3 +554,12 @@ body.pres-page .intro{display:none}
 @keyframes gateCta{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* no flash of "Click to begin" before the film script runs: it shows only when the gate asks for the click */
 .pres:not(.needtap) .pr-gate .g-cta{display:none}
+/* Dec 2026: the scrub line as a discreet thread: 1 px cream at half strength, the part already seen a little brighter;
+   no point at rest, a small one appears on hover, focus or while dragging (the hit area stays as tall as before) */
+.pr-rail{height:1px;margin-top:-.5px;border-radius:0;background:rgba(241,232,214,.28)}
+.pr-fill{background:rgba(241,232,214,.78)}
+.pr-knob{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#F1E8D6;box-shadow:0 1px 8px rgba(0,0,0,.45);opacity:0;transform:scale(.4);transition:opacity .25s,transform .25s cubic-bezier(.2,.7,.2,1)}
+.pr-scrub:hover .pr-knob,.pr-scrub:focus-visible .pr-knob{opacity:1;transform:scale(1)}
+.pr-scrub.drag .pr-knob{opacity:1;transform:scale(1.25);box-shadow:0 1px 10px rgba(0,0,0,.5)}
+.pr-scrub:hover .pr-rail,.pr-scrub.drag .pr-rail{background:rgba(241,232,214,.4)}
+@media (max-width:760px){.pr-knob{width:11px;height:11px;margin:-5.5px 0 0 -5.5px}}
