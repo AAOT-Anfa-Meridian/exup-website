@@ -65,6 +65,17 @@ def seo(name, meta, body):
     out.append('<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False) + '</script>')
     return '\n'.join(out)
 
+# the invitation in the footer can carry a page's own line (How it works: "Let's make you grow.")
+FOOT_H = {'how': '<h3 data-i18n="ps.grow">Let’s make <br>you grow.</h3>'}
+# pages that keep a single screen: no invitation block in the footer (Trust: its own line books the call)
+FOOT_BARE = {'trust'}
+def foot_for(meta):
+    page = meta.get('PAGE', '')
+    if page in FOOT_BARE:
+        return re.sub(r'\n    <div class="foot-main">.*?\n    </div>\n(?=    <div class="foot-legal">)', '\n', foot, flags=re.S)
+    h = FOOT_H.get(page)
+    return foot.replace('<h3 data-i18n="ps.h">Pick your <br>15 minutes.</h3>', h) if h else foot
+
 for page in sorted((V / 'pages').glob('*.html')):
     body = page.read_text()
     meta = dict(re.findall(r'<!--\s*(\w+):\s*(.*?)\s*-->', body.split('\n\n', 1)[0]))
@@ -76,7 +87,7 @@ for page in sorted((V / 'pages').glob('*.html')):
             + f'<body class="{meta.get("BODY","")}" data-theme="{meta.get("THEME","night")}" data-page="{meta.get("PAGE","")}">\n'
             + chrome.replace('{{LOGO_D}}', LOGO).replace('{{FROM}}', meta.get('FROM', 'Monaco'))
             + '<main id="main">\n' + body + '\n</main>\n'
-            + foot.replace('{{EXTRA_JS}}', extra))
+            + foot_for(meta).replace('{{EXTRA_JS}}', extra))
     out = pathlib.Path(page.name)
     out.write_text(bust(html))
     print(out, len(html) // 1024, 'KB')

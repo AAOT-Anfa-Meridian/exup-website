@@ -30,14 +30,22 @@ function setLang(l, silent) {
   $$('[data-i18n-ph]').forEach(n => { n.placeholder = l === 'fr' ? n.dataset.i18nPhFr : n.dataset.i18nPh; });
   $$('[data-i18n-aria]').forEach(n => { n.setAttribute('aria-label', l === 'fr' ? n.dataset.i18nAriaFr : n.dataset.i18nAria); });
   if (l === 'fr') deaccentBiffur();
-  $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  $$('.lang button[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
   try { localStorage.setItem('exup-lang', l); } catch (e) {}
   resplit();
   if (!silent) document.dispatchEvent(new CustomEvent('exup:lang', { detail: l }));
 }
 EXUP.lang = () => (html.lang === 'fr' ? 'fr' : 'en');
 EXUP.t = (en, fr) => (EXUP.lang() === 'fr' ? fr : en);
-$$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+$$('.lang button[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); langClose(); }));
+/* the language button is a globe; a click drops the other language */
+const langBox = $('.bar .lang'), langBtn = langBox && langBox.querySelector('.lang-btn');
+function langClose() { if (langBox && langBtn) { langBox.classList.remove('open'); langBtn.setAttribute('aria-expanded', 'false'); } }
+if (langBtn) {
+  langBtn.addEventListener('click', e => { e.stopPropagation(); const o = !langBox.classList.contains('open'); langBox.classList.toggle('open', o); langBtn.setAttribute('aria-expanded', String(o)); });
+  document.addEventListener('click', e => { if (!langBox.contains(e.target)) langClose(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') langClose(); });
+}
 
 /* ---------------- split text (word masks) ---------------- */
 function split(el) {
@@ -70,13 +78,25 @@ const io = new IntersectionObserver(es => es.forEach(e => {
 }), { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
 EXUP.observe = el => io.observe(el);
 
+/* FAQ: the title starts in the middle of the screen; measure how far that is from its place */
+(() => {
+  const h = document.querySelector('.fq-h'); if (!h) return;
+  const place = () => {
+    const r = h.getBoundingClientRect();
+    h.style.setProperty('--dx', Math.round(innerWidth / 2 - (r.left + r.width / 2)) + 'px');
+    h.style.setProperty('--dy', Math.round(innerHeight / 2 - (r.top + r.height / 2)) + 'px');
+  };
+  place(); if (document.fonts) document.fonts.ready.then(place);
+})();
+
 /* ---------------- boot ---------------- */
 let initial = 'en'; try { if (localStorage.getItem('exup-lang') === 'fr') initial = 'fr'; } catch (e) {}
 setLang(initial, true);
 $$('[data-split]').forEach(el => el.classList.add('split'));
 $$('[data-reveal],[data-split]').forEach(el => io.observe(el));
 let firstVisit = true; try { firstVisit = !sessionStorage.getItem('exup-boarded'); } catch (e) {}
-const bootDelay = RM ? 0 : (firstVisit ? 650 : 260);
+const bootDelay = RM ? 0 : (firstVisit ? 1500 : 520);
+if (!firstVisit) html.classList.add('again');
 requestAnimationFrame(() => html.classList.add('boot'));
 setTimeout(() => { html.classList.add('booted'); document.dispatchEvent(new Event('exup:booted')); try { sessionStorage.setItem('exup-boarded', '1'); } catch (e) {} }, bootDelay);
 
@@ -208,6 +228,33 @@ const vio = new IntersectionObserver(es => es.forEach(e => {
 }), { threshold: 0.08 });
 $$('video[data-inview]').forEach(v => vio.observe(v));
 EXUP.watchVideo = v => vio.observe(v);
+/* How it works: the swirl of videos. A tap opens it big; there, a tap on a video plays it with sound */
+(() => {
+  const sw = document.getElementById('swirl'), pl = document.getElementById('swPlay');
+  if (!sw || !pl) return;
+  const v = pl.querySelector('video');
+  // opened big, the swirl moves to <body> so nothing on the page (header, the hero's own layers) sits over it
+  const home = document.createComment('swirl'); sw.before(home);
+  const open = () => { document.body.append(sw); sw.classList.add('big'); document.body.style.overflow = 'hidden'; sw.querySelectorAll('.sw-c video').forEach(x => { if (!x.src) x.src = x.dataset.src; x.play().catch(() => {}); }); };
+  const close = () => { sw.classList.remove('big'); home.after(sw); document.body.style.overflow = ''; sw.querySelectorAll('.sw-c video').forEach(x => x.pause()); };
+  sw.addEventListener('click', e => {
+    if (e.target.closest('.sw-x')) { close(); return; }
+    const c = e.target.closest('.sw-c');
+    if (!sw.classList.contains('big')) { open(); return; }
+    if (c) { v.src = c.dataset.v; pl.hidden = false; v.play().catch(() => {}); }
+  });
+  const stop = () => { v.pause(); v.removeAttribute('src'); v.load(); pl.hidden = true; };
+  pl.addEventListener('click', e => { if (e.target !== v) stop(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { if (!pl.hidden) stop(); else close(); } });
+})();
+
+/* footer: Yanis' video plays muted in view; one tap turns his voice on (and back off) */
+$$('.foot-vid').forEach(w => {
+  const v = w.querySelector('video'), b = w.querySelector('.fv-snd');
+  const on = () => { if (!v.src) v.src = v.dataset.src; v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } w.classList.toggle('on', !v.muted); };
+  b.addEventListener('click', e => { e.stopPropagation(); on(); });
+  v.addEventListener('click', on);
+});
 const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = e.target.dataset.poster; pio.unobserve(e.target); } }), { rootMargin: '900px 0px' });
 $$('video[data-poster]').forEach(v => pio.observe(v));
 

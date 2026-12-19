@@ -118,6 +118,12 @@
   force = true
 
 [[redirects]]
+  from = "/blog-sources/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
   from = "/tools/*"
   to = "/404.html"
   status = 404

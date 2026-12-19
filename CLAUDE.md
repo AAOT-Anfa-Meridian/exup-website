@@ -24,6 +24,13 @@ The `.html` files at the repo root are **generated**. Do not edit them.
 Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `for.html` (For who & for what), `trust.html` (Trust & compliance), `faq.html` (FAQ). Then the orange **Book a call** button, which opens `CALENDLY_URL` in `assets/v3/exup.js` (`https://calendly.com/benchekroun-anfameridian`).
 `PUBLIC` in `v3/build.py` lists the pages in the sitemap. The old `home.html`, `story.html` and `problem.html` still build but are 301-redirected in `netlify.toml` (home → how, story/problem → why).
 
+### The quiet pages (Dec 2026)
+
+- The menu pages are short, one or two screens, in the art direction of the LinkedIn posts: `body.da` (warm black, cream Bifur titles, italic lines, no orange rules). Each page adds its own class (`why-da`, `how-da`, `for-da`, `trust-da`, `faq-da`) for its photo layout; photos live in `assets/img/da/` (a wide one for computers, a tall one for phones).
+- The full older texts are kept in `blog-sources/` (404 on the site) for the blog.
+- Footer: the paper invitation and Yanis' video (`assets/v3/yanis-reveal.mp4`). `FOOT_H` in `v3/build.py` gives a page its own invitation line (How it works: "Let's make you grow."), `FOOT_BARE` drops the block (Trust).
+- Effects: `ripple.js` (Why EXUP photo ripples under the mouse), `sun.js` (For who: the mouse is a sun), the How it works swirl of process videos and the FAQ title entrance (in `exup.js` / `exup.css`). Page loader: the EXUP signature writes itself (`.intro .in-logo`).
+
 ### Text and translations
 
 - Text that changes with EN / FR has a `data-i18n="key"`. The English is in the HTML; the French is in `assets/v3/fr.js`. Add both for any new text.

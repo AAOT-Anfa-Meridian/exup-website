@@ -187,19 +187,15 @@ body.no-rail .rail{opacity:0;pointer-events:none}
    ===================================================================== */
 
 /* ---------- boarding intro ---------- */
-.intro{position:fixed;inset:0;z-index:150;pointer-events:none;display:grid;place-items:center}
-.intro .lb{position:absolute;left:0;right:0;height:50.5%;background:#05101f;transition:transform .9s var(--ease-io)}
-.intro .lb.t{top:0}.intro .lb.b{bottom:0}
-.intro .hz{position:absolute;left:50%;top:50%;width:0;height:1px;background:var(--gold);transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(226,200,147,.9);transition:width .7s var(--ease),opacity .4s .9s}
-.intro .route{position:relative;z-index:2;display:flex;gap:18px;align-items:center;color:var(--cream);opacity:0;transition:opacity .5s}
-.intro .route svg{width:16px;height:16px;fill:var(--gold);transform:rotate(90deg)}
-html.boot .intro .hz{width:min(520px,70vw)}
-html.boot .intro .route{opacity:1}
-html.booted .intro .lb.t{transform:translateY(-100%)}
-html.booted .intro .lb.b{transform:translateY(100%)}
-html.booted .intro .hz{opacity:0}
-html.booted .intro .route{opacity:0;transition-duration:.25s}
-html.booted .intro{visibility:hidden;transition:visibility 0s 1.3s}
+/* Dec 2026: the EXUP signature writes itself in, fills, then the curtain lifts (a short glow on later pages of the visit) */
+.intro{position:fixed;inset:0;z-index:150;pointer-events:none;display:grid;place-items:center;background:#141210;transition:opacity .8s var(--ease),visibility 0s .8s}
+.in-logo{width:min(300px,56vw);overflow:visible;fill:#F1E8D6;fill-opacity:0;stroke:#F1E8D6;stroke-width:22;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:transform 1s var(--ease),opacity .6s var(--ease)}
+html.boot .in-logo{animation:inWrite 1.2s cubic-bezier(.6,0,.2,1) forwards}
+html.again .in-logo{animation:inGlow .5s var(--ease) forwards}
+@keyframes inWrite{0%{stroke-dashoffset:1;fill-opacity:0}68%{stroke-dashoffset:0;fill-opacity:0;stroke-width:22}100%{stroke-dashoffset:0;fill-opacity:1;stroke-width:0;filter:drop-shadow(0 0 22px rgba(224,99,47,.45))}}
+@keyframes inGlow{0%{stroke-dashoffset:0;stroke-width:0;fill-opacity:0}100%{stroke-dashoffset:0;stroke-width:0;fill-opacity:1;filter:drop-shadow(0 0 18px rgba(224,99,47,.4))}}
+html.booted .intro{opacity:0;visibility:hidden}
+html.booted .in-logo{transform:translateY(-14px) scale(1.04);opacity:0}
 
 /* ---------- HERO ---------- */
 .hero{position:relative;height:100svh;min-height:640px;overflow:hidden;isolation:isolate;color:var(--cream);--mx:50%;--my:45%}
@@ -616,18 +612,40 @@ html.booted .hero .seq>*:nth-child(4){transition-delay:.85s}html.booted .hero .s
 .fd em svg{width:15px;height:15px}
 @media (max-width:860px){.ct{grid-template-columns:1fr}.fd img{width:62px;height:62px}.fd b{font-size:18px}}
 
-/* ---------- footer ---------- */
-.foot{padding:70px 0 40px;border-top:1px solid var(--line)}
-.foot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;flex-wrap:wrap}
-.foot .logo{width:120px}
-.foot nav{display:flex;flex-wrap:wrap;gap:12px 30px}
-.foot nav a{font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);transition:color .3s}
-.foot nav a:hover{color:var(--accent)}
-.foot-clocks{display:flex;gap:clamp(20px,4vw,60px);margin-top:50px;flex-wrap:wrap}
-.foot-clocks .clock .caps{color:var(--mute)}
-.foot-legal{margin-top:50px;padding-top:24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--mute)}
-.foot-legal .based{color:var(--accent);letter-spacing:.2em;text-transform:uppercase;font-size:11.5px;font-weight:600}
-.foot-legal nav a{font-size:10.5px}
+/* ---------- footer: the invitation, the three steps, the legal line with the clocks ---------- */
+.foot{padding:clamp(60px,9vw,110px) 0 34px;border-top:1px solid var(--line)}
+.foot-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(40px,8vw,130px);align-items:center;max-width:1080px;margin:0 auto}
+.foot-inv{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(380px,100%);padding:34px 30px 24px;border-radius:6px;color:var(--ink);
+  background:linear-gradient(180deg,#FBF7EE,#F3EADB);box-shadow:0 40px 100px rgba(0,0,0,.4),0 2px 0 rgba(255,255,255,.7) inset}
+.foot-inv::before{content:"";position:absolute;inset:8px;border:1px solid rgba(196,165,118,.55);border-radius:3px;pointer-events:none}
+.foot-inv .fi-logo{width:100px;height:auto;fill:var(--ink)}
+.foot-inv h3{margin:16px 0 0;font-family:var(--display);font-weight:400;font-size:clamp(30px,2.6vw,38px);line-height:.98;text-transform:uppercase;letter-spacing:.02em}
+.foot-inv .fi-cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:22px;padding:16px 18px;border-radius:999px;background:var(--terra);color:var(--cream);
+  font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;transition:background .3s}
+.foot-inv .fi-cta i{font-style:normal;letter-spacing:0;font-size:15px;transition:transform .3s}
+.foot-inv .fi-cta:hover{background:var(--terra-deep)}.foot-inv .fi-cta:hover i{transform:translateX(4px)}
+.foot-inv .fi-sign{display:flex;align-items:center;gap:11px;margin-top:18px;text-align:left}
+.foot-inv .fi-sign img{width:40px;height:40px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #FBF7EE,0 0 0 3px rgba(196,165,118,.7)}
+.foot-inv .fi-sign span{display:flex;flex-direction:column;gap:1px;font-family:var(--sans);font-size:13px}
+.foot-inv .fi-sign b{font-weight:600}.foot-inv .fi-sign em{font-family:var(--serif);font-size:13px;color:rgba(11,27,51,.58)}
+.foot-steps ol{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-direction:column}
+.foot-steps li{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
+.foot-steps li:last-child{border-bottom:1px solid var(--line)}
+.foot-steps .n{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.3em;color:var(--accent)}
+.foot-steps li>span:last-child{display:flex;flex-direction:column;gap:4px}
+.foot-steps b{font-family:var(--serif);font-weight:400;font-size:clamp(20px,1.7vw,26px);line-height:1.15}
+.foot-steps em{font-family:var(--serif);font-style:italic;font-size:15.5px;line-height:1.4;color:var(--mute)}
+.foot-steps .fi-more{display:inline-block;margin-top:20px;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);transition:color .3s}
+.foot-steps .fi-more:hover{color:var(--accent)}
+.foot-legal{margin-top:clamp(56px,7vw,90px);padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;gap:20px 40px;flex-wrap:wrap;
+  font-family:var(--sans);font-size:11.5px;letter-spacing:.04em;color:var(--mute)}
+.foot-legal .fl-l{display:flex;flex-direction:column;gap:10px;max-width:760px}
+.foot-legal nav a,.foot-legal a{color:var(--mute);transition:color .3s}.foot-legal a:hover{color:var(--accent)}
+.foot-legal nav{font-size:10px;font-weight:600;letter-spacing:.24em;text-transform:uppercase}
+.foot-legal .credits{font-size:10.5px;opacity:.7}
+.fl-clocks{display:flex;gap:18px;white-space:nowrap;font-size:9.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase}
+.fl-clocks b{font-weight:600;color:var(--fg);letter-spacing:.08em;margin-left:5px}
+@media (max-width:860px){.foot-main{grid-template-columns:1fr;justify-items:center}.foot-steps{width:100%}.fl-clocks{flex-wrap:wrap;gap:8px 16px;white-space:normal}}
 
 /* ---------- experience HUD (guided tour) ---------- */
 .hud{position:fixed;left:50%;bottom:24px;z-index:120;transform:translate(-50%,160%);display:flex;align-items:center;gap:16px;padding:10px 12px 10px 20px;border-radius:99px;
@@ -748,10 +766,6 @@ html.booted .page-hero .bgimg{transform:scale(1)}
 .bar .pill.cal:hover{background:var(--terra-deep);color:var(--cream)}
 @media (min-width:1181px){.bar .burger{display:none}}
 @media (max-width:1180px){.bar-nav{display:none}}
-/* footer: the four clocks and the cities line, centred */
-.foot-clocks{justify-content:center;text-align:center}
-.foot-clocks .clock{align-items:center}
-.foot-clocks .based{flex-basis:100%;margin:22px 0 0;color:var(--accent);letter-spacing:.2em;text-transform:uppercase;font-family:var(--sans);font-size:11.5px;font-weight:600}
 /* page cards: steps, purposes, quotes (Dec 2026) */
 .comp-grid.steps4{grid-template-columns:repeat(4,1fr)}
 .comp-grid.steps3{grid-template-columns:repeat(3,1fr)}
@@ -775,3 +789,370 @@ html.booted .page-hero .bgimg{transform:scale(1)}
 .menu-lang button{padding:10px 18px;color:rgba(250,246,236,.6)}
 .menu-lang button.on{background:var(--cream);color:var(--night)}
 @media (max-width:1180px){.bar .lang{display:none}.menu-lang{display:flex}}
+
+/* Why EXUP (Dec 2026): the problem in one section, the story in three lines, the founders once */
+.why-pb .inbox{margin:0}
+.why-pb h2.h-l{font-size:clamp(34px,4vw,62px)}
+.why-pb h2.h-l>span{display:block}
+.why-story{text-align:center;padding-block:clamp(110px,16vw,200px)}
+.why-story .eyebrow{justify-content:center}
+.why-story .ws-l{margin:28px auto 0;max-width:20ch;font-family:var(--display);text-transform:uppercase;font-size:clamp(30px,4.4vw,68px);line-height:1;letter-spacing:.01em}
+.why-story .ws-l+.ws-l{margin-top:clamp(18px,2.4vw,34px)}
+.why-story .ws-end{color:var(--gold-hi)}
+.founders{display:grid;grid-template-columns:repeat(2,minmax(0,420px));justify-content:center;gap:clamp(30px,6vw,90px);margin-top:20px}
+.fcard{display:flex;flex-direction:column;gap:12px}
+.fcard .ph{aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:var(--paper-2);margin-bottom:12px}
+.fcard .ph img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
+.fcard:hover .ph img{transform:scale(1.03)}
+.fcard h3{font-size:clamp(26px,2.3vw,36px);margin:0}
+.fcard .role{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--terra)}
+.fcard .tagline{font-family:var(--italic);font-style:italic;font-size:18px;line-height:1.35}
+.fcard p{margin:0;font-size:16px;line-height:1.6;color:var(--mute)}
+.fcard .li{margin-top:4px;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--terra)}
+@media (max-width:760px){.founders{grid-template-columns:1fr}}
+@media (max-width:760px){.why-pb>div:last-child{margin-top:30px}}
+
+/* the quiet pages (Dec 2026): few words, a lot of room; the long reads go to the blog */
+.lux{padding-block:clamp(120px,17vw,230px);text-align:center}
+.lux-hero{min-height:100svh}
+.lux-duo{display:flex;justify-content:center;gap:clamp(40px,9vw,140px)}
+.lux-p{display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.lux-p .ph{display:block;width:clamp(170px,17vw,240px);aspect-ratio:4/5;overflow:hidden;border-radius:2px;margin-bottom:22px}
+.lux-p .ph img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);transition:filter 1s var(--ease),transform 1.4s var(--ease)}
+.lux-p:hover .ph img{filter:none;transform:scale(1.03)}
+.lux-p b{font-family:var(--serif);font-weight:400;font-size:clamp(19px,1.5vw,23px)}
+.lux-p em{font-family:var(--sans);font-style:normal;font-size:10px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
+.lux-name .ln-w{margin:0;display:flex;justify-content:center;align-items:baseline;gap:clamp(18px,3vw,46px);font-size:clamp(54px,8vw,130px);line-height:1}
+.lux-name .ln-w i{font-style:normal;font-size:.4em;color:var(--gold)}
+.lux-name .ln-s{margin:34px auto 0;max-width:32ch;font-size:clamp(18px,1.6vw,24px);line-height:1.4;color:var(--mute)}
+@media (max-width:600px){.lux-duo{gap:22px}.lux-p .ph{width:40vw}}
+
+/* Dec 2026: no eyebrow over the page titles (the menu already says where you are) */
+.page-hero .eyebrow{display:none}
+/* the current page in the bar: no underline, a 70s neon glow that drifts through its colours */
+.bar-nav a.cur-page::after{display:none}
+.bar-nav a.cur-page{color:var(--fg);animation:neon70 9s linear infinite}
+@keyframes neon70{
+  0%,100%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 10px #FF4FA0,0 0 22px #FF4FA0,0 0 40px rgba(255,79,160,.55)}
+  25%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 10px #FF8A3D,0 0 22px #FF8A3D,0 0 40px rgba(255,138,61,.55)}
+  50%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 10px #FFC94A,0 0 22px #FFC94A,0 0 40px rgba(255,201,74,.55)}
+  75%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 10px #3FE0D0,0 0 22px #3FE0D0,0 0 40px rgba(63,224,208,.55)}
+}
+@media (prefers-reduced-motion:reduce){.bar-nav a.cur-page{animation:none;text-shadow:0 0 10px #FF8A3D}}
+
+/* the LinkedIn posts' art direction (Dec 2026), page by page: body.da
+   warm black instead of navy, cream Bifur titles, a short orange rule, an italic line, amber typewriter labels, the orange signature */
+body.da{--da-black:#141210;--da-cream:#F1E8D6;--da-orange:#E0632F;--da-amber:#E6B54A;--mono:"Courier Prime","Courier New",ui-monospace,monospace}
+body.da[data-theme="night"]{--bg:var(--da-black);--fg:var(--da-cream);--mute:rgba(241,232,214,.6);--line:rgba(241,232,214,.14);--accent:var(--da-orange)}
+body.da[data-theme="paper"],body.da[data-theme="cream"]{--bg:#EDE3D1;--fg:#141210;--mute:rgba(20,18,16,.6);--line:rgba(20,18,16,.14);--accent:var(--da-orange)}
+body.da .da-k{display:block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--da-amber);margin-bottom:34px}
+body.da[data-theme="paper"] .da-paper .da-k{color:var(--da-orange)}
+body.da .da-rule{display:block;width:44px;height:2px;background:var(--da-orange);margin:34px auto 0}
+body.da .da-hero{text-align:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,#211d19,#141210 70%)}
+body.da .da-hero::after{display:none}
+body.da .da-hero h1{color:var(--da-cream)}
+body.da .da-hero .lede{margin:22px auto 0;font-size:clamp(22px,2.2vw,32px);color:var(--da-cream)}
+body.da .why-story .ws-end{color:inherit}
+body.da .lux-name .ln-w i{color:var(--da-orange)}
+body.da .lux-name .ln-s{color:var(--da-cream)}
+body.da .da-sig{display:block;width:110px;margin:70px auto 0;fill:var(--da-orange)}
+body.da .foot{background:var(--da-black)}
+/* Why EXUP: the story and the two founders on one screen */
+body.da .da-story{min-height:100svh;display:flex;align-items:center;padding-block:clamp(90px,10vw,130px)}
+body.da .da-story .ws-l{font-size:clamp(26px,3.1vw,52px);margin:0 0 .35em}
+body.da .da-story .da-rule{margin-top:26px}
+body.da .da-story .lux-duo{margin-top:clamp(40px,5vh,64px)}
+body.da .da-story .lux-p .ph{width:clamp(130px,11vw,180px);margin-bottom:16px}
+body.da .da-story .lux-p b{color:var(--da-cream)}
+body.da .da-story>.wrap{width:100%}
+body.da .da-story .ws-l{margin-inline:auto}
+@media (max-width:600px){body.da .da-story .ws-l{font-size:clamp(22px,6.4vw,28px)}body.da .da-story .lux-p .ph{width:34vw}body.da .da-story .lux-p em{font-size:8.5px;letter-spacing:.2em}body.da .da-story .lux-p b{font-size:16px}}
+/* footer: Yanis' video beside the invitation (slot until the video is in) */
+.foot-vid{position:relative;width:min(100%,340px);aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#000;justify-self:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.foot-vid video{width:100%;height:100%;object-fit:cover;display:block}
+.fv-snd{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);color:#fff;font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;transition:opacity .4s}
+.foot-vid.on .fv-snd{opacity:0;pointer-events:none}
+body.da .da-hero .lede{margin-top:30px}
+/* hero with a photo from the posts: the picture on top, fading into the black, the title over its lower edge (like the LinkedIn post "Two minutes. Two of you.") */
+body.da .da-photo{justify-content:flex-end;padding-bottom:clamp(60px,9vh,110px)}
+body.da .da-photo .da-img{position:absolute;left:0;right:0;top:0;height:68%;background-size:cover;background-position:50% 62%;filter:saturate(1.05) contrast(1.04)}
+body.da .da-photo .da-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,18,16,.55) 0%,rgba(20,18,16,0) 22%,rgba(20,18,16,0) 55%,#141210 100%)}
+body.da .da-photo .wrap{position:relative;z-index:1}
+body.da .da-photo h1{font-size:clamp(52px,7.6vw,132px)}
+/* desktop: the photo whole on the left half, the title on the right (a square photo does not crop well to a wide screen) */
+@media (min-width:861px){
+  body.da .da-photo{flex-direction:row;align-items:center;justify-content:flex-end;padding:0;text-align:left}
+  body.da .da-photo .da-img{top:0;bottom:0;height:auto;right:auto;width:50%;background-position:50% 50%}
+  body.da .da-photo .da-img::after{background:linear-gradient(90deg,rgba(20,18,16,0) 70%,#141210 100%),linear-gradient(180deg,rgba(20,18,16,.5),rgba(20,18,16,0) 18%,rgba(20,18,16,0) 78%,#141210 100%)}
+  body.da .da-photo .wrap{width:50%;margin:0;padding:0 clamp(40px,5vw,90px)}
+  body.da .da-photo h1{font-size:clamp(48px,5.6vw,104px)}
+  body.da .da-photo .lede{margin-left:0}
+}
+/* Why EXUP, one screen: the two founders as overlapping prints, the story and the name beside them */
+body.da .da-rule{display:none}
+body.da .da-us{padding-block:clamp(90px,12vw,170px)}
+body.da .da-us .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(40px,7vw,120px);align-items:center;max-width:1180px}
+.us-ph{position:relative;height:clamp(380px,40vw,560px)}
+.us-p{position:absolute;width:56%;color:inherit;text-decoration:none;background:#EDE3D1;padding:10px 10px 0;box-shadow:0 30px 60px -25px rgba(0,0,0,.8);transition:transform .8s var(--ease),z-index 0s}
+.us-p img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;filter:grayscale(1) contrast(1.05);transition:filter .8s var(--ease)}
+.us-p span{display:flex;flex-direction:column;gap:2px;padding:12px 4px 14px;color:#141210}
+.us-p b{font-family:var(--serif);font-weight:400;font-size:16px}
+.us-p em{font-family:var(--sans);font-style:normal;font-size:8.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:rgba(20,18,16,.55)}
+.us-p.p1{left:0;top:0;transform:rotate(-4deg);z-index:1}
+.us-p.p2{right:0;bottom:0;transform:rotate(3deg);z-index:2}
+.us-p:hover{transform:rotate(0) scale(1.03);z-index:3}
+.us-p:hover img{filter:none}
+body.da .da-us .ws-l{font-size:clamp(26px,2.9vw,46px);line-height:1.05;text-align:left;margin:0 0 .5em;max-width:none}
+.us-name{margin:clamp(30px,4vw,54px) 0 0;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.us-name .bf{font-size:clamp(22px,2vw,30px);letter-spacing:.06em}
+.us-name .it{font-size:clamp(16px,1.3vw,19px);line-height:1.4;color:var(--mute);max-width:36ch}
+@media (max-width:860px){
+  body.da .da-us .wrap{grid-template-columns:1fr;gap:48px}
+  .us-ph{height:clamp(300px,92vw,420px);max-width:420px;width:100%;margin:0 auto}
+  body.da .da-us .ws-l{font-size:clamp(24px,7vw,32px)}
+}
+body.da .da-us .ws-l{font-family:var(--display);text-transform:uppercase;letter-spacing:.01em;color:var(--da-cream)}
+@media (max-width:860px){.us-ph{height:clamp(360px,118vw,500px)}.us-p{width:54%}}
+@media (max-width:860px){.us-ph{height:clamp(340px,104vw,440px)}.us-p.p1{z-index:3}}
+
+/* How it works (Dec 2026): two screens. The riders, three short lines; then the videos turning in a swirl, small; a tap opens it big, a tap on a video plays it */
+.how-da .hw-l{margin:0;font-family:var(--italic);font-style:italic;font-size:clamp(20px,1.9vw,28px);line-height:1.35;color:var(--da-cream)}
+.how-da .da-photo h1{margin-bottom:26px}
+/* the process videos turning small under the lines; a tap opens them big (playing), a tap on one plays it with sound */
+.swirl{--w:clamp(84px,7vw,112px);--r:calc(var(--w)*1.6);position:relative;margin-top:clamp(34px,5vh,60px);width:calc(var(--r)*2 + var(--w));height:calc(var(--w)*1.15 + 40px);perspective:900px;display:grid;place-items:center;cursor:zoom-in}
+.sw-ring{position:relative;width:0;height:0;transform-style:preserve-3d;animation:swspin 18s linear infinite}
+@keyframes swspin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(-360deg)}}
+.sw-c{position:absolute;left:calc(var(--w)/-2);top:calc(var(--w)*-.28);width:var(--w);aspect-ratio:16/9;padding:0;border:0;border-radius:4px;overflow:visible;background:#000;cursor:pointer;color:inherit;
+  transform:rotateY(calc(var(--i)*360deg/var(--n))) translateZ(var(--r)) translateY(calc((var(--i) - 3.5)*var(--w)*.07));box-shadow:0 16px 30px -14px rgba(0,0,0,.9)}
+.sw-c video{width:100%;height:100%;object-fit:cover;display:block;border-radius:4px}
+.sw-c span{position:absolute;left:0;right:0;top:calc(100% + 10px);font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--da-cream);text-align:center;opacity:0;transition:opacity .4s}
+.swirl:not(.big) .sw-c{pointer-events:none}
+.sw-open{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-family:var(--sans);font-size:9.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
+.swirl:hover .sw-open{color:var(--da-cream)}
+.sw-x{position:absolute;top:22px;right:22px;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;font-size:16px;cursor:pointer;display:none;z-index:5}
+.swirl.big{position:fixed;inset:0;z-index:300;width:auto;height:auto;margin:0;background:rgba(14,12,10,.96);--w:clamp(130px,min(20vw,34vh),320px);--r:calc(var(--w)*1.6);perspective:2200px;cursor:default}
+.swirl.big .sw-ring{animation-duration:40s}
+.swirl.big .sw-c span{opacity:1}
+.swirl.big .sw-open{display:none}
+.swirl.big>.sw-x{display:block}
+.sw-play{position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.94);display:grid;place-items:center}
+.sw-play[hidden]{display:none}
+.sw-play video{max-height:88svh;max-width:92vw;border-radius:8px}
+.sw-play .sw-x{display:block}
+@media (prefers-reduced-motion:reduce){.sw-ring{animation-duration:120s}}
+body.da.how-da .da-photo h1{white-space:nowrap;font-size:clamp(40px,5vw,92px)}
+.swirl.big{z-index:1000}.sw-play{z-index:1010}
+.sw-c span{backface-visibility:hidden}
+.sw-open{bottom:-22px}
+@media (max-width:860px){body.da.how-da .da-photo h1{font-size:clamp(34px,10.5vw,64px)}.how-da .swirl{margin-inline:auto}}
+/* the swirl never stops; a soft lift on the small one under the mouse */
+.swirl{transition:transform .5s var(--ease)}
+.swirl:not(.big):hover{transform:scale(1.06)}
+.sw-ring{will-change:transform}
+/* For who & for what (Dec 2026): the pool, and three words */
+body.da.for-da .da-photo h1{display:flex;flex-direction:column;gap:.12em;font-size:clamp(44px,5.4vw,96px);line-height:1;white-space:nowrap}
+body.da.for-da .da-photo h1 span:not(:last-child)::after{content:".";}
+body.da.for-da .da-photo h1 span:last-child::after{content:"."}
+@media (max-width:860px){body.da.for-da .da-photo h1{font-size:clamp(36px,11vw,64px)}}
+/* How it works: the one number, bottom right of the first screen */
+.hw-stat{position:absolute;right:clamp(24px,4vw,64px);bottom:clamp(24px,5vh,56px);z-index:2;display:flex;flex-direction:column;align-items:flex-end;text-align:right;max-width:260px}
+.hw-stat b{font-size:clamp(44px,4.4vw,72px);line-height:1;color:var(--da-cream)}
+.hw-stat span{margin-top:8px;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--da-cream)}
+.hw-stat small{margin-top:10px;font-family:var(--italic);font-style:italic;font-size:11.5px;line-height:1.4;color:var(--mute)}
+@media (max-width:860px){.hw-stat{position:relative;right:auto;bottom:auto;align-items:center;text-align:center;margin:44px auto 0;max-width:300px}}
+/* Trust & compliance (Dec 2026): the terrace, three words, the certifications folded away */
+body.da.trust-da .tr-h{display:flex;flex-direction:column;gap:.1em;font-size:clamp(44px,5.4vw,96px);line-height:1;margin-bottom:28px;white-space:nowrap}
+.trust-da .hw-l{margin:0;font-family:var(--italic);font-style:italic;font-size:clamp(20px,1.9vw,28px);line-height:1.35;color:var(--da-cream)}
+.cert-dd{margin-top:clamp(30px,4.5vh,50px);max-width:460px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cert-dd summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:16px 0;cursor:pointer;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--da-cream)}
+.cert-dd summary::-webkit-details-marker{display:none}
+.cert-dd summary i{font-style:normal;font-size:18px;font-weight:300;letter-spacing:0;transition:transform .4s var(--ease)}
+.cert-dd[open] summary i{transform:rotate(45deg)}
+.cert-dd ul{list-style:none;margin:0;padding:0 0 14px;max-height:min(46vh,420px);overflow:auto}
+.cert-dd li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid rgba(241,232,214,.08)}
+.cert-dd li b{font-family:var(--serif);font-weight:400;font-size:14.5px;color:var(--da-cream)}
+.cert-dd li span{flex:none;font-family:var(--sans);font-size:9px;font-weight:600;letter-spacing:.18em;color:var(--mute);text-align:right}
+@media (max-width:860px){body.da.trust-da .tr-h{font-size:clamp(36px,11vw,64px)}.cert-dd{margin-inline:auto;text-align:left}}
+/* the list drops over the page instead of pushing the title up */
+.cert-dd{position:relative;z-index:4}
+.cert-dd ul{position:absolute;left:0;right:0;top:100%;padding:4px 18px 14px;background:rgba(20,18,16,.97);border:1px solid var(--line);border-top:0;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);max-height:min(44vh,400px)}
+/* Certifications: a quiet line at the bottom right of the screen; the list opens upward */
+.cert-dd{position:absolute;right:clamp(24px,4vw,64px);bottom:clamp(22px,4.5vh,48px);z-index:4;margin:0;width:min(420px,calc(100% - 48px));max-width:none;border:0}
+.cert-dd summary{justify-content:flex-end;gap:10px;padding:6px 0;font-family:var(--italic);font-style:italic;font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--mute);transition:color .3s}
+.cert-dd summary:hover,.cert-dd[open] summary{color:var(--da-cream)}
+.cert-dd summary i{font-size:14px}
+.cert-dd ul{top:auto;bottom:100%;border:1px solid var(--line);border-bottom:0;margin-bottom:6px}
+@media (max-width:860px){.cert-dd{position:relative;right:auto;bottom:auto;margin:40px auto 0}.cert-dd summary{justify-content:center}}
+.cert-dd{animation:ddIn 1s var(--ease) 1.6s both}@keyframes ddIn{from{opacity:0}to{opacity:1}}
+/* FAQ (Dec 2026): the lemons, "FAQ.", the questions, the phone and the socials; no orange lines */
+body.da.faq-da .da-photo h1{font-size:clamp(64px,8vw,150px);margin-bottom:20px}
+.faq-da .hw-l{margin:0;font-family:var(--italic);font-style:italic;font-size:clamp(20px,1.9vw,28px);line-height:1.35;color:var(--da-cream)}
+.da-faq{padding-block:clamp(80px,10vw,140px)}
+.da-faq .wrap{max-width:860px}
+body.da .qa{border-color:var(--line)}
+body.da .qa button{color:var(--da-cream)}
+body.da .qa button:hover{color:#fff}
+body.da .qa button i{border-color:rgba(241,232,214,.25)}
+body.da .qa.open button i{background:transparent;border-color:var(--da-cream);color:var(--da-cream)}
+body.da .qa .a p,body.da .qa .a li{color:var(--mute)}
+.faq-ct{margin-top:clamp(56px,7vw,90px);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.faq-tel{display:flex;flex-direction:column;gap:8px;font-family:var(--serif);font-size:clamp(22px,2vw,30px);color:var(--da-cream)}
+.faq-tel small{font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+.faq-ct .social{display:flex;gap:14px}
+body.da .social a{border-color:rgba(241,232,214,.3);color:var(--da-cream)}body.da .social a:hover{background:var(--da-cream);color:#141210}
+body.da.trust-da .tr-h{display:block;white-space:normal;max-width:12ch;font-size:clamp(44px,5vw,88px);line-height:1.02}
+/* For who: the wide pool photo fills the screen; the three words sit on the storm, top right */
+@media (min-width:861px){
+  body.da.for-da .da-photo{align-items:flex-start;padding-top:clamp(120px,17vh,190px)}
+  body.da.for-da .da-photo .da-img{width:100%}
+  body.da.for-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.55) 0%,rgba(20,18,16,.15) 30%,rgba(20,18,16,0) 55%,rgba(20,18,16,.35) 85%,#141210 100%),linear-gradient(270deg,rgba(20,18,16,.45),rgba(20,18,16,0) 45%)}
+  body.da.for-da .da-photo .wrap{width:auto;margin-left:auto;padding-right:clamp(40px,5vw,90px);text-align:right}
+  body.da.for-da .da-photo h1{align-items:flex-end;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+}
+/* For who on a phone: the tall pool photo fills the screen, the three words on the storm at the top */
+@media (max-width:860px){
+  body.da.for-da .da-photo{justify-content:flex-start;padding-top:clamp(96px,14vh,130px);padding-bottom:0}
+  body.da.for-da .da-photo .da-img{height:100%;background-image:url(../img/da/pool-m.jpg)!important;background-position:50% 100%!important}
+  body.da.for-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.6) 0%,rgba(20,18,16,.2) 30%,rgba(20,18,16,0) 45%,rgba(20,18,16,0) 85%,#141210 100%)}
+  body.da.for-da .da-photo h1{text-shadow:0 2px 24px rgba(0,0,0,.4)}
+}
+/* How it works: the riders fill the screen (wide on a computer, tall on a phone); the words sit on a darkened sky */
+body.da.how-da .da-photo .da-img{width:100%;height:100%}
+@media (min-width:861px){
+  body.da.how-da .da-photo .da-img::after{background:linear-gradient(270deg,rgba(20,18,16,.82) 0%,rgba(20,18,16,.55) 38%,rgba(20,18,16,0) 62%),linear-gradient(180deg,rgba(20,18,16,.5),rgba(20,18,16,0) 20%,rgba(20,18,16,0) 75%,#141210 100%)}
+  body.da.how-da .hw-stat{right:auto;left:clamp(24px,4vw,64px);align-items:flex-start;text-align:left}
+}
+@media (max-width:860px){
+  body.da.how-da .da-photo{justify-content:flex-start;padding-top:clamp(96px,14vh,130px)}
+  body.da.how-da .da-photo .da-img{background-image:url(../img/da/riders-m.jpg)!important;background-position:50% 100%!important}
+  body.da.how-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.75) 0%,rgba(20,18,16,.55) 35%,rgba(20,18,16,.15) 55%,rgba(20,18,16,.35) 80%,#141210 100%)}
+  body.da.how-da .da-photo h1,body.da.how-da .hw-l{text-shadow:0 2px 20px rgba(0,0,0,.45)}
+}
+/* desktop: the words on the sky (top left), the swirl on the dark ground (bottom right), the number bottom left; the riders stay free in the middle */
+@media (min-width:861px){
+  body.da.how-da .da-photo{align-items:flex-start;justify-content:flex-start;padding-top:clamp(110px,15vh,160px)}
+  body.da.how-da .da-photo .wrap{position:static;width:auto;margin:0;padding:0 0 0 clamp(40px,5vw,90px)}
+  body.da.how-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.78) 0%,rgba(20,18,16,.45) 34%,rgba(20,18,16,0) 55%,rgba(20,18,16,.2) 78%,#141210 100%),linear-gradient(90deg,rgba(20,18,16,.35),rgba(20,18,16,0) 45%)}
+  body.da.how-da .swirl:not(.big){position:absolute;right:clamp(40px,7vw,120px);bottom:clamp(40px,9vh,90px);margin:0}
+}
+@media (max-width:860px){body.da.how-da .hw-stat{position:absolute;left:0;right:0;bottom:clamp(20px,4vh,40px);margin:0 auto;padding:0 20px}body.da.how-da .hw-stat b{font-size:44px}}
+/* the riders are on the left now: the words move to the sky on the right */
+@media (min-width:861px){
+  body.da.how-da .da-photo{justify-content:flex-end}
+  body.da.how-da .da-photo .wrap{padding:0 clamp(40px,5vw,90px) 0 0;text-align:right}
+  body.da.how-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.72) 0%,rgba(20,18,16,.42) 34%,rgba(20,18,16,0) 55%,rgba(20,18,16,.2) 78%,#141210 100%),linear-gradient(270deg,rgba(20,18,16,.4),rgba(20,18,16,0) 45%)}
+}
+@media (min-width:861px){body.da.how-da .hw-stat{left:50%;right:auto;transform:translateX(-50%);align-items:center;text-align:center;max-width:300px}}
+@media (min-width:861px){body.da.how-da .swirl:not(.big){position:relative;right:auto;bottom:auto;margin:clamp(40px,6vh,70px) 0 0 auto}body.da.how-da .hw-stat{left:auto;right:clamp(40px,5vw,90px);transform:none;align-items:flex-end;text-align:right}}
+/* Trust: the wide terrace fills the screen on a computer (the couple left, the words top right); the phone keeps the tall terrace */
+@media (min-width:861px){
+  body.da.trust-da .da-photo{align-items:flex-start;justify-content:flex-end;padding-top:clamp(110px,15vh,160px)}
+  body.da.trust-da .da-photo .da-img{width:100%}
+  body.da.trust-da .da-photo .da-img::after{background:linear-gradient(250deg,rgba(20,18,16,.78) 0%,rgba(20,18,16,.5) 30%,rgba(20,18,16,0) 55%),linear-gradient(180deg,rgba(20,18,16,.45),rgba(20,18,16,0) 22%,rgba(20,18,16,0) 75%,rgba(20,18,16,.6) 100%)}
+  body.da.trust-da .da-photo .wrap{width:auto;margin:0;padding:0 clamp(40px,5vw,90px) 0 0;text-align:right}
+  body.da.trust-da .tr-h{margin-left:auto}
+  body.da.trust-da .da-photo h1,body.da.trust-da .hw-l{text-shadow:0 2px 26px rgba(0,0,0,.45)}
+}
+@media (max-width:860px){body.da.trust-da .da-photo .da-img{background-image:url(../img/da/terrace.jpg)!important;background-position:50% 40%!important}}
+/* Why EXUP on a computer: the wide chairs photo fills the screen; the words sit on the pale haze top right, in dark ink */
+@media (min-width:861px){
+  body.da.why-da .da-photo{align-items:flex-start;justify-content:flex-end;padding-top:clamp(120px,16vh,170px)}
+  body.da.why-da .da-photo .da-img{width:100%;background-position:50% 60%}
+  body.da.why-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.55) 0%,rgba(20,18,16,0) 16%,rgba(20,18,16,0) 82%,#141210 100%)}
+  body.da.why-da .da-photo .wrap{width:auto;margin:0;padding:0 clamp(40px,5vw,90px) 0 0;text-align:right}
+  body.da.why-da .da-photo h1,
+  body.da.why-da .da-photo .lede{color:#1d1a16}
+  body.da.why-da .da-photo h1{font-size:clamp(48px,5.2vw,96px)}
+}
+@media (max-width:860px){body.da.why-da .da-photo .da-img{background-image:url(../img/da/chairs.jpg)!important}}
+@media (min-width:861px){body.da.why-da .da-photo .wrap{max-width:32vw}body.da.why-da .da-photo h1{font-size:clamp(40px,4.2vw,80px);white-space:normal}body.da.why-da .da-photo .lede{margin:20px 0 0 auto}body.da.why-da .da-photo .da-img{background-position:70% 60%}}
+@media (min-width:861px){body.da.why-da .da-photo .da-img::after{background:linear-gradient(180deg,rgba(20,18,16,.72) 0%,rgba(20,18,16,.35) 10%,rgba(20,18,16,0) 18%,rgba(20,18,16,0) 82%,#141210 100%)}}
+/* Why EXUP: each founder's line beside his own print (Yanis' in the corner his card leaves, David's facing his); "EXUP was born." stays big */
+.us-l1{position:absolute;left:calc(56% + 22px);top:4px;width:62%;z-index:2}
+body.da .da-us .us-l1,body.da .da-us .us-l2{font-size:clamp(20px,1.9vw,31px);line-height:1.08}
+body.da .da-us .wrap{align-items:start}
+.us-tx{padding-top:clamp(100px,11vw,170px)}
+body.da .da-us .us-l2{margin-bottom:clamp(60px,7vw,110px)}
+@media (max-width:860px){.us-l1{left:calc(54% + 12px);width:44%;top:0}.us-tx{padding-top:0}body.da .da-us .us-l1{font-size:clamp(15px,4.2vw,20px)}body.da .da-us .us-l2{margin-bottom:28px}}
+body.da .da-us .us-l2{max-width:15ch}
+/* Trust: "Now you can scale." books the call */
+.tr-go{color:inherit;text-decoration:none;border-bottom:1px solid rgba(241,232,214,.45);padding-bottom:3px;transition:border-color .3s,color .3s}
+.tr-go i{font-style:normal;display:inline-block;transition:transform .4s var(--ease)}
+.tr-go:hover{border-color:var(--da-cream);color:#fff}.tr-go:hover i{transform:translateX(5px)}
+/* Trust on a computer: "Certifications +" unfolds the list into the empty space under the words, in two columns */
+@media (min-width:861px){
+  .cert-dd ul{left:auto;right:0;width:min(46vw,680px);max-height:none;overflow:visible;columns:2;column-gap:36px;padding:18px 24px 16px;background:rgba(20,18,16,.84);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:4px;margin-bottom:14px;animation:certIn .5s var(--ease)}
+  .cert-dd li{break-inside:avoid}
+  .cert-dd li b{font-size:13.5px}
+}
+@keyframes certIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (min-width:861px){.cert-dd li{padding:6px 0}.cert-dd li b{font-size:13px;line-height:1.3}.cert-dd li span{font-size:8.5px;letter-spacing:.14em}.cert-dd ul{padding:12px 22px 10px;width:min(50vw,740px)}}
+/* FAQ entrance: a big F, then A, Q and the dot; the line comes in; then the photo opens */
+.fq-h{display:flex;align-items:baseline}
+.fq-h i{font-style:normal;display:inline-block;opacity:0;transform:translateY(.35em) scale(.92);filter:blur(10px)}
+.fq-h i:first-child{transform:scale(1.6);transform-origin:0 80%}
+.fq-h .dot{transform:scale(0)}
+html.booted .fq-h i{animation:fqIn .9s cubic-bezier(.2,.8,.2,1) forwards}
+html.booted .fq-h i:nth-child(1){animation:fqF 1.1s cubic-bezier(.2,.8,.2,1) .1s forwards}
+html.booted .fq-h i:nth-child(2){animation-delay:.75s}
+html.booted .fq-h i:nth-child(3){animation-delay:.95s}
+html.booted .fq-h .dot{animation:fqDot .6s cubic-bezier(.3,1.6,.4,1) 1.3s forwards}
+@keyframes fqF{0%{opacity:0;transform:scale(1.6);filter:blur(14px)}45%{opacity:1;transform:scale(1.6);filter:blur(0)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes fqIn{to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes fqDot{0%{opacity:0;transform:scale(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+.fq-s{opacity:0;transform:translateX(-24px)}
+html.booted .fq-s{animation:fqS 1s cubic-bezier(.2,.8,.2,1) 1.65s forwards}
+@keyframes fqS{to{opacity:1;transform:none}}
+body.faq-da .da-photo .da-img{clip-path:inset(0 100% 0 0);opacity:.4}
+html.booted body.faq-da .da-photo .da-img{animation:fqImg 1.4s cubic-bezier(.65,0,.2,1) 2.1s forwards}
+@keyframes fqImg{to{clip-path:inset(0 0 0 0);opacity:1}}
+body.faq-da .da-faq .list{opacity:0}
+html.booted body.faq-da .da-faq .list{animation:fqS 1s ease 2.6s forwards}
+@media (max-width:860px){body.faq-da .da-photo .da-img{clip-path:inset(0 0 100% 0)}.fq-h{justify-content:center}.fq-s{transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.fq-h i,.fq-s,body.faq-da .da-photo .da-img,body.faq-da .da-faq .list{animation:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}}
+/* the language switch: a globe; the other language drops below it */
+.bar .lang{position:relative;padding:0;border:0;display:block}
+.bar .lang-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--fg);padding:0;transition:border-color .3s,background .3s}
+.bar .lang-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3}
+.bar .lang-btn:hover,.bar .lang.open .lang-btn{border-color:var(--fg)}
+.bar .lang-menu{position:absolute;top:calc(100% + 8px);left:50%;transform:translate(-50%,-6px);opacity:0;pointer-events:none;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(20,18,16,.92);backdrop-filter:blur(8px);transition:opacity .25s,transform .3s var(--ease)}
+.bar .lang.open .lang-menu{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.bar .lang-menu button{display:block;white-space:nowrap;padding:8px 14px;border-radius:8px;color:#F1E8D6;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;background:none}
+.bar .lang-menu button:hover{background:rgba(241,232,214,.1)}
+.bar .lang-menu button.on{display:none}
+/* FAQ entrance v2: the word forms big in the middle of the screen (F alone, then A, Q, the dot), then flies to its place while the photo opens */
+.fq-h{--dx:0px;--dy:0px;transform-origin:50% 60%}
+html.booted .fq-h{animation:fqMove 1.2s cubic-bezier(.7,0,.2,1) 1.9s both}
+@keyframes fqMove{from{transform:translate(var(--dx),var(--dy)) scale(2.4)}to{transform:none}}
+.fq-h i:first-child{transform:translateY(.2em)}
+html.booted .fq-h i:nth-child(1){animation:fqIn 1s cubic-bezier(.2,.8,.2,1) .15s forwards}
+html.booted .fq-h i:nth-child(2){animation-delay:.85s}
+html.booted .fq-h i:nth-child(3){animation-delay:1.15s}
+html.booted .fq-h .dot{animation-delay:1.5s}
+html.booted .fq-s{animation-delay:2.9s}
+html.booted body.faq-da .da-photo .da-img{animation-delay:2.2s}
+html.booted body.faq-da .da-faq .list{animation-delay:3.3s}
+@media (prefers-reduced-motion:reduce){.fq-h{animation:none!important;transform:none!important}}
+.fq-h{display:inline-flex;transform-origin:50% 50%}
+/* FAQ on a computer: the wide lemons fill the screen; the title lands on the terracotta, right */
+@media (min-width:861px){
+  body.da.faq-da .da-photo{justify-content:flex-end}
+  body.da.faq-da .da-photo .da-img{width:100%}
+  body.da.faq-da .da-photo .da-img::after{background:linear-gradient(270deg,rgba(20,18,16,.8) 0%,rgba(20,18,16,.55) 30%,rgba(20,18,16,0) 55%),linear-gradient(180deg,rgba(20,18,16,.5),rgba(20,18,16,0) 18%,rgba(20,18,16,0) 80%,#141210 100%)}
+  body.da.faq-da .da-photo .wrap{width:auto;margin:0;padding:0 clamp(50px,7vw,130px) 0 0}
+  body.da.faq-da .da-photo h1,body.da.faq-da .hw-l{text-shadow:0 2px 26px rgba(0,0,0,.45)}
+}
+@media (max-width:860px){body.da.faq-da .da-photo .da-img{background-image:url(../img/da/lemons.jpg)!important;background-position:50% 45%!important}}
+/* home page: the film's gate writes the signature, so the loader stays a plain dark fade */
+body.pres-page .in-logo{display:none}
+/* the rippling photo (ripple.js) sits under the photo gradient */
+.da-ripple{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;pointer-events:none}
+.da-ripple.on{opacity:1}
+/* For who: the mouse is a sun (sun.js), a warm light that brightens the photo where it passes; under the words */
+.da-sun{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .8s;mix-blend-mode:screen;--x:50%;--y:40%;
+  background:radial-gradient(circle at var(--x) var(--y),rgba(255,236,200,.55) 0,rgba(255,206,140,.32) 7%,rgba(255,170,90,.14) 18%,rgba(255,150,70,0) 34%)}
+.da-sun::after{content:"";position:absolute;inset:0;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--x) var(--y),rgba(255,240,215,.7),rgba(255,240,215,0) 26%)}
+.da-sun.on{opacity:1}
+.da-photo .wrap{position:relative;z-index:2}
+.da-sun{background:radial-gradient(circle at var(--x) var(--y),rgba(255,244,220,.85) 0,rgba(255,214,150,.55) 6%,rgba(255,178,100,.28) 16%,rgba(255,150,70,.1) 28%,rgba(255,150,70,0) 42%)}
+.da-sun::after{background:radial-gradient(circle at var(--x) var(--y),rgba(255,236,200,.9),rgba(255,236,200,.25) 18%,rgba(255,236,200,0) 36%)}

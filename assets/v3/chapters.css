@@ -527,3 +527,12 @@ body.pres-page .intro{display:none}
 @media (min-width:761px){.pres[data-beat="6"] .pr-sub{display:none}}
 @media (max-width:760px){.pr-next{display:none}}
 @media (max-width:760px){.pres[data-beat="6"] .pr-line[data-k="6z"]{font-size:clamp(17px,5.3vw,24px);white-space:nowrap}}
+/* Dec 2026: the first EXUP on the home page writes itself in, in cream, like the page loader (which shows no signature here, so it is not seen twice) */
+.pr-gate .g-mark{color:#F1E8D6;filter:drop-shadow(0 10px 40px rgba(0,0,0,.55))}
+.pr-gate .g-mark svg{fill-opacity:0;stroke:#F1E8D6;stroke-width:22;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;overflow:visible}
+.pres.baked .pr-gate .g-mark{animation:none;opacity:1}
+.pres.baked .pr-gate .g-mark svg{animation:gateWrite 1.6s cubic-bezier(.6,0,.2,1) .2s forwards}
+@keyframes gateWrite{0%{stroke-dashoffset:1;fill-opacity:0}70%{stroke-dashoffset:0;fill-opacity:0;stroke-width:22}100%{stroke-dashoffset:0;fill-opacity:1;stroke-width:0;filter:drop-shadow(0 0 24px rgba(224,99,47,.4))}}
+@media (prefers-reduced-motion:reduce){.pres.baked .pr-gate .g-mark svg{animation:none;fill-opacity:1;stroke-width:0}}
+/* let the little Ferrari show through behind the signature: a lighter veil, a touch of blur */
+.pr-gate{background:radial-gradient(120% 90% at 50% 45%,rgba(14,12,10,.18),rgba(14,12,10,.62));backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
