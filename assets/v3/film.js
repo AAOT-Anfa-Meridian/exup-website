@@ -54,7 +54,7 @@
   v.poster = base + (PORTRAIT ? '-m' : '') + '.jpg';
   v.src = src + (root.dataset.v ? '?v=' + root.dataset.v : '');
   v.muted = true; v.playsInline = true; v.preload = 'auto';
-  root.classList.add('calm', 'baked');
+  root.classList.add('calm', 'baked', 'needtap');   // "Click / Tap to begin" shows at once, while the signature writes itself
 
   let musicBytes = null;
   const loadMusic = () => musicBytes || (musicBytes = root.dataset.music ? fetch(root.dataset.music).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }) : Promise.reject());
