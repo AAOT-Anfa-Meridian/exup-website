@@ -493,3 +493,13 @@ body.pres-page .intro{display:none}
   .pres[data-beat="6"] .pr-sub span:first-child{left:0;text-align:left}
   .pres[data-beat="6"] .pr-sub span:last-child{right:0;text-align:right}
 }
+
+/* subtitles under Yanis' intro, in the display font */
+.pr-cap{position:absolute;left:50%;bottom:clamp(74px,13vh,130px);z-index:5;margin:0;width:max-content;max-width:min(90vw,1100px);transform:translateX(-50%);
+  font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.04em;text-align:center;font-size:clamp(20px,2.3vw,40px);line-height:1.05;
+  color:var(--cream);text-shadow:0 2px 18px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.5);pointer-events:none;opacity:0}
+.pr-cap.on{animation:capIn .35s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes capIn{from{opacity:0;transform:translate(-50%,.25em);filter:blur(4px)}to{opacity:1;transform:translateX(-50%);filter:none}}
+@media (max-width:760px){.pr-cap{bottom:clamp(160px,22vh,210px);font-size:clamp(19px,5.6vw,26px);max-width:88vw;width:auto;left:6vw;right:6vw;transform:none}
+  .pr-cap.on{animation-name:capInM}}
+@keyframes capInM{from{opacity:0;transform:translateY(.25em);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}

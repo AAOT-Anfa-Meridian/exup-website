@@ -36,6 +36,12 @@
     en: { '0a': ['I trust what I bring\nto the table.', '', 'The arrival'], '0c': ['My clients deserve\nthe best service.', '', 'The arrival'] },
     fr: { '0a': ['J’ai confiance en ce\nque j’apporte.', '', 'L’arrivée'], '0c': ['Mes clients méritent\nle meilleur service.', '', 'L’arrivée'] }
   };
+  // subtitles for Yanis' intro (times on the film, from a whisper transcript of its sound)
+  const CAPS = [[23.45, 26.05, 0], [26.1, 27.6, 1], [27.65, 29.7, 2], [29.72, 31.2, 3], [31.55, 33.4, 4]];
+  const CAP_TXT = {
+    en: ['Hi, I’m Yanis,', 'co-founder of EXUP.', 'We make digital outreach', 'feel human again.', 'Let me show you how.'],
+    fr: ['Salut, moi c’est Yanis,', 'cofondateur d’EXUP.', 'Nous rendons la prospection digitale', 'humaine à nouveau.', 'Je vous montre comment.']
+  };
   const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+';
 
   // portrait screens get the portrait cut of the film
@@ -467,6 +473,16 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
     return { get full() { return full; }, pulse };
   })();
 
+  const capEl = $('.pr-cap'); let capKey = '';
+  function syncCap(t) {
+    let k = '';
+    if (started) for (const [a, b, i] of CAPS) if (t >= a && t < b) { k = lang() + i; break; }
+    if (k === capKey) return; capKey = k;
+    if (!k) { capEl.classList.remove('on'); return; }
+    capEl.textContent = CAP_TXT[lang()][+k.slice(2)];
+    capEl.classList.remove('on'); void capEl.offsetWidth; capEl.classList.add('on');
+  }
+
   /* ---------- the frame loop: words, scrub line, music ---------- */
   let last = performance.now(), lastT = 0;
   function frame(now) {
@@ -474,6 +490,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     const t = wantT != null ? wantT : v.currentTime;
     syncWords(t);
+    syncCap(t);
     if (kickTxt) renderKick();
     const p = clamp(t / dur()), goal = dragging ? dragF : p;
     knobF += (goal - knobF) * Math.min(1, dt * (dragging ? 30 : 12));
