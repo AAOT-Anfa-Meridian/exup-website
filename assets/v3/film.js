@@ -116,7 +116,8 @@
       return;
     }
     // the film has stopped (his dance is over): the last title changes
-    if (i === L.length - 1 && t >= dur() - .12) i = L.length;
+    // "I stopped dancing. Now book a call." comes the moment he stops dancing (the film then holds its last frame ~2 s)
+    if (i === L.length - 1 && t >= dur() - 2.05) i = L.length;
     const c = L[i] || { k: '6z', gone: null }, gone = c.gone != null && t >= c.gone;
     if (i !== shownI || shownLang !== lang() || (goneOn && !gone)) {
       const held = linesEl.querySelector('.pr-line[data-held]');
