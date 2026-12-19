@@ -256,7 +256,7 @@ window.EXUP_FR = {
 "fd.k": "Les fondateurs",
 "da.k1": "Le manifeste EXUP · N° 1",
 "da.k2": "Le nom",
-"f.snd": "Activer le son",
+"f.snd": "Écouter Yanis",
 "hw.c1": "On vous clone.",
 "hw.c2": "On construit la stratégie.",
 "hw.c3": "On envoie des vidéos personnalisées, à grande échelle.",

@@ -100,3 +100,4 @@ Music stays separate (`presenter/music.mp3`, see the music note above).
 
 ## Photos of the quiet pages (Dec 2026): published without a confirmed licence
 On 18 Dec 2026 David chose to publish the photos in `assets/img/da/` (chairs, pool, riders, terrace, lemons, and their wide/tall versions) before their source and licence were confirmed, knowingly, as for the music track. Several come from the team's inspiration folder (e.g. `YB_raw_017.jpg`). To do: find each source and get permission, or replace them.
+- `assets/img/da/dice.jpg`: dice, background of the footer invitation (Dec 2026, supplied by David). Source and licence to confirm, same as the other da/ photos.

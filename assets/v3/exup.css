@@ -1161,3 +1161,17 @@ body.pres-page .in-logo{display:none}
 .menu-l nav a:nth-child(even){align-self:flex-end;text-align:right;justify-content:flex-end}
 .menu-l nav a:nth-child(even):hover,.menu-l nav a:nth-child(even).cur-page{transform:translateX(-14px)}
 @media (max-width:760px){.menu-l nav a{font-size:clamp(30px,9.4vw,52px);padding:8px 0}}
+/* footer video: a round sound button in the middle of Yanis' video, with a slow ring that invites the click */
+.fv-snd{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);padding:0;border:0;background:none;backdrop-filter:none;display:flex;flex-direction:column;align-items:center;gap:12px;letter-spacing:0;text-transform:none}
+.fv-ic{position:relative;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(241,232,214,.92);color:#141210;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.fv-ic::before,.fv-ic::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(241,232,214,.7);animation:fvRing 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.fv-ic::after{animation-delay:1.2s}
+.fv-ic svg{width:26px;height:26px;fill:currentColor;stroke:none}
+.fv-ic svg .w{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.fv-lb{font-family:var(--italic);font-style:italic;font-size:15px;color:#F1E8D6;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.fv-snd:hover .fv-ic{transform:scale(1.08)}
+@keyframes fvRing{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fv-ic::before,.fv-ic::after{animation:none;opacity:0}}
+.fv-snd{top:auto;bottom:26px;transform:translateX(-50%)}.fv-ic{width:60px;height:60px}
+/* footer (the invitation + Yanis' video): the dice photo behind, darkened so the card and the video stand out; it fades into the legal lines */
+.foot,body.da .foot{background:linear-gradient(180deg,rgba(20,18,16,.55) 0%,rgba(20,18,16,.62) 55%,#141210 92%),url(../img/da/dice.jpg) center 35%/cover no-repeat,#141210}
