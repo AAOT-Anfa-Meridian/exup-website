@@ -271,6 +271,7 @@ window.EXUP_FR = {
 "tr.p2": "Maintenant, vous pouvez passer à l’échelle.",
 "tr.cert": "Certifications",
 "fq.s2": "De vraies questions, des réponses franches.",
+"ps.nudge": "Activez l’ambiance ici",
 "lx.w1": "Les gens répondent aux gens.",
 "lx.w2": "D’après Saint-Exupéry, qui portait les mots d’une personne jusqu’à une autre.",
 "ws.l1": "Yanis savait à quel point l’humain compte.",

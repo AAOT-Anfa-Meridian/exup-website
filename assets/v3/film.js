@@ -141,7 +141,7 @@
   function setSound(on) {
     soundOn = on; soundBtn.classList.toggle('on', on); soundBtn.setAttribute('aria-pressed', String(on));
     v.muted = !on || scrubbing;
-    if (on) root.classList.remove('snd-hint');
+    if (on) root.classList.remove('snd-hint', 'nudge');
     if (actx && on && actx.state !== 'running') actx.resume().catch(() => {});
   }
   soundBtn.addEventListener('click', () => setSound(!soundOn));
@@ -173,7 +173,7 @@
     v.currentTime = 0; v.muted = false;
     v.play().then(() => { setSound(true); }).catch(() => {
       v.muted = true;
-      v.play().then(() => { setSound(false); root.classList.add('snd-hint'); }).catch(() => {
+      v.play().then(() => { setSound(false); root.classList.add('snd-hint'); setTimeout(() => { if (root.classList.contains('snd-hint')) root.classList.add('nudge'); }, 1200); }).catch(() => {
         started = false; root.classList.remove('started'); root.classList.add('needtap');
       });
     });
@@ -183,13 +183,21 @@
   let unlocked = false;
   const unlock = e => {
     if (unlocked || !started) return;
-    unlocked = true; root.classList.remove('snd-hint'); audioUp();
+    unlocked = true; root.classList.remove('snd-hint', 'nudge'); audioUp();
     if (!e.target.closest('.pr-sound')) setSound(true);   // the Sound button does its own toggling
   };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
   const LOGO_MS = RM ? 300 : 2100;
   const ready = new Promise(ok => { if (v.readyState >= 3) ok(); else { v.addEventListener('canplay', ok, { once: true }); setTimeout(ok, 9000); } });
-  Promise.all([ready, new Promise(ok => setTimeout(ok, LOGO_MS))]).then(() => { if (!document.hidden) start(false); else document.addEventListener('visibilitychange', () => start(false), { once: true }); });
+  // Dec 2026: the signature writes itself, then "Click to begin" (a click starts the film with its sound).
+  // Nobody clicks within WAIT_MS: the film starts by itself; if the browser refuses the sound, a bubble asks for it.
+  const WAIT_MS = 2500;
+  const auto = () => setTimeout(() => { if (!started) start(false); }, WAIT_MS);
+  Promise.all([ready, new Promise(ok => setTimeout(ok, LOGO_MS))]).then(() => {
+    if (started) return;
+    root.classList.add('needtap');
+    if (!document.hidden) auto(); else document.addEventListener('visibilitychange', auto, { once: true });
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { v.pause(); if (actx) actx.suspend().catch(() => {}); } else if (started && !away) { if (actx) actx.resume().catch(() => {}); if (!ended()) v.play().catch(() => {}); } });
 
   /* ---------- one clock, two ways to move it ---------- */

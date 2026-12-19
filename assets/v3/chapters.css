@@ -536,3 +536,19 @@ body.pres-page .intro{display:none}
 @media (prefers-reduced-motion:reduce){.pres.baked .pr-gate .g-mark svg{animation:none;fill-opacity:1;stroke-width:0}}
 /* let the little Ferrari show through behind the signature: a lighter veil, a touch of blur */
 .pr-gate{background:radial-gradient(120% 90% at 50% 45%,rgba(14,12,10,.18),rgba(14,12,10,.62));backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+/* the gate asks for the click once the signature has written itself; the call to begin fades in under it */
+.pres.baked.needtap .pr-gate .g-snd{display:flex;animation:gateCta .9s cubic-bezier(.2,.7,.2,1) .3s both}
+@keyframes gateCta{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pr-gate .g-cta{color:#F1E8D6}
+.pres .pr-gate .g-snd,.pres.baked.needtap .pr-gate .g-snd{display:none}
+/* the film plays without sound (the browser refused it): 2 s later a small bubble over the sound button invites a click */
+.pr-nudge{position:absolute;right:clamp(22px,4.6vw,80px);bottom:calc(clamp(18px,4vh,36px) + 66px);z-index:7;margin:0;display:none;padding:9px 16px;border-radius:99px;background:#F1E8D6;color:#141210;font-family:var(--italic);font-style:italic;font-size:15px;white-space:nowrap;box-shadow:0 14px 30px -12px rgba(0,0,0,.6);pointer-events:none}
+.pr-nudge::after{content:"";position:absolute;right:20px;bottom:-6px;width:12px;height:12px;background:#F1E8D6;transform:rotate(45deg);border-radius:2px}
+.pr-nudge span{position:relative;z-index:1}
+.pres.nudge .pr-nudge{display:block;animation:nudgeIn .6s cubic-bezier(.3,1.5,.4,1) both,nudgeBob 2.2s ease-in-out .6s infinite}
+@keyframes nudgeIn{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes nudgeBob{50%{transform:translateY(-4px)}}
+@media (max-width:760px){.pr-nudge{bottom:auto;top:130px;right:16px}.pr-nudge::after{bottom:auto;top:-6px}}
+/* "Click to begin" fades in under the signature once it has written itself */
+.pres.baked.needtap .pr-gate .g-cta{display:block;animation:gateCta .9s cubic-bezier(.2,.7,.2,1) both,gatePulse 2.4s ease-in-out .9s infinite}
+@keyframes gateCta{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

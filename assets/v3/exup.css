@@ -1156,3 +1156,8 @@ body.pres-page .in-logo{display:none}
 .da-photo .wrap{position:relative;z-index:2}
 .da-sun{background:radial-gradient(circle at var(--x) var(--y),rgba(255,244,220,.85) 0,rgba(255,214,150,.55) 6%,rgba(255,178,100,.28) 16%,rgba(255,150,70,.1) 28%,rgba(255,150,70,0) 42%)}
 .da-sun::after{background:radial-gradient(circle at var(--x) var(--y),rgba(255,236,200,.9),rgba(255,236,200,.25) 18%,rgba(255,236,200,0) 36%)}
+/* menu (Dec 2026): no EX 00x numbers; the items alternate left and right; the outlined words read better */
+.menu-l nav a{-webkit-text-stroke:1.3px rgba(250,246,236,.95);color:rgba(250,246,236,.16)}
+.menu-l nav a:nth-child(even){align-self:flex-end;text-align:right;justify-content:flex-end}
+.menu-l nav a:nth-child(even):hover,.menu-l nav a:nth-child(even).cur-page{transform:translateX(-14px)}
+@media (max-width:760px){.menu-l nav a{font-size:clamp(30px,9.4vw,52px);padding:8px 0}}
