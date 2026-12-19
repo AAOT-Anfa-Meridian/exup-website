@@ -1,5 +1,5 @@
 # Bake the intro film, step 1: frame-exact capture of the live engine's clean picture (no titles / UI) + a per-frame state log.
-# usage: record.py <width> <height> <fps> <max seconds> <out dir> [m]   ('m' = phone render)
+# usage: record.py <width> <height> <fps> <max seconds> <out dir> [m]   ('m' = phone render; DSF=1.5 renders it at 1.5x, e.g. 720x1480 -> 1080x2220)
 # Needs the engine page served by serve.py on :8777 as engine.html (see CLAUDE.md, "Re-baking the intro film").
 import asyncio, sys, json, os, time
 from playwright.async_api import async_playwright
@@ -14,9 +14,10 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--autoplay-policy=no-user-gesture-required"])
         ctx = dict(viewport={'width':W,'height':H})
-        if MOBILE: ctx.update(device_scale_factor=1, is_mobile=True, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+        if MOBILE: ctx.update(device_scale_factor=float(os.environ.get('DSF', 1)), is_mobile=True, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
         c = await b.new_context(**ctx)
         await c.add_init_script(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vclock.js'))
+        await c.add_init_script(script='window.__capture = 1')   # presenter.js: render at the device pixel ratio, no frame-time governor
         pg = await c.new_page(); pg.on('pageerror', lambda e: print('ERR', e, flush=True))
         await pg.goto('http://localhost:8777/engine.html?step=1', wait_until='load')
         for i in range(120):

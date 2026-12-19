@@ -50,21 +50,25 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 
 ### Re-baking the intro film
 
-The film is captured from the old live engine (`assets/v3/presenter.js` + the plates in `assets/v3/presenter/`). Tools are in `tools/film/`. They need Playwright with Chromium, ffmpeg and numpy.
+The film is captured from the old live engine (`assets/v3/presenter.js` + the plates in `assets/v3/presenter/`). Tools are in `tools/film/`. They need Playwright with Chromium, ffmpeg, numpy and opencv (`opencv-python-headless`).
+
+Compress once: every step before the last keeps a near-lossless file (CRF 10), only `reverse.py` makes the film that ships (CRF 23 desktop, 26 phone: about 35 MB / 21 MB). Each lossy pass in between costs detail that does not come back.
+
+Better plates (Dec 2026): five plates were rebuilt from the generator's original exports (arrival, crane, dive, yanis-gs, yanis-end; the 1280×720 ones upscaled to 1920×1080, lanczos). They are kept out of git, on David's Mac in `~/Projects/exup-film-sources/plates/`. Before capturing, copy each over both `assets/v3/presenter/<name>.mp4` and `<name>-m.mp4`; after, `git checkout -- assets/v3/presenter/`. The descent plate in git is already better than its original (re-framed and slowed), so it stays.
 
 1. Bring back the engine page for the capture only (do not commit it):
    `git fetch origin backup-live-engine-film:backup-live-engine-film; git show backup-live-engine-film:v3/pages/index.html > v3/pages/engine.html && python3 v3/build.py`
 2. Serve the repo with Range support: `python3 tools/film/serve.py . 8777`
-3. Capture (about 0.7 s per frame on 2 CPUs, so roughly 25 min for desktop):
+3. Capture (about 0.4 s per frame on David's Mac, the two in parallel take about 20 min). The phone film is rendered at 1.5× (1080×2220) with the same page layout:
    `python3 tools/film/record.py 1920 1080 30 150 /tmp/bake_d`
-   `python3 tools/film/record.py 720 1480 30 150 /tmp/bake_m m`
+   `DSF=1.5 python3 tools/film/record.py 720 1480 30 150 /tmp/bake_m m`
 4. The dive from the cabin porthole to the pool (39.6–47.6 s, original timeline): the picture ripples and the three channel icons swirl. Re-shoot that stretch without the icons, then composite:
-   `FROM=1180 TO=1440 HIDE_EXTRA='.pr-chan .ch' python3 tools/film/record.py 1920 1080 30 50 /tmp/re_d` (and `720 1480 … /tmp/re_m m`)
+   `FROM=1180 TO=1440 HIDE_EXTRA='.pr-chan .ch' python3 tools/film/record.py 1920 1080 30 50 /tmp/re_d` (and `DSF=1.5 … 720 1480 … /tmp/re_m m`)
    `python3 tools/film/swirl.py /tmp/bake_d /tmp/re_d /tmp/sw_d` (and the `_m` set)
 5. Cut the 3.4 s where the overhead plane holds still before the dive: `python3 tools/film/cut.py /tmp/sw_d /tmp/cut_d 450 552 10` (and `_m`)
-6. Encode: `python3 tools/film/bake.py /tmp/cut_d assets/v3/film/film 29` and `python3 tools/film/bake.py /tmp/cut_m assets/v3/film/film-m 29`. The hand timings of the opening lines live in `bake.py`.
-7. Clouds (11.9–16.4 s): they build up slowly from the start of the climb, cover the whole frame from about 14.2 s, hide the jump where the still overhead plane cuts to the porthole dive (15.13 s), and open onto the porthole before the seal (16.4 s). Serve the repo on :8766, then `python3 tools/film/clouds.py assets/v3/film/film.mp4 /tmp/film.mp4 11.9 16.4 14.4 15.3 15.13` (start, end, fully covered, starts clearing, cut to hide; same for `film-m.mp4`) and copy the results back. The cloud bank is `tools/film/clouds.html` (three.js, transparent background, coverage curve set in its URL). Run it on films without clouds only, never twice on the same file. Length and cues do not change.
-8. Re-cut so the story runs back: `python3 tools/film/reverse.py /tmp/film.mp4 /tmp/film-r` and the same for `film-m` (needs numpy, and the forward film's own `.json` next to it: copy `film.json` to `/tmp/film.json` and `film-m.json` too). It redraws the engine's card move (full frame → porthole) with Yanis' ending inside, using the card geometry from `presenter.js`, timed on the film itself. Copy the `.mp4` and `.json` back. Run it on the forward film only, never on a film already re-cut; the forward v4 film is in git at c6d688b.
+6. Encode (near-lossless, an intermediate): `python3 tools/film/bake.py /tmp/cut_d /tmp/hq/film 10` and `python3 tools/film/bake.py /tmp/cut_m /tmp/hq/film-m 10`. Its `.json` must match the forward cue sheet at c6d688b. The hand timings of the opening lines live in `bake.py`.
+7. Clouds (11.9–16.4 s): they build up slowly from the start of the climb, cover the whole frame from about 14.2 s, hide the jump where the still overhead plane cuts to the porthole dive (15.13 s), and open onto the porthole before the seal (16.4 s). Serve the repo on :8766, then `python3 tools/film/clouds.py /tmp/hq/film.mp4 /tmp/film.mp4 11.9 16.4 14.4 15.3 15.13 10` (start, end, fully covered, starts clearing, cut to hide, CRF; same for `film-m`). The cloud bank is `tools/film/clouds.html` (three.js, transparent background, coverage curve set in its URL). Run it on films without clouds only, never twice on the same file. Length and cues do not change.
+8. Re-cut so the story runs back, and encode the film that ships: `python3 tools/film/reverse.py /tmp/film.mp4 /tmp/film-r 23` and `… /tmp/film-m.mp4 /tmp/film-r-m 26` (needs numpy, and the forward film's own `.json` next to it: copy `film.json` to `/tmp/film.json` and `film-m.json` too). It redraws the engine's card move (full frame → porthole) with Yanis' ending inside, using the card geometry from `presenter.js`, timed on the film itself. Copy the `.mp4`, `.json` and `.jpg` back. Run it on the forward film only, never on a film already re-cut; the forward v4 film is in git at c6d688b.
 9. Delete `v3/pages/engine.html` and `engine.html`, bump `data-v`, rebuild, check, commit.
 
 ## Rules the team set

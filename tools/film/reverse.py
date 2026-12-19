@@ -29,8 +29,8 @@ X1 = .5                 # crossfade intro -> reverse
 S_END = 55.7            # Yanis' ending, first clean frame: it appears in the porthole from here
 PR = .21806             # porthole glass radius / frame height (engine: VL[PORT].pr)
 
-W, H = map(int, subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(src)]).decode().split(','))
-N = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', str(src)]))
+W, H = map(int, subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(src)]).decode().strip().split(',')[:2])
+N = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', str(src)]).decode().strip().strip(','))
 n_a, n_r = round(A_END * FPS), round(R_FROM * FPS)
 n_s = round(S_END * FPS)
 o1 = CUT - X1
@@ -147,7 +147,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run(['-i', str(src), '-i', str(rev), '-filter_complex', fc, '-map', '[v]', '-map', '[au]',
          '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-profile:v', 'high', '-pix_fmt', 'yuv420p',
          '-g', '15', '-keyint_min', '15', '-sc_threshold', '0', '-bf', '2',
-         '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', str(out) + '.mp4'])
+         '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', str(out) + '.mp4'])
     run(['-ss', '0.6', '-i', str(out) + '.mp4', '-frames:v', '1', '-q:v', '4', str(out) + '.jpg'])
 
 # cue sheet: intro titles unchanged, "Now I'm wherever they are" over the reverse, "Your turn" as

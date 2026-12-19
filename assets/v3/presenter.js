@@ -401,7 +401,8 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true });
   // resolution: capped, then tuned live to the machine (see the frame-time governor in frame())
   const DPR_MAX = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5), DPR_MIN = Math.min(devicePixelRatio, mobile ? .75 : 1);   // phones: far fewer pixels
-  let dprNow = DPR_MAX;
+  // film capture (tools/film/record.py sets __capture): full device resolution, no governor
+  let dprNow = window.__capture ? devicePixelRatio : DPR_MAX;
   renderer.setPixelRatio(dprNow);
   renderer.autoClear = false;
   const loader = new THREE.TextureLoader();
@@ -913,6 +914,7 @@ async function boot() {
   // frame-time governor: when the machine can't keep up, draw fewer pixels; on fast screens with headroom, give them back
   const ftS = []; let govT = 0;
   function govern(now, ms) {
+    if (window.__capture) return;
     if (ms <= 0 || ms > 250) return;                                  // tab switch, stall
     ftS.push(ms); if (ftS.length > 40) ftS.shift();
     if (ftS.length < 40 || now - govT < 1500) return;
