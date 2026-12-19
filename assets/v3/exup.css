@@ -755,8 +755,9 @@ html.booted .page-hero .bgimg{transform:scale(1)}
 /* page cards: steps, purposes, quotes (Dec 2026) */
 .comp-grid.steps4{grid-template-columns:repeat(4,1fr)}
 .comp-grid.steps3{grid-template-columns:repeat(3,1fr)}
+.comp-grid.steps2{grid-template-columns:repeat(2,1fr)}
 @media (max-width:1000px){.comp-grid.steps4{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:760px){.comp-grid.steps4,.comp-grid.steps3{grid-template-columns:1fr}}
+@media (max-width:760px){.comp-grid.steps4,.comp-grid.steps3,.comp-grid.steps2{grid-template-columns:1fr}}
 .comp .num{display:block;font-family:var(--display);font-size:clamp(20px,1.8vw,28px);letter-spacing:.06em;color:var(--accent);margin-bottom:14px}
 .comp small.caps{display:block;margin-top:16px;font-size:10px;letter-spacing:.22em;color:var(--mute);line-height:1.7}
 .comp-grid.quotes .comp p{font-family:var(--serif-it, "STIX Italic"),serif;font-style:italic;font-size:clamp(17px,1.25vw,20px);line-height:1.55}
