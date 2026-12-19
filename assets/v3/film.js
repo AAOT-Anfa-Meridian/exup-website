@@ -289,6 +289,45 @@
     if (navigator.vibrate) navigator.vibrate(12);
   }, { passive: true });
 
+  /* phone, Dec 2026: a swipe up on the film drives it (it races ahead, harder swipe, longer); the page stays put,
+     only a strong flick (or a long drag) carries you down past the film. Never on the end card, never once it has ended.
+     And a corner of the invitation peeks at the bottom: a tap on it jumps to the booking card. */
+  const COARSE = matchMedia('(pointer:coarse)').matches;
+  const nearCard = () => { const t = v.currentTime; return cues && cues.sheet ? t > cues.sheet.t0 - 1.2 : t > dur() - 3; };
+  if (COARSE) {
+    let sw = null;
+    const inFilm = () => root.getBoundingClientRect().top > -8;
+    root.addEventListener('touchstart', e => {
+      sw = null;
+      if (!started || e.touches.length > 1 || ended() || nearCard() || !inFilm()) return;
+      if (e.target.closest('a,button,input,.pr-scrub,.pr-sheet,.pr-gate,.pr-replay,.pr-sound,.pr-nav,.pr-peek')) return;
+      const p = e.touches[0]; sw = { y: p.clientY, y0: p.clientY, t: performance.now(), v: 0, gone: false };
+    }, { passive: true });
+    root.addEventListener('touchmove', e => {
+      if (!sw || sw.gone) return;
+      const p = e.touches[0], now = performance.now(), dy = sw.y - p.clientY, dt = Math.max(1, now - sw.t);
+      sw.v = .7 * sw.v + .3 * (dy / dt); sw.y = p.clientY; sw.t = now;
+      const total = sw.y0 - p.clientY;
+      if (total < 0) return;                      // a pull down: leave it to the page
+      e.preventDefault();                         // the page holds still while the finger drives the film
+      if (total > 0 && !scrubbing && !v.paused) boostLeft = Math.max(boostLeft, BOOST_EASE + BOOST_HOLD * Math.min(1.4, total / 160));
+      root.classList.add('boost');
+      if (total > 300) { sw.gone = true; leave(); }
+    }, { passive: false });
+    root.addEventListener('touchend', () => {
+      if (sw && !sw.gone && sw.v > 1.5 && sw.y0 - sw.y > 70) leave();   // a strong flick
+      sw = null;
+    }, { passive: true });
+    function leave() { const a = document.getElementById('after-pres'); if (a) scrollTo({ top: a.getBoundingClientRect().top + scrollY, behavior: 'smooth' }); }
+  }
+  // the letter peeking at the bottom (phone and computer): a click jumps to the booking card
+  const peek = $('.pr-peek');
+  if (peek) peek.addEventListener('click', () => {
+    if (!cues || !cues.sheet) return;
+    if (!started) start(true);
+    boostLeft = 0; seek(cues.sheet.t0); v.play().catch(() => {});
+  });
+
   /* ---------- the digital look: the film seen as code (from the /demo/ page) ----------
      Mouse: press and hold on the film shows a lens of code under the cursor. Finger: a trail of code follows it
      (the page still scrolls). Three quick clicks or taps switch the whole film to code, and back; while switched,
@@ -516,6 +555,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
     const want = near ? 1 : 1 + (BOOST_RATE - 1) * Math.min(1, boostLeft / BOOST_EASE);
     if (Math.abs(want - rate) > .04 || (want === 1 && rate !== 1)) { rate = want; v.playbackRate = rate; }
     if (!boostLeft && root.classList.contains('boost')) root.classList.remove('boost');
+    root.classList.toggle('peek-off', !started || near || ended());
     // the digital look as a transition, when he has finished speaking and the dance comes in
     const vz = cues && cues.voice && cues.voice.length > 1 ? cues.voice[cues.voice.length - 1][1] - .62 : null;
     if (vz && !RM && !scrubbing && !v.paused && lastT < vz && t >= vz && t - vz < .3) code.pulse(.55);
