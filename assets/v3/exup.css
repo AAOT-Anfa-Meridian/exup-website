@@ -1184,3 +1184,12 @@ body.pres-page .in-logo{display:none}
 .fv-play:hover{transform:translate(-50%,-50%) scale(1.08)}
 .foot-vid.on .fv-play{opacity:0;pointer-events:none}
 @media (max-width:760px){.fv-play{width:76px;height:76px}.fv-play svg{width:30px;height:30px}}
+/* Dec 2026: the mouse cursor is the X of EXUP, in Bifur. It replaces the system arrow (computer only);
+   over a link or a button it turns a quarter and grows; the round label bubble still shows where a page uses it */
+html.has-cursor,html.has-cursor *{cursor:none!important}
+html.has-cursor input,html.has-cursor textarea{cursor:text!important}
+.cur{width:0;height:0;margin:0;background:none;border-radius:0;mix-blend-mode:difference;z-index:210}
+.cur::before{content:"X";position:absolute;left:0;top:0;transform:translate(-50%,-56%);font-family:var(--display);font-size:26px;line-height:1;color:#F1E8D6;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+html:has(.cur-ring.hov) .cur::before{transform:translate(-50%,-56%) rotate(90deg) scale(1.45)}
+.cur-ring{border-color:transparent;mix-blend-mode:normal}
+.cur-ring.hov{border-color:transparent}
