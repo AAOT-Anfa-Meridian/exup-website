@@ -20,7 +20,7 @@
       ['But my network\nis gold.', 'Every contact deserves a message made for them.', 'The gold'],
       ['So I cloned\nmyself.', 'My AI clone talks to each of them. By name, in their language.', 'The clone'],
       ['Now I’m wherever\nthey are.', 'A video for them alone. WhatsApp, LinkedIn, email.', 'The delivery'],
-      ['Your turn.', 'Your clone. Your first campaign. 15 minutes to start.', 'The invitation']
+      ['Your turn.', 'Your clone. Your first campaign.', 'The invitation']
     ],
     fr: [
       ['Je ne peux pas\nêtre partout.', 'Monaco, 19 h 42.', 'L’arrivée'],
@@ -29,7 +29,7 @@
       ['Mais mon réseau\nvaut de l’or.', 'Chaque contact mérite un message fait pour lui.', 'L’or'],
       ['Alors je me\nsuis cloné.', 'Mon clone IA parle à chacun. À son nom, dans sa langue.', 'Le clone'],
       ['Maintenant, je suis\nlà où ils sont.', 'Une vidéo rien que pour eux. WhatsApp, LinkedIn, email.', 'La livraison'],
-      ['À vous.', 'Votre clone. Votre première campagne. 15 minutes pour commencer.', 'L’invitation']
+      ['À vous.', 'Votre clone. Votre première campagne.', 'L’invitation']
     ]
   };
   const COPY_X = {
@@ -71,7 +71,8 @@
     linesEl.appendChild(el);
     if (hold) el.dataset.held = '1'; else revealLine(el);
     const keepSub = subEl.classList.contains('in') && !subEl.classList.contains('gone') && subEl.textContent === sub;   // already on screen (the opening place line)
-    if (!keepSub) { subEl.textContent = sub; subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in'); }
+    if (!keepSub) { subEl.innerHTML = sub.split(/(?<=\.)\s+/).map(x => `<span>${x}</span>`).join(' ');   // one span per sentence (a phone sets them either side of Yanis)
+       subEl.classList.remove('in', 'gone'); void subEl.offsetWidth; subEl.classList.add('in'); }
     if (!hold) { kickTxt = label.toUpperCase(); lineT0 = performance.now(); }
     el.dataset.kick = label.toUpperCase();
     countEl.textContent = String(b + 1).padStart(2, '0');
@@ -390,7 +391,7 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 
     const LENS = 170, FING = 62, LIFE = .8;
     let mx = 0, my = 0, down = false, touch = false, lensR = 0, trail = [];
-    let full = false, fx = 0, fy = 0, FR = 0, taps = 0, lastT = 0, lx = 0, ly = 0, shown = false, running = false;
+    let full = false, fx = 0, fy = 0, FR = 0, taps = 0, lastT = 0, lx = 0, ly = 0, shown = false, running = false, pulseOff = 0, fast = false;
     const now_ = () => performance.now() / 1000;
     const local = (x, y) => { const r = stage.getBoundingClientRect(); return [x - r.left, y - r.top]; };
     const skip = e => !started || e.target.closest('a,button,input,.pr-scrub,.pr-sheet,.pr-gate,.pr-replay,.pr-sound,.pr-nav');
@@ -430,7 +431,9 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
       const dt = Math.min(.05, (now - last) / 1000); last = now;
       size();
       const diag = Math.hypot(W, H), ts = now_();
-      FR += ((full ? diag * 1.05 : 0) - FR) * (1 - Math.exp(-dt * 3.2));
+      if (pulseOff && now > pulseOff) { pulseOff = 0; full = false; }
+      FR += ((full ? diag * 1.05 : 0) - FR) * (1 - Math.exp(-dt * (fast ? 7 : 3.2)));
+      if (fast && !full && FR < .5) fast = false;
       lensR += ((down && !touch ? LENS : 0) - lensR) * (1 - Math.exp(-dt * 12));
       trail = trail.filter(p => ts - p.t < LIFE);
       let n = 0;
@@ -455,11 +458,17 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
       if (!on) { if (shown) { shown = false; cv.classList.remove('on'); gl.clear(gl.COLOR_BUFFER_BIT); } running = false; return; }   // nothing to show: rest
       requestAnimationFrame(draw);
     }
-    return { get full() { return full; } };
+    // a transition: the whole picture goes to code from the centre and comes back (Yanis' last line -> his dance)
+    function pulse(hold) {
+      if (full || pulseOff || !init()) return;
+      size(); fx = W / 2; fy = H / 2; full = true; fast = true; wake();
+      pulseOff = performance.now() + hold * 1000;
+    }
+    return { get full() { return full; }, pulse };
   })();
 
   /* ---------- the frame loop: words, scrub line, music ---------- */
-  let last = performance.now();
+  let last = performance.now(), lastT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000); last = now;
@@ -477,6 +486,10 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
     const want = near ? 1 : 1 + (BOOST_RATE - 1) * Math.min(1, boostLeft / BOOST_EASE);
     if (Math.abs(want - rate) > .04 || (want === 1 && rate !== 1)) { rate = want; v.playbackRate = rate; }
     if (!boostLeft && root.classList.contains('boost')) root.classList.remove('boost');
+    // the digital look as a transition, when he has finished speaking and the dance comes in
+    const vz = cues && cues.voice && cues.voice.length > 1 ? cues.voice[cues.voice.length - 1][1] - .62 : null;
+    if (vz && !RM && !scrubbing && !v.paused && lastT < vz && t >= vz && t - vz < .3) code.pulse(.55);
+    lastT = t;
     if (mGain) {
       const talk = soundOn && !scrubbing && !v.paused && talking(t);
       mVol += ((soundOn ? (talk ? .16 : .62) : 0) - mVol) * Math.min(1, dt * (mVol < .05 ? 1.2 : 2.5));

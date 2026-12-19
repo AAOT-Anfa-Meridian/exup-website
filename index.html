@@ -19,8 +19,8 @@
 <link rel="preload" href="assets/fonts/josefin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/biffur.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Biffur";src:url(assets/fonts/biffur.woff2?v=2) format("woff2");font-display:swap}@font-face{font-family:"Josefin";src:url(assets/fonts/josefin.woff2) format("woff2");font-weight:100 700;font-display:swap}@font-face{font-family:"STIX Italic";src:url(assets/fonts/stix-italic.woff2) format("woff2");font-style:italic;font-display:swap}</style>
-<link rel="stylesheet" href="assets/v3/exup.css?v=2f30ac81">
-<link rel="stylesheet" href="assets/v3/chapters.css?v=8d39d384">
+<link rel="stylesheet" href="assets/v3/exup.css?v=710a87cc">
+<link rel="stylesheet" href="assets/v3/chapters.css?v=18869d76">
 <script>document.documentElement.className='js boot-pre';try{if(localStorage.getItem('exup-lang')==='fr')document.documentElement.lang='fr'}catch(e){}</script>
 </head>
 <body class="lab pres-page" data-theme="night" data-page="presenter">
@@ -64,6 +64,7 @@
       <a href="faq.html" data-page="faq"><small>EX 005</small><span data-i18n="nav.faq">FAQ</span></a>
       <a href="#" class="cal"><small>EX 006</small><span data-i18n="nav.cta">Book a call</span></a>
     </nav>
+    <div class="lang menu-lang" role="group" aria-label="Language"><button data-lang="en" class="on">English</button><button data-lang="fr">Français</button></div>
     <div class="menu-meta caps"><a href="mailto:benchekroun@anfameridian.com">benchekroun@anfameridian.com</a><a href="tel:+13108067650">+1 310 806 7650</a><a href="https://www.instagram.com/exup.world/" target="_blank" rel="noopener">Instagram</a></div>
   </div>
   <div class="menu-r">
@@ -86,7 +87,7 @@
   </ol>
   <p><a href="why.html">Why EXUP</a> · <a href="how.html">How it works</a> · <a href="for.html">For who &amp; for what</a> · <a href="trust.html">Trust &amp; compliance</a> · <a href="faq.html">FAQ</a> · <a href="https://calendly.com/benchekroun-anfameridian">Book a 15-minute call</a></p>
 </div>
-<section class="pres" id="pres" data-beat="0" data-film="assets/v3/film/film" data-v="9" data-music="assets/v3/presenter/music.mp3" aria-label="EXUP intro film">
+<section class="pres" id="pres" data-beat="0" data-film="assets/v3/film/film" data-v="10" data-music="assets/v3/presenter/music.mp3" aria-label="EXUP intro film">
   <div class="stage">
      <video class="fv" playsinline muted preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
     <header class="pr-head">
@@ -96,18 +97,17 @@
     </header>
     <a href="#" class="cal pr-book" data-i18n="ps.book">Book a call</a>
     <a href="#after-pres" class="pr-skip" data-i18n="ps.skip">Skip intro</a>
-    <button class="pr-replay" type="button"><span aria-hidden="true">↺</span> <span data-i18n="ps.replay">Replay</span></button>
-    <button class="pr-sound" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><span data-i18n="ps.sound">Sound</span></button>
+    <button class="pr-replay" type="button"><span aria-hidden="true">↺</span><span class="sr-only" data-i18n="ps.replay">Replay</span></button>
+    <button class="pr-sound" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><span class="sr-only" data-i18n="ps.sound">Sound</span></button>
     <button class="pr-gate" type="button" aria-label="Start">
       <span class="g-mark"><svg viewBox="0 0 5626 2580" aria-label="EXUP"><use href="#logo"/></svg></span>
       <span class="g-cta"><span class="g-click" data-i18n="ps.begin">Click to begin</span><span class="g-tap" data-i18n="ps.begin_t">Tap to begin</span></span>
       <span class="g-snd"><i></i><i></i><i></i><span data-i18n="ps.sndon">Sound on</span></span>
     </button>
     <div class="pr-sheet" role="group" aria-label="Book a call">
-      <span class="sh-seal" aria-hidden="true"><i>E</i></span>
+      <span class="sh-seal" aria-hidden="true"><svg viewBox="0 0 5626 2580"><use href="#logo"/></svg></span>
       <span class="caps sh-k" data-i18n="ps.k">Your invitation</span>
       <h3 data-i18n="ps.h">Pick your <br>15 minutes.</h3>
-      <p class="sh-facts"><span data-i18n="ps.f1">Video call</span><span data-i18n="ps.f2">Free</span><span data-i18n="ps.f3">No commitment</span></p>
       <a href="#" class="cal sh-cta"><span data-i18n="ps.cta">See available times</span> <i aria-hidden="true">→</i></a>
       <div class="sh-sign">
         <img src="assets/img/people/yanis-film.jpg" alt="" width="40" height="40">
@@ -159,10 +159,10 @@
 <div class="hud" id="hud" role="status" aria-live="polite"><i class="dot"></i><span class="lbl" id="hudLbl">The experience</span><span class="prog"><i id="hudProg"></i></span>
   <button id="hudPause" aria-label="Pause">❚❚</button><button id="hudExit" aria-label="Exit">✕</button></div>
 
-<script src="assets/v3/fr.js?v=11555899"></script>
+<script src="assets/v3/fr.js?v=53768c99"></script>
 <script src="assets/v3/sfx.js?v=335dcf79"></script>
 <script src="assets/v3/exup.js?v=f2c108f7"></script>
-<script src="assets/v3/film.js?v=5f245e4d"></script>
+<script src="assets/v3/film.js?v=322b7a50"></script>
 
 </body>
 </html>

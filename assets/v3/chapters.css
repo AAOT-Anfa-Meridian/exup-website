@@ -247,35 +247,29 @@ body.lab .bar,body.lab .rail{display:none}
   font-weight:500;letter-spacing:.32em;text-transform:uppercase;text-decoration:none;transition:color .3s}
 .pr-skip:hover{color:var(--gold-hi)}
 .pr-replay{position:absolute;left:50%;bottom:clamp(76px,11vh,104px);transform:translateX(-50%);z-index:6;opacity:0;pointer-events:none;transition:opacity .6s;
-  padding:11px 20px;border-radius:999px;border:1px solid rgba(250,246,236,.4);background:rgba(10,23,48,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  color:var(--cream);font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;cursor:pointer}
+  width:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(250,246,236,.4);background:rgba(10,23,48,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:var(--cream);font-family:var(--sans);font-size:22px;line-height:1;cursor:pointer}
 .pr-replay:hover{border-color:var(--gold-hi);color:var(--gold-hi)}
 .pres[data-beat="6"] .pr-replay{opacity:1;pointer-events:auto;transition-delay:2.4s}
 /* beat 05: mail header + sound */
 .pr-mail{position:absolute;left:clamp(20px,4.4vw,72px);bottom:clamp(84px,13vh,130px);display:flex;flex-direction:column;gap:9px;color:var(--cream);opacity:0;z-index:3;
   font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 .pr-mail i{font-style:normal;color:var(--gold-hi);display:inline-block;min-width:82px}
-.pr-sound{position:absolute;right:clamp(22px,4.6vw,80px);bottom:clamp(18px,4vh,36px);z-index:6;opacity:0;transition:opacity .8s;display:flex;align-items:center;gap:4px;
-  padding:12px 18px;border-radius:999px;border:1px solid rgba(250,246,236,.4);background:rgba(10,23,48,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+.pr-sound{position:absolute;right:clamp(22px,4.6vw,80px);bottom:clamp(18px,4vh,36px);z-index:6;opacity:0;transition:opacity .8s;display:flex;align-items:center;justify-content:center;gap:4px;
+  width:46px;height:46px;padding:0;border-radius:50%;border:1px solid rgba(250,246,236,.4);background:rgba(10,23,48,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   color:var(--cream);font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;cursor:pointer}
-.pr-sound i{width:2px;height:6px;background:var(--gold-hi);border-radius:1px}
+.pr-sound i{width:2.5px;height:7px;background:var(--gold-hi);border-radius:1px}
 .pr-sound.on i{animation:prEq .9s ease-in-out infinite}.pr-sound.on i:nth-child(2){animation-delay:.2s}.pr-sound.on i:nth-child(3){animation-delay:.4s}
-.pr-sound span{margin-left:10px}
 @keyframes prEq{50%{height:14px}}
 /* beat 07: the invitation, sealed like the envelope earlier in the film */
 .pr-sheet{position:absolute;left:auto;right:clamp(24px,6vw,110px);top:54%;width:min(360px,86vw);z-index:4;opacity:0;color:var(--ink);transform:translate(0,calc(-50% + var(--sy,0px)));
-  display:flex;flex-direction:column;align-items:center;text-align:center;padding:46px 28px 22px;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 28px 22px;border-radius:6px;
   background:linear-gradient(180deg,#FBF7EE,#F3EADB);box-shadow:0 40px 100px rgba(4,9,20,.5),0 2px 0 rgba(255,255,255,.7) inset}
 .pr-sheet::before{content:"";position:absolute;inset:8px;border:1px solid rgba(196,165,118,.55);border-radius:3px;pointer-events:none}
-.pr-sheet .sh-seal{position:absolute;top:-26px;left:50%;width:56px;height:56px;margin-left:-28px;border-radius:50%;display:grid;place-items:center;
-  background:radial-gradient(circle at 36% 30%,#E0644A,#B5432C 48%,#7E2617 100%);
-  box-shadow:0 8px 18px rgba(80,20,10,.45),inset 0 0 0 5px rgba(126,38,23,.35),inset 0 -3px 6px rgba(0,0,0,.25)}
-.pr-sheet .sh-seal i{font-style:normal;font-family:var(--display);font-size:24px;line-height:1;color:rgba(250,230,210,.92);text-shadow:0 1px 0 rgba(0,0,0,.35);transform:translateY(1px)}
+.pr-sheet .sh-seal{width:96px;margin:0 0 14px;line-height:0}
+.pr-sheet .sh-seal svg{width:100%;height:auto;fill:var(--ink)}
 .pr-sheet .sh-k{font-size:9.5px;letter-spacing:.42em;color:var(--terra-deep)}
 .pr-sheet h3{margin:14px 0 0;font-family:var(--display);font-weight:400;font-size:clamp(30px,2.5vw,38px);line-height:.98;text-transform:uppercase;letter-spacing:.02em}
-.pr-sheet .sh-facts{margin:16px 0 0;padding:12px 0 0;border-top:1px solid rgba(196,165,118,.6);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;
-  font-family:var(--sans);font-size:13px;color:rgba(11,27,51,.66)}
-.pr-sheet .sh-facts span+span::before{content:"·";margin:0 9px;color:var(--gold)}
 .pr-sheet .sh-cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:20px;padding:16px 18px;border-radius:999px;background:var(--terra);color:var(--cream);text-decoration:none;
   font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;transition:background .3s}
 .pr-sheet .sh-cta i{font-style:normal;letter-spacing:0;font-size:15px;transition:transform .3s}
@@ -312,17 +306,16 @@ body.lab .bar,body.lab .rail{display:none}
   .pr-head{top:72px}
   .pr-book{top:16px;right:16px;padding:10px 14px}
   .pr-skip{display:none}
-  .pr-replay{bottom:auto;top:16px;left:16px;transform:none}
+  .pr-replay{left:14px;bottom:clamp(4px,calc(4vh - 14px),22px);transform:none;width:44px;height:44px;font-size:19px}
   .pr-sub{font-size:15px}
   .pr-mail{bottom:150px;font-size:9.5px}
-  .pr-sound{bottom:auto;top:74px;right:16px;padding:9px 13px}
+  .pr-sound{bottom:auto;top:74px;right:16px;width:46px;height:46px}
   /* phone: a compact card low on the frame, so it leaves Yanis' face clear */
-  .pr-sheet{right:auto;left:50%;top:auto;bottom:70px;width:min(330px,88vw);padding:26px 18px 13px;transform:translate(-50%,var(--sy,0px))}
+  .pr-sheet{right:auto;left:50%;top:auto;bottom:70px;width:min(330px,88vw);padding:18px 18px 13px;transform:translate(-50%,var(--sy,0px))}
   .pr-sheet::before{inset:6px}
-  .pr-sheet .sh-seal{top:-20px;width:40px;height:40px;margin-left:-20px}.pr-sheet .sh-seal i{font-size:17px}
+  .pr-sheet .sh-seal{width:70px;margin-bottom:8px}
   .pr-sheet .sh-k{font-size:8.5px}
   .pr-sheet h3{margin-top:8px;font-size:21px}
-  .pr-sheet .sh-facts{margin-top:9px;padding-top:8px;font-size:12px}
   .pr-sheet .sh-cta{margin-top:11px;padding:11px 14px;font-size:10.5px}
   .pr-sheet .sh-sign{margin-top:9px;gap:9px;justify-content:center}.pr-sheet .sh-sign img{width:28px;height:28px}
   .pr-sheet .sh-sign span{flex-direction:row;align-items:baseline;gap:7px;font-size:12px}.pr-sheet .sh-sign em{font-size:12px}
@@ -492,3 +485,11 @@ body.pres-page .intro{display:none}
 .pr-boost::after{content:"»";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font:700 13px/1 var(--sans);color:#FFE3A8;letter-spacing:-.1em;opacity:.95}
 @keyframes prBoost{0%{transform:scale(.6);opacity:1}70%{opacity:.85}100%{transform:scale(7);opacity:0;border-width:1px}}
 @media (prefers-reduced-motion:reduce){.pres.boost video.fv{transform:none}.pr-boost{animation-duration:.3s}}
+
+/* the invitation line on a phone: "Your clone." left of Yanis' face, "Your first campaign." right of it */
+@media (max-width:760px){
+  .pres[data-beat="6"] .pr-sub{position:relative;height:0;margin:0;max-width:none}
+  .pres[data-beat="6"] .pr-sub span{position:absolute;top:calc(31vh - 116px);width:21vw;font-size:14px;line-height:1.3}
+  .pres[data-beat="6"] .pr-sub span:first-child{left:0;text-align:left}
+  .pres[data-beat="6"] .pr-sub span:last-child{right:0;text-align:right}
+}

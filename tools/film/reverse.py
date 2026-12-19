@@ -28,6 +28,10 @@ R_FROM = 55.6           # the reverse starts here (phone / ending crossfade) and
 X1 = .5                 # crossfade intro -> reverse
 S_END = 55.7            # Yanis' ending, first clean frame: it appears in the porthole from here
 PR = .21806             # porthole glass radius / frame height (engine: VL[PORT].pr)
+# the reverse is sped up in the middle (Dec 2026): it starts at its own pace on the phone in David's hand, races up
+# the pool and the dive (VMAX, frames blended into a light motion blur) and slows back down before the porthole
+VMAX, UP, DOWN = 2.3, (1.2, 4.2), (5.5, 2.0)   # peak speed; ramp up between these seconds of the reverse;
+                                               # ramp down between these seconds before its end
 
 W, H = map(int, subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(src)]).decode().strip().split(',')[:2])
 N = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', str(src)]).decode().strip().strip(','))
@@ -89,7 +93,15 @@ t_gone = T0 + .98 / K
 n_cf = int(t_gone * FPS)                      # last frame with the card on it
 n_e = n_s + (n_cf - n_a) + 1                  # first full-frame ending frame after the reverse
 total = o1 + r_len + (N - n_e) / FPS
-t_in = o1 + (n_r - n_cf) / FPS               # output time the ending appears in the porthole
+L_SRC = n_r - n_cf                            # frames in the reverse above the card
+def speed(tau):                               # source frames per output frame, tau in source frames
+    s, L = tau / FPS, L_SRC / FPS
+    return 1 + (VMAX - 1) * float(sstep(*UP, s)) * (1 - float(sstep(L - DOWN[0], L - DOWN[1], s)))
+R_OUT, tau = 0, 0.
+while tau <= L_SRC - 1: tau += speed(tau); R_OUT += 1
+r_len = (R_OUT + n_cf - n_a + 1) / FPS
+total = o1 + r_len + (N - n_e) / FPS
+t_in = o1 + R_OUT / FPS                       # output time the ending appears in the porthole
 
 def card(frame, ending, base_gone, t, T0, K):
     """the forward film's frame at t with the card's content replaced by the ending's full frame"""
@@ -130,8 +142,33 @@ with tempfile.TemporaryDirectory() as tmp:
         enc.stdin.write(card(fwd[n - n_a], endings[j], gone, n / FPS, T0, K).tobytes())
     enc.stdin.close(); enc.wait()
     del fwd, endings
+    raw = tmp / 'raw.mkv'; lr = tmp / 'lraw.txt'
+    lr.write_text(''.join(f"file '{c}'\n" for c in reversed(chunks)))
+    run(['-f', 'concat', '-safe', '0', '-i', str(lr), '-c', 'copy', str(raw)])
+    ramp = tmp / 'ramp.mkv'
+    rp = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(raw), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-pix_fmt', 'yuv420p', '-c:v', 'ffv1', str(ramp)], stdin=subprocess.PIPE)
+    buf = {}                        # a sliding window of the reversed frames, read in order
+    def get(j):
+        while j not in buf:
+            b = rp.stdout.read(W * H * 3)
+            if len(b) < W * H * 3: return buf[max(buf)]
+            buf[get.n] = np.frombuffer(b, np.uint8).reshape(H, W, 3); get.n += 1
+        return buf[j]
+    get.n = 0
+    tau = 0.
+    while tau <= L_SRC - 1:
+        v = speed(tau); hw = max(.5, v / 2)
+        js = range(int(np.ceil(tau - hw + 1e-6)), int(np.floor(tau + hw - 1e-6)) + 1)
+        js = [j for j in js if 0 <= j < L_SRC] or [int(round(tau))]
+        wts = np.array([max(1e-3, 1 - abs(j - tau) / (hw + .5)) for j in js], np.float32)
+        acc = sum(get(j).astype(np.float32) * w for j, w in zip(js, wts)) / wts.sum()
+        enc.stdin.write(np.clip(acc + .5, 0, 255).astype(np.uint8).tobytes())
+        for k in [k for k in buf if k < js[0] - 1]: del buf[k]
+        tau += v
+    rp.stdout.close(); rp.wait(); enc.stdin.close(); enc.wait()
     lst = tmp / 'list.txt'
-    lst.write_text(''.join(f"file '{c}'\n" for c in reversed(chunks)) + f"file '{cp}'\n")
+    lst.write_text(f"file '{ramp}'\nfile '{cp}'\n")
     rev = tmp / 'rev.mkv'
     run(['-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(rev)])
 
