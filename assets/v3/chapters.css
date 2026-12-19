@@ -503,3 +503,6 @@ body.pres-page .intro{display:none}
 @media (max-width:760px){.pr-cap{bottom:clamp(160px,22vh,210px);font-size:clamp(19px,5.6vw,26px);max-width:88vw;width:auto;left:6vw;right:6vw;transform:none}
   .pr-cap.on{animation-name:capInM}}
 @keyframes capInM{from{opacity:0;transform:translateY(.25em);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+/* no rule under the film titles (it ran across faces) */
+.pres .pr-line::after{display:none}
