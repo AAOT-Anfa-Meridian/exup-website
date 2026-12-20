@@ -321,12 +321,14 @@
     }, { passive: true });
     function leave() { const a = document.getElementById('after-pres'); if (a) scrollTo({ top: a.getBoundingClientRect().top + scrollY, behavior: 'smooth' }); }
   }
-  // the letter peeking at the bottom (phone and computer): a click jumps to the booking card
+  // the letter peeking at the bottom (phone and computer): a click jumps to Yanis' ending, then the booking card
   const peek = $('.pr-peek');
   if (peek) peek.addEventListener('click', () => {
     if (!cues || !cues.sheet) return;
     if (!started) start(true);
-    boostLeft = 0; seek(cues.sheet.t0); v.play().catch(() => {});
+    // from the start of Yanis' ending (his last voice cue), so he speaks from the top and the card comes up as in the film
+    const vo = cues.voice && cues.voice.length ? cues.voice[cues.voice.length - 1][0] : cues.sheet.t0;
+    boostLeft = 0; seek(Math.max(0, vo - .3)); v.play().catch(() => {});
   });
 
   /* ---------- the digital look: the film seen as code (from the /demo/ page) ----------
