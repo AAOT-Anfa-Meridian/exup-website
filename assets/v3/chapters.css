@@ -589,3 +589,8 @@ body.pres-page .intro{display:none}
   .pres.peek-off .pr-peek{transform:translateY(110%);opacity:0;pointer-events:none}
 }
 .pres:not(.started) .pr-peek{opacity:0;pointer-events:none;transform:translateY(110%)}
+/* "I stopped dancing. Now book a call." in the orange of the Book a call button */
+.pres .pr-line[data-k="6z"]{color:var(--terra)}
+/* the orange line keeps its colour: its shine runs from orange through a glint back to orange (not to cream) */
+.pres.calm .pr-line[data-k="6z"].in .ch,.pres .pr-line[data-k="6z"].in .ch{animation:chInC .9s cubic-bezier(.2,.7,.2,1) var(--d) both,chShineO 1.4s cubic-bezier(.3,0,.2,1) calc(var(--d) + .45s + var(--i) * 30ms) both}
+@keyframes chShineO{0%{color:var(--terra)}35%{color:#FFB08F}100%{color:var(--terra);text-shadow:0 2px 22px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}}
