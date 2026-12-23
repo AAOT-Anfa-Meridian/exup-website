@@ -100,6 +100,12 @@ Better plates (Dec 2026): five plates were rebuilt from the generator's original
   3. Validation of the avatar and of the client's connections project.
   4. Analysis of the niche: which videos work there.
   Open questions: replace the four steps on How it works, add a section, or make a new page; and whether the niche video analysis belongs at the start, with the audit.
-- **Blog linked to LinkedIn, for SEO.** Built from the founders' LinkedIn posts, each turned into a fuller article on exup.world (likely `/blog/`), linking back to the post. Starts once the posts are shared.
+- **The Journal (blog, for SEO), real estate first.** 12 articles agreed with Yanis on 23 Dec 2026; the full decisions are in the claude.ai project doc `claude/exup-journal.md`. Rules for anything written for it:
+  - Authors and order: 1 strong + 2 short articles a week. Week 1: 01 *HeyGen for real estate agents* (David), 05 *Real estate follow-up scripts, rewritten for video* (David), 07 *Home anniversary messages from a realtor, on video* (Yanis). Week 2: 02, 06, 10. Week 3: 03, 08, 11. Week 4: 04, 09, 12. Waiting for David to confirm the order.
+  - Titles stay as in the plan. Use *ai avatar for realtors*, *personalized video real estate*, *video prospecting real estate*, *video email real estate* in the text, never as titles.
+  - Marc de Longeville may be named: broker at Sotheby's International Realty, Los Angeles. No figures about him. He is the only client named for now.
+  - The 30×: our result against cold written outreach, always with one clear sentence on the method (which channels, compared with which written campaigns). The How it works note does not say this yet.
+  - Show the result and the journey (5 steps: scan the person, one message per prospect, videos generated in series, sent on LinkedIn and email, followed on a dashboard), a sped-up batch-generation clip, 3 videos side by side for 3 prospects, a dashboard screenshot with blurred or fictional data. Never show prompts, technical settings, client data or costs.
+  - Cover the 5 questions agents ask: is it safe, do people realize it's AI, does it help me scale, is it fully personalized, is it being adopted.
 - Pages for the footer's legal links (privacy, terms, cookies, DPA) if not yet done.
 - Content check: one place says a 2-minute recording, the FAQ says a 30-minute session. Pick one.
