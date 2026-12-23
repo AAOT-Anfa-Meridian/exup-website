@@ -17,6 +17,10 @@ ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "EXUP", "url": SI
                    {"@type": "Person", "name": "David Zufrieden", "jobTitle": "Co-Founder & CTO", "sameAs": "https://www.linkedin.com/in/david-zufrieden/"}]}
 SITE_LD = {"@type": "WebSite", "@id": SITE + "/#site", "name": "EXUP", "url": SITE + "/", "publisher": {"@id": SITE + "/#org"}, "inLanguage": ["en", "fr"]}
 PUBLIC = ['index.html', 'why.html', 'how.html', 'for.html', 'trust.html', 'faq.html']
+# the Journal: v3/journal/*.md become v3/pages/journal.html + one page per article (dated ones only, see make.py)
+import importlib.util as _iu
+_spec = _iu.spec_from_file_location('journal_make', V / 'journal' / 'make.py'); _jm = _iu.module_from_spec(_spec); _spec.loader.exec_module(_jm)
+PUBLIC += _jm.build()
 def url_of(name): return SITE + '/' if name == 'index.html' else f'{SITE}/{name}'
 def faq_ld(body):
     qa = re.findall(r'data-i18n="(q\d+)">([^<]+)</span>.*?data-i18n="a\d+">(.*?)</p>', body, flags=re.S)
@@ -47,16 +51,25 @@ def seo(name, meta, body):
     t, d, u = _h.escape(meta['TITLE']), _h.escape(meta.get('DESC', '')), url_of(name)
     graph = [ORG, SITE_LD, {"@type": "WebPage", "@id": u, "url": u, "name": meta['TITLE'], "description": meta.get('DESC', ''), "isPartOf": {"@id": SITE + "/#site"}, "about": {"@id": SITE + "/#org"}}]
     if name == 'faq.html': graph.append(faq_ld(body))
+    art = meta.get('ARTICLE')
+    if art:   # a Journal article: BlogPosting, its own picture when shared
+        slug, date, author, img, headline = art.split('|', 4)
+        pic = f'{SITE}/assets/img/journal/{img}.jpg'
+        graph[2]["@type"] = "WebPage"
+        graph.append({"@type": "BlogPosting", "@id": u + "#article", "mainEntityOfPage": {"@id": u}, "headline": headline,
+                      "description": meta.get('DESC', ''), "image": pic, "datePublished": date, "dateModified": date,
+                      "author": {"@type": "Person", "name": author}, "publisher": {"@id": SITE + "/#org"}, "inLanguage": "en"})
     if name in ('index.html', 'how.html'):
         graph.append({"@type": "Service", "name": "Personal AI video outreach", "provider": {"@id": SITE + "/#org"}, "areaServed": "Worldwide",
                       "description": "An AI clone of the founder records a personal video for each contact, by name and in their language, delivered by email, LinkedIn or WhatsApp."})
     hero = re.search(r'class="page-hero".*?background-image:url\(([^)]+)\)', body, flags=re.S)
+    og_img = f'{SITE}/assets/img/journal/{art.split("|")[3]}.jpg' if art else OG_IMG
     out = [f'<link rel="canonical" href="{u}">',
-           '<meta property="og:type" content="website"><meta property="og:site_name" content="EXUP">',
+           f'<meta property="og:type" content="{"article" if art else "website"}"><meta property="og:site_name" content="EXUP">',
            f'<meta property="og:title" content="{t}"><meta property="og:description" content="{d}">',
-           f'<meta property="og:url" content="{u}"><meta property="og:image" content="{OG_IMG}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+           f'<meta property="og:url" content="{u}"><meta property="og:image" content="{og_img}">' + ('' if art else '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'),
            '<meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="fr_FR">',
-           f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{OG_IMG}">',
+           f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{og_img}">',
            '<meta name="robots" content="index,follow,max-image-preview:large">']
     if hero:
         src = hero.group(1); mob = re.sub(r'\.jpg$', '-m.jpg', src)

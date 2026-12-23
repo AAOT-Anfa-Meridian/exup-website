@@ -413,7 +413,7 @@ window.EXUP_FR = {
 "nav.how": "Comment ça marche",
 "nav.for": "Pour qui, pour quoi",
 "nav.trust": "Confiance &amp; conformité",
-"nav.faq": "FAQ",
+"nav.faq": "FAQ", "nav.journal": "Journal",
 "hw.h": "Sans les mains.",
 "hw.l": "Une seule session d’enregistrement. Ensuite, votre clone IA fait la prospection : une vidéo personnelle pour chaque contact, à son nom, dans sa langue, sur le canal qu’il lit vraiment.",
 "hw.k1": "Quatre étapes",

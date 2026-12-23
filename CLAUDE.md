@@ -31,6 +31,13 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 - Footer: the paper invitation and Yanis' video (`assets/v3/yanis-reveal.mp4`). `FOOT_H` in `v3/build.py` gives a page its own invitation line (How it works: "Let's make you grow."), `FOOT_BARE` drops the block (Trust).
 - Effects: `ripple.js` (Why EXUP photo ripples under the mouse), `sun.js` (For who: the mouse is a sun), the How it works swirl of process videos and the FAQ title entrance (in `exup.js` / `exup.css`). Page loader: the EXUP signature writes itself (`.intro .in-logo`).
 
+### The Journal (blog)
+
+- Articles are Markdown files in `v3/journal/NN-slug.md` (front matter: num, slug, title, seo_title, description, dek, keyword, kind, author, date, image, image_pos; optional `---sources---` list at the end). `v3/build.py` runs `v3/journal/make.py`, which writes `v3/pages/journal.html` and `v3/pages/<slug>.html` (generated: edit the `.md`, never those pages). Each article is served at `/<slug>.html`, with BlogPosting JSON-LD and its cover as the share picture.
+- An article dated in the future is left out of the site (and the sitemap) until its day: the weekly rollout is a rebuild and a push on the morning of each date. `JOURNAL_ALL=1 python3 v3/build.py` builds every article, for a preview only.
+- In the text: `{{first_name}}` and other `{{fields}}` show as orange chips, `[your name]` as a slot, a quote (`> …`) becomes a cream "Video script" card, `[Book a 15-minute call](#book)` opens Calendly.
+- Covers in `assets/img/journal/` (wide `.jpg` + phone `-m.jpg`), from the team's inspiration folder (see `ASSETS.md`). Articles are in English only.
+
 ### Text and translations
 
 - Text that changes with EN / FR has a `data-i18n="key"`. The English is in the HTML; the French is in `assets/v3/fr.js`. Add both for any new text.

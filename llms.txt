@@ -12,6 +12,7 @@ EXUP is run by Yanis Benchekroun (Co-Founder & President) and David Zufrieden (C
 - [For who & for what](https://exup.world/for.html): to sell, to retain, to activate; clients in real estate, B2B services, data & tech, retail, entertainment.
 - [Trust & compliance](https://exup.world/trust.html): consent, data handling, GDPR, security frameworks, client testimonials.
 - [FAQ and contact](https://exup.world/faq.html): setup time, channels, languages, pricing, ownership, cancellation.
+- [The Journal](https://exup.world/journal.html): field notes on personal video outreach for real estate agents and brokers (scripts, systems, AI video).
 
 ## Key facts
 

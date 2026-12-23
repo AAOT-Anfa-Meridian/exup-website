@@ -101,3 +101,13 @@ Music stays separate (`presenter/music.mp3`, see the music note above).
 ## Photos of the quiet pages (Dec 2026): published without a confirmed licence
 On 18 Dec 2026 David chose to publish the photos in `assets/img/da/` (chairs, pool, riders, terrace, lemons, and their wide/tall versions) before their source and licence were confirmed, knowingly, as for the music track. Several come from the team's inspiration folder (e.g. `YB_raw_017.jpg`). To do: find each source and get permission, or replace them.
 - `assets/img/da/dice.jpg`: dice, background of the footer invitation (Dec 2026, supplied by David). Source and licence to confirm, same as the other da/ photos.
+
+## The Journal covers (Dec 2026): published without a confirmed licence
+From the team's inspiration folder (`EXUP Visuels/inspirations_moodboard/`, David's Mac), chosen for the Journal on 23 Dec 2026 at David's request, like the `assets/img/da/` photos: source and licence to confirm, or replace. Resized to 1600 px wide max (JPEG q80) plus a 900 px phone copy (`-m.jpg`, q74).
+- `assets/img/journal/journal.jpg`: palm trees against an orange sunset (YB_raw_065).
+- `assets/img/journal/heygen-for-real-estate-agents.jpg`: palm tree and sky through film sprockets (YB_raw_089).
+- `assets/img/journal/real-estate-follow-up-scripts-video.jpg`: leather car interior, palms outside (YB_raw_099).
+- `assets/img/journal/real-estate-lead-follow-up-system.jpg`: mid-century room with orange shelving (YB_raw_010).
+- `assets/img/journal/expired-listing-scripts-video.jpg`: lemons in a basket on blue zellige (YB_raw_001, same photo as `da/lemons.jpg`).
+- `assets/img/journal/real-estate-agent-recruiting-scripts.jpg`: modern building at dusk with a palm (YB_raw_077).
+- `assets/img/journal/real-estate-newsletter-ideas-video.jpg`: record player, city lights at night (YB_raw_022).
