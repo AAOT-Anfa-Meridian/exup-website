@@ -1248,3 +1248,13 @@ html[lang="fr"] .st-s h2{line-height:1.12}
   .st-s .st-sub{margin-top:8px;font-size:21px}.st-s .st-sub+p{margin-top:8px}
   .st-let{margin-top:22px;padding:16px 20px 17px}.st-let span{font-size:17px}
 }
+/* How it works: the riders leave the photo and gallop to the play button (riders.js) */
+.riders{position:absolute;left:0;width:100%;pointer-events:none;z-index:3;opacity:0}
+body.da.how-da .da-photo .da-img.da-clean{background-position:50% 70%;opacity:0}
+@media (max-width:860px){body.da.how-da .da-photo .da-img.da-clean{background-image:url(../img/da/riders-m-clean.jpg)!important}}
+.how-da .foot-inv{z-index:4}
+.fv-play.rode{animation:rode .7s cubic-bezier(.2,.7,.2,1)}
+.fv-play::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #f1e8d6;opacity:0;pointer-events:none}
+.fv-play.rode::after{animation:rodeRing .9s ease-out}
+@keyframes rode{0%{scale:1}28%{scale:1.2;box-shadow:0 0 60px 12px rgba(255,150,70,.75)}60%{scale:.95}100%{scale:1}}
+@keyframes rodeRing{0%{opacity:.9;scale:1}100%{opacity:0;scale:2.3}}

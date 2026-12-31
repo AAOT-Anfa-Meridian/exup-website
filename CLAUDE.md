@@ -33,6 +33,8 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 
 - For who, second part: "One street. Every door." (`assets/v3/street.js`, real estate). A 3D street built in code (three.js, loaded only when the section comes near), driven by the scroll: the letters fly to the doors, the houses light up, the FOR SALE sign turns to SOLD, and the lights sign EXUP in the sky. Texts are `st.*` (HTML + `fr.js`); camera stops in `K`, text timings in `STEPS`. Without WebGL the texts stack.
 
+- How it works: the three riders leave the photo when the page scrolls and gallop to the play button of Yanis' video (`assets/v3/riders.js`). The photo without riders (`riders-clean.jpg`, `riders-m-clean.jpg`) comes from `tools/riders/clean.py`; the horse and rider model (`assets/v3/rider.bin`) is sculpted by `tools/riders/model.py` (no outside model): `python3 tools/riders/model.py assets/v3/rider.bin`, then bump `rider.bin?v=` in `riders.js`. If the riders photos change, update `PHOTO` in `riders.js` (where the hooves stand) and remake the clean ones. The route is `road` in `layout()`.
+
 ### Text and translations
 
 - Text that changes with EN / FR has a `data-i18n="key"`. The English is in the HTML; the French is in `assets/v3/fr.js`. Add both for any new text.
