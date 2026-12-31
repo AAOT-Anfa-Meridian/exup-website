@@ -1193,3 +1193,18 @@ html.has-cursor input,html.has-cursor textarea{cursor:text!important}
 html:has(.cur-ring.hov) .cur::before{transform:translate(-50%,-56%) rotate(90deg) scale(1.45)}
 .cur-ring{border-color:transparent;mix-blend-mode:normal}
 .cur-ring.hov{border-color:transparent}
+/* top bar: the paper letter "Pick your 15 minutes" (same as .pr-peek on the film) instead of the orange Book a call button */
+.bar-letter{position:relative;display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:7px;background:#F6EEDD;color:#141210;text-decoration:none;white-space:nowrap;
+  font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 12px 28px -12px rgba(0,0,0,.6);pointer-events:auto;transition:background .3s,box-shadow .3s}
+.bar-letter::before{content:"";position:absolute;inset:5px;border:1px solid rgba(20,18,16,.16);border-radius:4px;pointer-events:none}
+.bar-letter svg{width:38px;height:auto;aspect-ratio:5626/2580;fill:currentColor;flex:none}
+.bar-letter .arr{font-family:var(--sans);transition:transform .35s var(--ease)}
+.bar-letter:hover{background:#fff8ea;box-shadow:0 16px 32px -12px rgba(0,0,0,.7)}
+.bar-letter:hover .arr{transform:translateX(4px)}
+.bar .logo,.bar .snd-toggle,.bar .lang,.bar .burger,.bar-letter{flex:none}
+@media (max-width:1420px){.bar-letter svg{display:none}.bar-letter{height:46px;padding:0 17px;font-size:12px}}
+@media (max-width:1340px){.bar-nav{display:none}.bar .burger{display:grid}}
+@media (max-width:760px){.bar-letter{display:none}}
+/* French menu words are longer: the letter drops its logo sooner, the menu folds sooner */
+@media (max-width:1600px){html[lang="fr"] .bar-letter svg{display:none}}
+@media (max-width:1430px){html[lang="fr"] .bar-nav{display:none}html[lang="fr"] .bar .burger{display:grid}}
