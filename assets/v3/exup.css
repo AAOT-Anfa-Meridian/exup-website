@@ -1180,10 +1180,11 @@ body.pres-page .in-logo{display:none}
 .foot-vid.on::after{opacity:0}
 .fv-play{position:absolute;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:2;width:92px;height:92px;padding:0;border-radius:50%;display:grid;place-items:center;
   background:rgba(241,232,214,.94);color:#141210;border:0;backdrop-filter:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.65);cursor:pointer;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .4s}
-.fv-play svg{width:36px;height:36px;margin-left:5px;fill:currentColor}
+/* the play sign is the solid half of the X of the Bifur font */
+.fv-play svg{width:auto;height:44px;margin-left:5px;fill:currentColor}
 .fv-play:hover{transform:translate(-50%,-50%) scale(1.08)}
 .foot-vid.on .fv-play{opacity:0;pointer-events:none}
-@media (max-width:760px){.fv-play{width:76px;height:76px}.fv-play svg{width:30px;height:30px}}
+@media (max-width:760px){.fv-play{width:76px;height:76px}.fv-play svg{height:36px}}
 /* Dec 2026: the mouse cursor is the X of EXUP, in Bifur. It replaces the system arrow (computer only);
    over a link or a button it turns a quarter and grows; the round label bubble still shows where a page uses it */
 html.has-cursor,html.has-cursor *{cursor:none!important}
