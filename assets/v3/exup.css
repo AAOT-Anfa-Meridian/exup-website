@@ -1258,3 +1258,16 @@ body.da.how-da .da-photo .da-img.da-clean{background-position:50% 70%;opacity:0}
 .fv-play.rode::after{animation:rodeRing .9s ease-out}
 @keyframes rode{0%{scale:1}28%{scale:1.2;box-shadow:0 0 60px 12px rgba(255,150,70,.75)}60%{scale:.95}100%{scale:1}}
 @keyframes rodeRing{0%{opacity:.9;scale:1}100%{opacity:0;scale:2.3}}
+/* Trust: the certifications on a sheet of cream paper, three short lists, no status; the names come in one after the other */
+.cert-dd .ct{position:absolute;right:0;bottom:100%;margin-bottom:16px;display:grid;grid-template-columns:repeat(3,auto);align-items:start;gap:0 clamp(28px,4vw,68px);padding:clamp(30px,3vw,46px) clamp(32px,3.4vw,54px);border-radius:7px;background:#F6EEDD;color:#141210;box-shadow:0 40px 80px -30px rgba(0,0,0,.85);animation:certIn .55s var(--ease)}
+.cert-dd .ct::before{content:"";position:absolute;inset:7px;border:1px solid rgba(20,18,16,.14);border-radius:4px;pointer-events:none}
+.cert-dd .ct h2{font-size:clamp(22px,1.9vw,32px);line-height:1.12;color:#B5432C;white-space:nowrap}
+.cert-dd .ct ul{position:static;width:auto;max-height:none;overflow:visible;columns:auto;margin:16px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;animation:none}
+.cert-dd .ct li{display:block;padding:5px 0;border:0;font-family:var(--serif);font-size:clamp(15px,1.12vw,18px);line-height:1.35;white-space:nowrap;animation:certLi .5s var(--ease) calc(.12s + var(--n)*.028s) both}
+@keyframes certLi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:860px){
+  .cert-dd .ct{left:0;right:0;grid-template-columns:1fr;gap:14px;padding:22px 26px 24px;max-height:78vh;overflow:auto;text-align:left}
+  .cert-dd .ct::before{display:none}
+  .cert-dd .ct h2{font-size:21px}.cert-dd .ct ul{margin-top:5px}.cert-dd .ct li{padding:1.5px 0;font-size:15px;white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){.cert-dd .ct,.cert-dd .ct li{animation:none}}
