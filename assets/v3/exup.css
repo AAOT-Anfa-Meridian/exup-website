@@ -1160,7 +1160,8 @@ body.pres-page .in-logo{display:none}
 .menu-l nav a{-webkit-text-stroke:1.3px rgba(250,246,236,.95);color:rgba(250,246,236,.16)}
 .menu-l nav a:nth-child(even){align-self:flex-end;text-align:right;justify-content:flex-end}
 .menu-l nav a:nth-child(even):hover,.menu-l nav a:nth-child(even).cur-page{transform:translateX(-14px)}
-@media (max-width:760px){.menu-l nav a{font-size:clamp(30px,9.4vw,52px);padding:8px 0}}
+@media (max-width:760px){.menu-l nav a{font-size:clamp(18px,6vw,38px);padding:12px 0;-webkit-text-stroke-width:.9px}html[lang=fr] .menu-l nav a{font-size:clamp(16px,5.2vw,34px)}.menu-l nav a:nth-child(n).cur-page{transform:none}}
+@media (max-width:360px){.menu-meta{letter-spacing:.12em}}
 /* footer video: a round sound button in the middle of Yanis' video, with a slow ring that invites the click */
 .fv-snd{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);padding:0;border:0;background:none;backdrop-filter:none;display:flex;flex-direction:column;align-items:center;gap:12px;letter-spacing:0;text-transform:none}
 .fv-ic{position:relative;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(241,232,214,.92);color:#141210;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);transition:transform .4s cubic-bezier(.2,.7,.2,1)}

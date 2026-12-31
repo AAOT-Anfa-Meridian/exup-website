@@ -269,7 +269,7 @@ window.EXUP_FR = {
 "hw.st": "de taux de réponse en plus",
 "tr.p1": "Votre identité est protégée.",
 "tr.p2": "Maintenant, vous pouvez passer à l’échelle.",
-"tr.cert": "Certifications",
+"tr.cert": "Nos standards",
 "tr.g1": "Sécurité",
 "tr.g2": "Vie privée",
 "tr.g3": "Réseau",
