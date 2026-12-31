@@ -18,7 +18,7 @@ function deaccentBiffur(root = document) {
   // Biffur has no accented capitals: strip accents from text inside display type
   $$('.bf', root).forEach(el => {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let t; while ((t = w.nextNode())) { const d = deaccent(t.nodeValue); if (d !== t.nodeValue) t.nodeValue = d; }
+    let t; while ((t = w.nextNode())) { const d = deaccent(t.nodeValue); if (d !== t.nodeValue && !t.parentElement.closest('.street')) t.nodeValue = d; }
   });
 }
 function setLang(l, silent) {

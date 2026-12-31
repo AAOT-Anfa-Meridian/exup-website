@@ -31,6 +31,8 @@ Pages in the menu, in order: `why.html` (Why EXUP), `how.html` (How it works), `
 - Footer: the paper invitation and Yanis' video (`assets/v3/yanis-reveal.mp4`). `FOOT_H` in `v3/build.py` gives a page its own invitation line (How it works: "Let's make you grow."), `FOOT_BARE` drops the block (Trust).
 - Effects: `ripple.js` (Why EXUP photo ripples under the mouse), `sun.js` (For who: the mouse is a sun), the How it works swirl of process videos and the FAQ title entrance (in `exup.js` / `exup.css`). Page loader: the EXUP signature writes itself (`.intro .in-logo`).
 
+- For who, second part: "One street. Every door." (`assets/v3/street.js`, real estate). A 3D street built in code (three.js, loaded only when the section comes near), driven by the scroll: the letters fly to the doors, the houses light up, the FOR SALE sign turns to SOLD, and the lights sign EXUP in the sky. Texts are `st.*` (HTML + `fr.js`); camera stops in `K`, text timings in `STEPS`. Without WebGL the texts stack.
+
 ### Text and translations
 
 - Text that changes with EN / FR has a `data-i18n="key"`. The English is in the HTML; the French is in `assets/v3/fr.js`. Add both for any new text.

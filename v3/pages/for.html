@@ -5,10 +5,45 @@
 <!-- THEME: night -->
 <!-- FROM: For who -->
 <!-- JS: assets/v3/pages.js, assets/v3/sun.js -->
+<!-- MODULE: assets/v3/street.js -->
 
 <section class="page-hero lux-hero da-hero da-photo" data-theme-sec="night">
   <div class="da-img" style="background-image:url(assets/img/da/pool.jpg?v=2);background-position:50% 60%"></div>
   <div class="wrap">
     <h1 class="bf fw-3" aria-label="To sell. To retain. To activate."><span data-reveal data-i18n="tm.c1">To sell</span><span data-reveal data-d="1" data-i18n="tm.c2">To retain</span><span data-reveal data-d="2" data-i18n="tm.c3">To activate</span></h1>
+  </div>
+</section>
+
+<!-- One street, every door: a 3D street at night, lit house by house as the page scrolls (assets/v3/street.js). Without WebGL the texts simply stack. -->
+<section class="street" id="street" data-theme-sec="night">
+  <div class="st-pin">
+    <canvas class="st-cv" aria-hidden="true"></canvas>
+    <div class="st-shade" aria-hidden="true"></div>
+    <article class="st-s st-mid">
+      <h2 class="bf" data-i18n="st.h">One street.<br>Every door.</h2>
+      <p data-i18n="st.p">In real estate, every name on your list is a home. EXUP takes you to each one, with your face, your voice and a message made for them.</p>
+    </article>
+    <article class="st-s st-l">
+      <h2 class="bf" data-i18n="st.1h">To sell.</h2>
+      <p class="st-sub" data-i18n="st.1s">The new listing.</p>
+      <p data-i18n="st.1p">A home comes on the market. Every buyer on your list gets their own video: their name, what they were looking for, and why this one.</p>
+      <blockquote class="st-let"><b data-i18n="st.1t">To Sarah</b><span data-i18n="st.1q">“You wanted morning light and a garden. I think I found it. Are you free on Saturday?”</span></blockquote>
+    </article>
+    <article class="st-s st-r">
+      <h2 class="bf" data-i18n="st.2h">To retain.</h2>
+      <p class="st-sub" data-i18n="st.2s">The home anniversary.</p>
+      <p data-i18n="st.2p">One year after the keys, you are still there. Every past client hears from you on their own date, and remembers who to recommend.</p>
+      <blockquote class="st-let"><b data-i18n="st.2t">To the Millers</b><span data-i18n="st.2q">“One year in the house already! How is the terrace? If you need anything, I’m here.”</span></blockquote>
+    </article>
+    <article class="st-s st-l">
+      <h2 class="bf" data-i18n="st.3h">To activate.</h2>
+      <p class="st-sub" data-i18n="st.3s">The quiet lead.</p>
+      <p data-i18n="st.3p">They visited in spring, then nothing. You come back with their story, not a newsletter, and the conversation can start again.</p>
+      <blockquote class="st-let"><b data-i18n="st.3t">To James</b><span data-i18n="st.3q">“The house you loved in May is available again. Do you want to see it before everyone else?”</span></blockquote>
+    </article>
+    <article class="st-s st-end">
+      <h2 class="bf" data-i18n="st.4h">You, at every door.</h2>
+      <p data-i18n="st.4p">Agents, brokers, developers: you record once, we knock for you.</p>
+    </article>
   </div>
 </section>

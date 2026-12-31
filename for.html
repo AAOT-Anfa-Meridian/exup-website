@@ -19,7 +19,7 @@
 <link rel="preload" href="assets/fonts/josefin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/biffur.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Biffur";src:url(assets/fonts/biffur.woff2?v=2) format("woff2");font-display:swap}@font-face{font-family:"Josefin";src:url(assets/fonts/josefin.woff2) format("woff2");font-weight:100 700;font-display:swap}@font-face{font-family:"STIX Italic";src:url(assets/fonts/stix-italic.woff2) format("woff2");font-style:italic;font-display:swap}</style>
-<link rel="stylesheet" href="assets/v3/exup.css?v=123acb88">
+<link rel="stylesheet" href="assets/v3/exup.css?v=b93d3848">
 <link rel="stylesheet" href="assets/v3/chapters.css?v=dfd483d3">
 <script>document.documentElement.className='js boot-pre';try{if(localStorage.getItem('exup-lang')==='fr')document.documentElement.lang='fr'}catch(e){}</script>
 </head>
@@ -86,6 +86,40 @@
   </div>
 </section>
 
+<!-- One street, every door: a 3D street at night, lit house by house as the page scrolls (assets/v3/street.js). Without WebGL the texts simply stack. -->
+<section class="street" id="street" data-theme-sec="night">
+  <div class="st-pin">
+    <canvas class="st-cv" aria-hidden="true"></canvas>
+    <div class="st-shade" aria-hidden="true"></div>
+    <article class="st-s st-mid">
+      <h2 class="bf" data-i18n="st.h">One street.<br>Every door.</h2>
+      <p data-i18n="st.p">In real estate, every name on your list is a home. EXUP takes you to each one, with your face, your voice and a message made for them.</p>
+    </article>
+    <article class="st-s st-l">
+      <h2 class="bf" data-i18n="st.1h">To sell.</h2>
+      <p class="st-sub" data-i18n="st.1s">The new listing.</p>
+      <p data-i18n="st.1p">A home comes on the market. Every buyer on your list gets their own video: their name, what they were looking for, and why this one.</p>
+      <blockquote class="st-let"><b data-i18n="st.1t">To Sarah</b><span data-i18n="st.1q">“You wanted morning light and a garden. I think I found it. Are you free on Saturday?”</span></blockquote>
+    </article>
+    <article class="st-s st-r">
+      <h2 class="bf" data-i18n="st.2h">To retain.</h2>
+      <p class="st-sub" data-i18n="st.2s">The home anniversary.</p>
+      <p data-i18n="st.2p">One year after the keys, you are still there. Every past client hears from you on their own date, and remembers who to recommend.</p>
+      <blockquote class="st-let"><b data-i18n="st.2t">To the Millers</b><span data-i18n="st.2q">“One year in the house already! How is the terrace? If you need anything, I’m here.”</span></blockquote>
+    </article>
+    <article class="st-s st-l">
+      <h2 class="bf" data-i18n="st.3h">To activate.</h2>
+      <p class="st-sub" data-i18n="st.3s">The quiet lead.</p>
+      <p data-i18n="st.3p">They visited in spring, then nothing. You come back with their story, not a newsletter, and the conversation can start again.</p>
+      <blockquote class="st-let"><b data-i18n="st.3t">To James</b><span data-i18n="st.3q">“The house you loved in May is available again. Do you want to see it before everyone else?”</span></blockquote>
+    </article>
+    <article class="st-s st-end">
+      <h2 class="bf" data-i18n="st.4h">You, at every door.</h2>
+      <p data-i18n="st.4p">Agents, brokers, developers: you record once, we knock for you.</p>
+    </article>
+  </div>
+</section>
+
 </main>
 <footer class="foot">
   <div class="wrap">
@@ -120,11 +154,12 @@
 <div class="hud" id="hud" role="status" aria-live="polite"><i class="dot"></i><span class="lbl" id="hudLbl">The experience</span><span class="prog"><i id="hudProg"></i></span>
   <button id="hudPause" aria-label="Pause">❚❚</button><button id="hudExit" aria-label="Exit">✕</button></div>
 
-<script src="assets/v3/fr.js?v=92698a23"></script>
+<script src="assets/v3/fr.js?v=0f9ba99b"></script>
 <script src="assets/v3/sfx.js?v=39e47d08"></script>
-<script src="assets/v3/exup.js?v=257b3daf"></script>
+<script src="assets/v3/exup.js?v=d07e5386"></script>
 <script src="assets/v3/pages.js?v=810717df"></script>
 <script src="assets/v3/sun.js?v=0de2853a"></script>
+<script type="module" src="assets/v3/street.js?v=3ba81b52"></script>
 
 </body>
 </html>
