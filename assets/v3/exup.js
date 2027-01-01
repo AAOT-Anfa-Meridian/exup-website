@@ -223,10 +223,11 @@ $$('.qa button').forEach(b => b.addEventListener('click', () => {
 /* ---------------- videos: play only in view ---------------- */
 const vio = new IntersectionObserver(es => es.forEach(e => {
   const v = e.target;
+  if (e.isIntersecting && v.closest('.street.live')) return;      // there, street.js says when
   if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = v.dataset.src; v.play().catch(() => {}); }
   else if (!v.dataset.keep) v.pause();
 }), { threshold: 0.08 });
-$$('video[data-inview]').forEach(v => vio.observe(v));
+$$('video[data-inview],.st-vid video').forEach(v => vio.observe(v));
 EXUP.watchVideo = v => vio.observe(v);
 /* How it works: the swirl of videos. A tap opens it big; there, a tap on a video plays it with sound */
 (() => {
@@ -249,7 +250,7 @@ EXUP.watchVideo = v => vio.observe(v);
 })();
 
 /* footer: Yanis' video plays muted in view; one tap turns his voice on (and back off) */
-$$('.foot-vid').forEach(w => {
+$$('.foot-vid,.st-vid').forEach(w => {
   const v = w.querySelector('video'), b = w.querySelector('.fv-snd');
   const on = () => { if (!v.src) v.src = v.dataset.src; v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } w.classList.toggle('on', !v.muted); };
   b.addEventListener('click', e => { e.stopPropagation(); on(); });

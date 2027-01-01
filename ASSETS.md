@@ -84,6 +84,8 @@ Music stays separate (`presenter/music.mp3`, see the music note above).
 | `assets/v3/film/film(-m).mp4` (v8, Dec 2026; 61.6 s), `.jpg` | v7 with a dance after Yanis' ending: "Sophisticated 70s Disco Groove" clip (generated, supplied by the team), keyed and laid on the ending's key green by `tools/film/dance.py`, dissolving in once he has spoken, no sound; the reverse pool shot sped up in the middle (up to 2.3x, frames blended) | EXUP-owned (generated shots) | H.264 CRF 23 desktop (33.3 MB) / CRF 26 phone (21.9 MB), keyframe every 15 frames, AAC 128k |
 
 ## Yanis reveal video (footer)
+- `assets/v3/sarah.mp4`, `assets/v3/millers.mp4`, `assets/v3/james.mp4` + `.jpg` posters: from the team (David, Jan 2027), Yanis' personal video messages. Cropped to 4:5, 640x800, H.264, AAC 96k (~3 to 4 MB each).
+- `assets/img/listing.jpg`: illustration of a listing, not a real property. Generated with HeyGen (Nano Banana 3) on the team's account, Jan 2027; 900x600.
 - `assets/v3/yanis-reveal.mp4` + `.jpg` poster: from the team (yanis_reveal.mp4, Dec 2026), own footage of Yanis. Re-encoded 540x960, H.264 CRF 26, AAC 96k (~4.6 MB).
 - `assets/img/people/david-sunset.jpg`: photo of David supplied by David (Dec 2026), cropped 4:5 (664x830).
 - `assets/img/da/riders.jpg`: three riders at sunset, chosen by David from the LinkedIn posts mood (Dec 2026). Source and licence to confirm before publishing.

@@ -30,6 +30,9 @@ const STEPS = [[-.1, 0, .075, .115], [.17, .205, .335, .37], [.405, .44, .565, .
 async function build(THREE) {
   const cv = root.querySelector('.st-cv'), pin = root.querySelector('.st-pin'), shade = root.querySelector('.st-shade');
   const steps = [...root.querySelectorAll('.st-s')];
+  // the video messages: each plays while its text is up, and goes quiet again when it leaves
+  const vids = steps.map(s => s.querySelector('video'));
+  const play = (v, on) => { if (v._on === on) return; v._on = on; if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else { v.pause(); v.muted = true; v.parentNode.classList.remove('on'); } };
   const R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
@@ -356,7 +359,7 @@ async function build(THREE) {
     picture();
     // the texts
     let L = 0, Rr = 0;
-    steps.forEach((s, i) => { const [a0, a1, b0, b1] = STEPS[i], o = ss(a0, a1, p) * (1 - ss(b0, b1, p)); s.style.opacity = o.toFixed(3); s.style.visibility = o > .01 ? 'visible' : 'hidden'; if (!RM) s.style.transform = `translateY(${((1 - ss(a0, a1, p)) * 46 - ss(b0, b1, p) * 46).toFixed(1)}px)`; if (s.classList.contains('st-l')) L = Math.max(L, o); if (s.classList.contains('st-r')) Rr = Math.max(Rr, o); });
+    steps.forEach((s, i) => { const [a0, a1, b0, b1] = STEPS[i], o = ss(a0, a1, p) * (1 - ss(b0, b1, p)); s.style.opacity = o.toFixed(3); if (vids[i]) play(vids[i], o > .3); s.style.visibility = o > .01 ? 'visible' : 'hidden'; if (!RM) s.style.transform = `translateY(${((1 - ss(a0, a1, p)) * 46 - ss(b0, b1, p) * 46).toFixed(1)}px)`; if (s.classList.contains('st-l')) L = Math.max(L, o); if (s.classList.contains('st-r')) Rr = Math.max(Rr, o); });
     shade.style.setProperty('--l', L.toFixed(3)); shade.style.setProperty('--r', Rr.toFixed(3)); shade.style.setProperty('--top', (1 - ss(.01, .07, p)).toFixed(3));
   }
   let last = 0;
@@ -371,5 +374,5 @@ async function build(THREE) {
   if (!RM && matchMedia('(pointer:fine)').matches) pin.addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; });
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); live = false; root.classList.remove('live'); steps.forEach(s => s.removeAttribute('style')); });
   size(); R.shadowMap.needsUpdate = true; draw(target(), 0); root.classList.add('ready');
-  new IntersectionObserver(es => { live = es[es.length - 1].isIntersecting; if (live && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }, { rootMargin: '10% 0px' }).observe(root);
+  new IntersectionObserver(es => { live = es[es.length - 1].isIntersecting; if (!live) vids.forEach(v => v && play(v, false)); if (live && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }, { rootMargin: '10% 0px' }).observe(root);
 }

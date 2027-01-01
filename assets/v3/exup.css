@@ -1272,3 +1272,28 @@ body.da.how-da .da-photo .da-img.da-clean{background-position:50% 70%;opacity:0}
   .cert-dd .ct h2{font-size:21px}.cert-dd .ct ul{margin-top:5px}.cert-dd .ct li{padding:1.5px 0;font-size:15px;white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){.cert-dd .ct,.cert-dd .ct li{animation:none}}
+/* For who, the street: the real video messages (Sarah, the Millers, James) on cream paper, next to the text; Sarah's has the listing under it */
+.st-msg{position:relative;width:min(300px,100%);margin:28px 0 0;padding:12px;border-radius:7px;background:#F6EEDD;color:#141210;box-shadow:0 34px 70px -26px rgba(0,0,0,.9)}
+.st-msg figcaption{padding:1px 3px 9px;font-family:var(--sans);font-weight:600;font-size:14px;line-height:1.2;letter-spacing:.02em}
+.st-vid{position:relative;aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:#1d1916}
+.st-vid video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.st-vid .fv-play{top:auto;bottom:12px;transform:translateX(-50%);width:56px;height:56px}.st-vid .fv-play:hover{transform:translateX(-50%) scale(1.08)}.st-vid .fv-play svg{height:26px;margin-left:3px}
+.st-vid.on .fv-play{opacity:0;pointer-events:none}
+.st-home{position:relative;margin-top:8px;border-radius:4px;overflow:hidden}
+.st-home img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.st-home span{position:absolute;left:8px;bottom:8px;padding:4px 9px 5px;border-radius:3px;background:#F6EEDD;font-family:var(--italic);font-style:italic;font-size:14px;line-height:1.1}
+@media (min-width:861px){
+  .street.live .st-v{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(26px,3vw,52px);width:min(56vw,900px)}
+  .street.live .st-v.st-r .st-msg{order:-1}.street.live .st-v.st-r{grid-template-columns:auto minmax(0,1fr)}
+  .street.live .st-v .st-msg{margin:0;width:min(20vw,38svh,330px)}
+  .street.live .st-v .st-msg:not(:has(.st-home)){width:min(23vw,50svh,380px)}
+  .street.live .st-v h2{font-size:clamp(31px,3.5vw,60px)}
+}
+@media (max-width:860px){
+  .street.live .st-v{display:grid;grid-template-columns:minmax(0,1fr) min(44vw,20.5svh,190px);column-gap:18px;align-items:start}
+  .street.live .st-v .st-t{display:contents}
+  .street.live .st-v h2,.street.live .st-v .st-sub{grid-column:1/-1}
+  .street.live .st-v .st-t p:last-child{grid-column:1;margin-top:14px;font-size:15.5px}
+  .street.live .st-v .st-msg{grid-column:2;width:100%;margin:14px 0 0;padding:8px}
+  .st-msg figcaption{font-size:13px;padding-bottom:7px}.st-vid .fv-play{width:46px;height:46px;bottom:9px}.st-vid .fv-play svg{height:21px}.st-home{margin-top:6px}.st-home span{font-size:12.5px}
+}
